@@ -1,0 +1,55 @@
+name: Publish Android release
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - app/**
+      - release/BlankCanvas.apk
+      - build-apk.sh
+      - .github/workflows/release.yml
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify signed APK and version
+        id: verify
+        run: |
+          build_tools="$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -1)"
+          version="$(python3 release/verify.py "$build_tools" release/BlankCanvas.apk)"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+      - name: Publish APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.verify.outputs.version }}
+        run: |
+          tag="v$VERSION"
+          if gh release view "$tag" >/dev/null 2>&1; then
+            temp_dir="$(mktemp -d)"
+            gh release download "$tag" --pattern BlankCanvas.apk --dir "$temp_dir"
+            if ! cmp -s release/BlankCanvas.apk "$temp_dir/BlankCanvas.apk"; then
+              echo "::error::The APK differs from the published $tag release. Advance the app version."
+              exit 1
+            fi
+            git fetch --no-tags origin "refs/tags/$tag"
+            if ! git diff --quiet FETCH_HEAD HEAD -- app build-apk.sh; then
+              echo "::error::App source changed since $tag. Advance the version and rebuild the APK."
+              exit 1
+            fi
+            exit 0
+          fi
+          if git ls-remote --exit-code --tags origin "refs/tags/$tag" >/dev/null; then
+            echo "::error::Tag $tag already exists without a release."
+            exit 1
+          else
+            status=$?
+            if [ "$status" -ne 2 ]; then exit "$status"; fi
+          fi
+          gh release create "$tag" release/BlankCanvas.apk --target "$GITHUB_SHA" \
+            --title "BlankCanvas $VERSION" --notes-file "$RUNNER_TEMP/blankcanvas-release-notes.md"

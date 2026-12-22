@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f8f7f3">
+<title>BlankCanvas</title>
+<link rel="icon" href="mark.svg">
+<link rel="stylesheet" href="studio.css">
+<link rel="stylesheet" href="portal.css">
+<script src="art.js" defer></script>
+<script src="studio.js" defer></script>
+<script src="portal.js" defer></script>
+</head>
+<body class="portal">
+<section id="appPortal" aria-label="BlankCanvas home" hidden></section>
+<header id="header">
+  <button class="brand icon" id="projects" aria-label="Home" title="Home"><img src="mark.svg" alt=""></button>
+  <span class="divider"></span>
+  <div class="document"><button id="title" title="Rename project">Pavilion Study</button><span><i></i><span id="saveStatus">On this device</span></span></div>
+  <nav class="modes" aria-label="Workspace"><button data-mode="2d" class="selected">2D <span>Sketch</span></button><button data-mode="3d">3D <span>Form</span></button></nav>
+  <div class="top-actions"><button class="icon" data-icon="moon" id="theme" aria-label="Toggle dark mode"></button><button class="icon" data-icon="expand" id="focus" aria-label="Toggle distraction-free mode"></button><button class="primary" id="export" aria-label="Export" title="Export"><span data-icon="export"></span><span>Export</span></button></div>
+</header>
+<main id="studio">
+  <section id="workspace" aria-label="Drawing workspace">
+    <canvas id="canvas" aria-label="Drawing canvas" tabindex="0"></canvas>
+    <div class="space-tabs float" id="spaceTabs" role="group" aria-label="3D workspace type" hidden><button data-space="shapes">3D Shapes</button><button data-space="view">3D View</button></div>
+    <div id="lessonHint" class="float" hidden></div>
+    <div class="canvas-caption"><span></span><span id="surfaceLabel">FIXED PAPER</span></div>
+    <div class="history float">
+      <button class="icon" data-icon="undo" id="undo" aria-label="Undo"></button>
+      <button class="icon" data-icon="redo" id="redo" aria-label="Redo"></button>
+    </div>
+    <div id="brushDock">
+      <div id="wheel" class="wheel float" hidden></div>
+      <button id="brushToggle" class="float brush-toggle" aria-expanded="false" aria-controls="wheel"><i id="brushDot"></i><span id="currentBrush">Graphite</span><span data-icon="chevron"></span></button>
+    </div>
+    <div class="dock float" aria-label="Drawing tools">
+      <button class="icon selected" data-tool="brush" data-icon="pencil" aria-label="Brush"></button>
+      <button class="icon" data-tool="eraser" data-icon="eraser" aria-label="Eraser"></button>
+      <button class="icon" data-tool="line" data-icon="line" aria-label="Line"></button>
+      <button class="icon" data-tool="rect" data-icon="square" aria-label="Rectangle" title="Rectangle"></button>
+      <button class="icon optional" data-tool="ellipse" data-icon="circle" aria-label="Ellipse"></button>
+      <button class="icon optional" data-tool="text" data-icon="type" aria-label="Annotation"></button>
+      <span class="divider"></span>
+      <button class="icon" data-tool="pan" data-icon="hand" aria-label="Pan canvas"></button>
+      <button class="icon panel-toggle" data-icon="layers" id="panelToggle" aria-label="Studio panels" aria-expanded="false"></button>
+    </div>
+    <div class="zoom float"><button class="icon" data-icon="minus" id="zoomOut" aria-label="Zoom out"></button><button id="zoomReadout" title="Fit canvas">100%</button><button class="icon" data-icon="plus" id="zoomIn" aria-label="Zoom in"></button></div>
+  </section>
+  <aside id="inspector" aria-label="Studio panels">
+    <div class="inspector-head"><span data-icon="sliders"></span><strong>Studio</strong><button class="icon" data-icon="close" id="closePanel" aria-label="Close studio panels"></button></div>
+    <div id="panelSpaceTabs" class="chips panel-space-tabs" role="group" aria-label="3D workspace type in studio" hidden><button data-space="shapes">3D Shapes</button><button data-space="view">3D View</button></div>
+    <div id="viewPanel" hidden>
+      <details open><summary><span data-icon="cube"></span> 3D Canvas <span data-icon="chevron" class="chevron"></span></summary>
+        <div class="section-body precision">
+          <label class="range-label" for="orbitYaw">Rotation <output id="orbitYawValue"></output></label>
+          <input type="range" id="orbitYaw" min="-180" max="180" value="-18">
+          <label class="range-label" for="orbitTilt">Tilt <output id="orbitTiltValue"></output></label>
+          <input type="range" id="orbitTilt" min="24" max="90" value="54">
+          <div class="chips"><button id="viewGrid">Floor grid</button><button id="resetOrbit">Reset view</button></div>
+        </div>
+      </details>
+    </div>
+    <div id="sketchPanels">
+      <details open>
+        <summary><span data-icon="pencil"></span> Brush <span class="chevron" data-icon="chevron"></span></summary>
+        <div class="section-body">
+          <div class="brush-card"><div id="brushPreview" class="instrument graphite"></div><div><strong id="brushName">Graphite</strong><small id="brushDescription">Grainy pencil</small></div><button class="icon" data-icon="grid" id="galleryBtn" aria-label="Brush gallery"></button></div>
+          <label class="range-label" for="size">Size <output id="sizeValue">6 px</output></label><input type="range" id="size" min="1" max="90" value="6">
+          <label class="range-label" for="opacity">Opacity <output id="opacityValue">100%</output></label><input type="range" id="opacity" min="5" max="100" value="100">
+          <div id="palette" class="palette" aria-label="Brush colors"></div>
+          <button class="text-button mobile-tools" id="mobileTools">Ellipse · Annotation</button>
+        </div>
+      </details>
+      <details open>
+        <summary><span data-icon="layers"></span> Layers <span class="chevron" data-icon="chevron"></span></summary>
+        <div class="section-body">
+          <div id="layers"></div>
+          <div class="layer-actions"><button class="text-button" id="newLayer"><span data-icon="plus"></span> Layer</button><button class="icon" id="import" data-icon="image" aria-label="Import reference image"></button><button class="icon" id="layerOptions" data-icon="more" aria-label="Layer options"></button></div>
+        </div>
+      </details>
+      <details id="precisionPanel" open>
+        <summary><span data-icon="ruler"></span> Precision <span class="chevron" data-icon="chevron"></span></summary>
+        <div class="section-body precision">
+          <label class="field">Guides<select id="guide" aria-label="Guides"><option value="off">Off</option><option value="dots">Dot grid</option><option value="iso">Isometric</option><option value="one">One point</option><option value="two">Two point</option><option value="three">Three point</option></select></label>
+          <div class="chips"><button id="snap">Snap</button><button id="symmetry">Mirror</button><button id="measure">Measure</button></div>
+          <label class="field">Surface<select id="surface" aria-label="Surface"><option value="fixed">Fixed paper</option><option value="infinite">Infinite canvas</option></select></label>
+        </div>
+      </details>
+    </div>
+    <div id="formPanels" hidden>
+      <details open><summary><span data-icon="cube"></span> Objects <span data-icon="chevron" class="chevron"></span></summary>
+        <div class="section-body"><div class="chips" id="formAdd"><button data-form="cube">Cube</button><button data-form="sphere">Sphere</button><button data-form="cylinder">Cylinder</button></div><div id="objects"></div><div id="objectControls" hidden>
+          <label class="range-label">Width <input data-object="sx" type="range" min="30" max="460"></label>
+          <label class="range-label">Height <input data-object="sy" type="range" min="30" max="460"></label>
+          <label class="range-label">Depth <input data-object="sz" type="range" min="30" max="460"></label>
+          <label class="range-label">Rotation <input data-object="angle" type="range" min="0" max="360"></label>
+          <label class="range-label">Material <input data-object="color" type="color"></label>
+          <button class="text-button" id="deleteObject">Remove object</button>
+        </div></div>
+      </details>
+      <details open><summary><span data-icon="sliders"></span> View <span data-icon="chevron" class="chevron"></span></summary><div class="section-body precision">
+        <label class="field">Camera<select id="camera" aria-label="Camera"><option value="perspective">Perspective</option><option value="top">Top</option><option value="front">Front</option><option value="side">Side</option></select></label>
+        <label class="range-label" for="light">Light direction</label><input type="range" id="light" min="-180" max="180">
+        <button class="text-button" id="formOverlay">Sketch overlay</button>
+      </div></details>
+    </div>
+  </aside>
+</main>
+<footer id="footer"><span><i></i> Offline workspace</span><span id="statusLine" role="status"></span><span id="footerSurface">1400 × 1000 px</span></footer>
+<input type="file" accept="image/*" id="imageFile" hidden>
+<dialog id="dialog"><div class="dialog-head"><h2 id="dialogTitle"></h2><button class="icon" id="closeDialog" aria-label="Close dialog" data-icon="close"></button></div><div id="dialogBody"></div></dialog>
+<div id="toast" role="status" hidden></div>
+</body>
+</html>

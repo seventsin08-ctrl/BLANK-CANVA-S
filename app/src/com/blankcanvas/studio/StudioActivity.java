@@ -1,0 +1,250 @@
+package com.blankcanvas.studio;
+
+import android.app.Activity;
+import android.content.ActivityNotFoundException;
+import android.content.Intent;
+import android.graphics.Color;
+import android.net.Uri;
+import android.os.Build;
+import android.os.Bundle;
+import android.util.Base64;
+import android.view.View;
+import android.view.WindowInsets;
+import android.view.WindowInsetsController;
+import android.webkit.JavascriptInterface;
+import android.webkit.ValueCallback;
+import android.webkit.WebChromeClient;
+import android.webkit.WebResourceRequest;
+import android.webkit.WebSettings;
+import android.webkit.WebView;
+import android.webkit.WebViewClient;
+import java.io.ByteArrayOutputStream;
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+
+public final class StudioActivity extends Activity {
+    private static final int OPEN_IMAGE = 10;
+    private static final int SAVE_PNG = 11;
+    private static final int MAX_PNG_BASE64 = 72_000_000;
+    private static final String START_PAGE = "https://blankcanvas.invalid/studio/";
+    private WebView studio;
+    private ValueCallback<Uri[]> imagePicker;
+    private File pendingExport;
+    private boolean night;
+    private boolean focused;
+
+    @Override
+    public void onCreate(Bundle state) {
+        super.onCreate(state);
+        studio = new WebView(this);
+        studio.setBackgroundColor(Color.rgb(248, 247, 243));
+        studio.setOverScrollMode(View.OVER_SCROLL_NEVER);
+        WebSettings settings = studio.getSettings();
+        settings.setJavaScriptEnabled(true);
+        settings.setDomStorageEnabled(true);
+        settings.setAllowFileAccess(false);
+        settings.setAllowContentAccess(false);
+        settings.setBlockNetworkLoads(true);
+        settings.setTextZoom(100);
+        studio.setWebViewClient(new WebViewClient() {
+            @Override
+            public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
+                return !START_PAGE.equals(request.getUrl().toString());
+            }
+        });
+        studio.setWebChromeClient(new WebChromeClient() {
+            @Override
+            public boolean onShowFileChooser(WebView view, ValueCallback<Uri[]> callback,
+                    FileChooserParams params) {
+                if (imagePicker != null) imagePicker.onReceiveValue(null);
+                imagePicker = callback;
+                Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT)
+                        .addCategory(Intent.CATEGORY_OPENABLE).setType("image/*");
+                try {
+                    startActivityForResult(intent, OPEN_IMAGE);
+                } catch (ActivityNotFoundException unavailable) {
+                    imagePicker = null;
+                    callback.onReceiveValue(null);
+                }
+                return true;
+            }
+        });
+        studio.addJavascriptInterface(new StudioBridge(), "AndroidStudio");
+        if (state != null) {
+            String name = state.getString("temporaryExport");
+            if (name != null) pendingExport = new File(getCacheDir(), name);
+        }
+        setContentView(studio);
+        applyChrome();
+        loadStudio();
+    }
+
+    private void loadStudio() {
+        try {
+            String logo = "data:image/svg+xml;base64," + Base64.encodeToString(
+                    readAsset("mark.svg").getBytes(StandardCharsets.UTF_8), Base64.NO_WRAP);
+            String page = readAsset("index.html")
+                    .replace("href=\"mark.svg\"", "href=\"" + logo + "\"")
+                    .replace("src=\"mark.svg\"", "src=\"" + logo + "\"")
+                    .replace("<link rel=\"stylesheet\" href=\"studio.css\">",
+                            "<style>" + readAsset("studio.css") + "</style>")
+                    .replace("<link rel=\"stylesheet\" href=\"portal.css\">",
+                            "<style>" + readAsset("portal.css") + "</style>")
+                    .replace("<script src=\"portal.js\" defer></script>", "")
+                    .replace("<script src=\"art.js\" defer></script>", "")
+                    .replace("<script src=\"studio.js\" defer></script>", "")
+                    .replace("</body>", "<script>" + readAsset("art.js") + "</script><script>"
+                            + readAsset("studio.js") + "</script><script>"
+                            + readAsset("portal.js") + "</script></body>");
+            studio.loadDataWithBaseURL(START_PAGE, page, "text/html", "UTF-8", START_PAGE);
+        } catch (IOException unavailable) {
+            studio.loadData("<p>BlankCanvas could not load its bundled studio.</p>",
+                    "text/html", "UTF-8");
+        }
+    }
+
+    private String readAsset(String name) throws IOException {
+        try (InputStream input = getAssets().open(name);
+                ByteArrayOutputStream output = new ByteArrayOutputStream()) {
+            byte[] buffer = new byte[8192];
+            int read;
+            while ((read = input.read(buffer)) != -1) output.write(buffer, 0, read);
+            return new String(output.toByteArray(), StandardCharsets.UTF_8);
+        }
+    }
+
+    @Override
+    protected void onSaveInstanceState(Bundle out) {
+        if (pendingExport != null) out.putString("temporaryExport", pendingExport.getName());
+        super.onSaveInstanceState(out);
+    }
+
+    @Override
+    protected void onActivityResult(int request, int result, Intent data) {
+        super.onActivityResult(request, result, data);
+        if (request == OPEN_IMAGE && imagePicker != null) {
+            Uri image = result == RESULT_OK && data != null ? data.getData() : null;
+            imagePicker.onReceiveValue(image == null ? null : new Uri[]{image});
+            imagePicker = null;
+        }
+        if (request == SAVE_PNG && pendingExport != null) {
+            File temporary = pendingExport;
+            pendingExport = null;
+            Uri destination = result == RESULT_OK && data != null ? data.getData() : null;
+            if (destination == null) {
+                temporary.delete();
+                return;
+            }
+            new Thread(() -> writeExport(temporary, destination), "blankcanvas-png").start();
+        }
+    }
+
+    private void writeExport(File temporary, Uri destination) {
+        boolean saved = false;
+        try (InputStream input = Files.newInputStream(temporary.toPath());
+                OutputStream output = getContentResolver().openOutputStream(destination, "wt")) {
+            if (output == null) throw new IOException("File provider did not return a stream");
+            byte[] buffer = new byte[32768];
+            int bytes;
+            while ((bytes = input.read(buffer)) != -1) output.write(buffer, 0, bytes);
+            output.flush();
+            saved = true;
+        } catch (IOException | RuntimeException error) {
+            saved = false;
+        } finally {
+            temporary.delete();
+        }
+        reportExport(saved);
+    }
+
+    private void reportExport(boolean success) {
+        runOnUiThread(() -> {
+            if (!isDestroyed()) studio.evaluateJavascript(
+                    "window.blankCanvasExportStatus(" + success + ")", null);
+        });
+    }
+
+    @Override
+    public void onBackPressed() {
+        studio.evaluateJavascript("window.blankCanvasBack && window.blankCanvasBack()", value -> {
+            if (!"true".equals(value)) moveTaskToBack(true);
+        });
+    }
+
+    private void applyChrome() {
+        getWindow().setStatusBarColor(night ? 0xff24231f : 0xfffaf9f6);
+        getWindow().setNavigationBarColor(night ? 0xff24231f : 0xfffaf9f6);
+        if (Build.VERSION.SDK_INT >= 30) {
+            WindowInsetsController controller = getWindow().getInsetsController();
+            if (controller == null) return;
+            int bars = WindowInsets.Type.systemBars();
+            int lights = WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS
+                    | WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS;
+            controller.setSystemBarsAppearance(night ? 0 : lights, lights);
+            controller.setSystemBarsBehavior(WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
+            if (focused) controller.hide(bars);
+            else controller.show(bars);
+        } else {
+            int flags = night ? 0 : View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR
+                    | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
+            if (focused) flags |= View.SYSTEM_UI_FLAG_HIDE_NAVIGATION | View.SYSTEM_UI_FLAG_FULLSCREEN
+                    | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY;
+            getWindow().getDecorView().setSystemUiVisibility(flags);
+        }
+    }
+
+    private final class StudioBridge {
+        @JavascriptInterface
+        public void setDark(boolean value) {
+            runOnUiThread(() -> { night = value; applyChrome(); });
+        }
+
+        @JavascriptInterface
+        public void setFocus(boolean value) {
+            runOnUiThread(() -> { focused = value; applyChrome(); });
+        }
+
+        @JavascriptInterface
+        public void savePng(String filename, String encoded) {
+            if (encoded == null || encoded.length() > MAX_PNG_BASE64) {
+                reportExport(false);
+                return;
+            }
+            File temporary = null;
+            try {
+                temporary = File.createTempFile("canvas-", ".png", getCacheDir());
+                try (FileOutputStream output = new FileOutputStream(temporary)) {
+                    output.write(Base64.decode(encoded, Base64.DEFAULT));
+                }
+            } catch (IOException | IllegalArgumentException error) {
+                if (temporary != null) temporary.delete();
+                reportExport(false);
+                return;
+            }
+            File ready = temporary;
+            runOnUiThread(() -> {
+                if (pendingExport != null || isDestroyed()) {
+                    ready.delete();
+                    reportExport(false);
+                    return;
+                }
+                pendingExport = ready;
+                Intent intent = new Intent(Intent.ACTION_CREATE_DOCUMENT)
+                        .addCategory(Intent.CATEGORY_OPENABLE).setType("image/png")
+                        .putExtra(Intent.EXTRA_TITLE, filename);
+                try {
+                    startActivityForResult(intent, SAVE_PNG);
+                } catch (ActivityNotFoundException unavailable) {
+                    pendingExport = null;
+                    ready.delete();
+                    reportExport(false);
+                }
+            });
+        }
+    }
+}
