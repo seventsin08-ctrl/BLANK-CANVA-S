@@ -182,9 +182,9 @@ function cameraPoint(camera, x, y, z) {
   return [700+u*scale, 632+(depth*.5-y*.866)*scale,d];
 }
 
-function drawForms(ctx, objects, camera, light, selected) {
+function drawForms(ctx, objects, camera, light, selected, additionalSurfaces=[]) {
   const view = (x,y,z)=>cameraPoint(camera,x,y,z);
-  const surfaces = [];
+  const surfaces = additionalSurfaces.slice();
   const radians = light * Math.PI / 180;
   ctx.save();
   for (const object of objects) {
@@ -215,7 +215,10 @@ function drawForms(ctx, objects, camera, light, selected) {
     }
   }
   surfaces.sort((a,b)=>a.depth-b.depth);
-  for (const face of surfaces) polygon(ctx,face.points,face.fill,face.edge,1.05);
+  for (const face of surfaces) {
+    ctx.globalAlpha=face.alpha??1;
+    polygon(ctx,face.points,face.fill,face.edge,.8);
+  }
   ctx.restore();
 }
 
@@ -284,4 +287,185 @@ function drawOrientedPaper(ctx, texture, camera) {
     }
     ctx.restore();
   }
+}
+
+// Spatial brushes store their samples in scene coordinates. Geometry can be reused at any camera angle.
+const spatialMeshes = new WeakMap();
+const spatialBounds = new WeakMap();
+const paintMeshes = new WeakMap();
+const sub3 = (a,b) => [a[0]-b[0],a[1]-b[1],a[2]-b[2]];
+const dot3 = (a,b) => a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
+const cross3 = (a,b) => [a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
+const unit3 = a => {
+  const length=Math.hypot(...a);
+  return length>1e-6?a.map(value=>value/length):null;
+};
+const move3 = (a,b,scale) => a.map((value,i)=>value+b[i]*scale);
+
+function orbitRay(camera,x,y){
+  const u=(x-PAPER.width/2)/camera.distance,v=(y-PAPER.height/2)/camera.distance;
+  const forward=(d,h)=>d*camera.cosB+h*camera.sinB;
+  const inverse=(a,h,d)=>{
+    const f=forward(d,h);
+    return [a*camera.cosA+f*camera.sinA,d*camera.sinB-h*camera.cosB,-a*camera.sinA+f*camera.cosA];
+  };
+  return {origin:inverse(0,0,camera.distance),direction:inverse(u,v,-1)};
+}
+function sketchPlanePoint(camera,x,y,axis,offset){
+  const ray=orbitRay(camera,x,y),index={floor:1,front:2,side:0}[axis];
+  if(Math.abs(ray.direction[index])<.045)return null;
+  const t=(offset-ray.origin[index])/ray.direction[index];
+  if(t<=0)return null;
+  const point=move3(ray.origin,ray.direction,t);
+  return Math.abs(point[0])<=890&&Math.abs(point[1])<=720&&Math.abs(point[2])<=740?point:null;
+}
+
+function spatialMesh(op){
+  const cached=spatialMeshes.get(op);
+  if(cached?.count===op.points.length)return cached.faces;
+  const samples=op.points;
+  const faces=[];
+  const sides=op.brush==='pastel'?12:9;
+  let previousBasis=null;
+  const rise=(op.rise??0);
+  const radius=p=>Math.max(1.8,op.size*(.46+.76*p[3])*(op.brush==='watercolor'?1.18:1));
+  const raw=samples.map(p=>[p[0],p[1]+rise*Math.min(1,(p[4]||0)/270),p[2]]);
+  const centers=raw.map((point,i)=>{
+    if(i===0||i===raw.length-1)return point;
+    return point.map((value,j)=>(value*2+raw[i-1][j]+raw[i+1][j])/4);
+  });
+  if(centers.length===1){
+    const [x,y,z]=centers[0],r=radius(samples[0]);
+    centers.unshift([x,y-r*.6,z]);centers.push([x,y+r*.6,z]);
+  }
+  const frames=centers.map((center,i)=>{
+    const direction=unit3(sub3(centers[Math.min(i+1,centers.length-1)],centers[Math.max(i-1,0)]))??[0,1,0];
+    const initial=Math.abs(direction[1])>.89?[1,0,0]:[0,1,0];
+    const base=unit3(cross3(direction,previousBasis??initial))??unit3(cross3(direction,initial));
+    const normal=unit3(cross3(base,direction));
+    previousBasis=normal;
+    const strokeIndex=samples.length===1?0:i;
+    const r=radius(samples[strokeIndex])*(samples.length===1&&i!==1?.8:1);
+    return {center,direction,base,normal,r};
+  });
+  const ring=(frame,angle=0)=>{
+    const center=move3(frame.center,frame.direction,Math.sin(angle)*frame.r);
+    const r=frame.r*Math.cos(angle);
+    return Array.from({length:sides},(_,j)=>{
+      const theta=j*Math.PI*2/sides;
+      return move3(move3(center,frame.normal,r*Math.cos(theta)),frame.base,r*Math.sin(theta));
+    });
+  };
+  const rings=frames.map(frame=>ring(frame));
+  if(frames.length){
+    for(const angle of [-1.49,-1.02,-.51].reverse())rings.unshift(ring(frames[0],angle));
+    for(const angle of [.51,1.02,1.49])rings.push(ring(frames.at(-1),angle));
+  }
+  if(rings.length){
+    faces.push(rings[0].slice().reverse());
+    for(let i=1;i<rings.length;i++){
+      for(let j=0;j<sides;j++){
+        const k=(j+1)%sides;
+        faces.push([rings[i-1][j],rings[i][j],rings[i][k],rings[i-1][k]]);
+      }
+    }
+    faces.push(rings.at(-1));
+  }
+  spatialMeshes.set(op,{count:op.points.length,faces});
+  return faces;
+}
+
+function rayTriangle(ray,a,b,c){
+  const ab=sub3(b,a),ac=sub3(c,a),p=cross3(ray.direction,ac);
+  const det=dot3(ab,p);
+  if(Math.abs(det)<1e-7)return null;
+  const q=sub3(ray.origin,a),u=dot3(q,p)/det;
+  if(u<0||u>1)return null;
+  const r=cross3(q,ab),v=dot3(ray.direction,r)/det;
+  if(v<0||u+v>1)return null;
+  const t=dot3(ac,r)/det;
+  if(t<0)return null;
+  let normal=unit3(cross3(ab,ac));
+  if(dot3(normal,ray.direction)>0)normal=normal.map(value=>-value);
+  return {t,point:move3(ray.origin,ray.direction,t),normal};
+}
+function rayMeetsStrokeBounds(ray,stroke,faces){
+  let bounds=spatialBounds.get(stroke);
+  if(!bounds){
+    bounds=[[Infinity,Infinity,Infinity],[-Infinity,-Infinity,-Infinity]];
+    for(const face of faces)for(const point of face)for(let axis=0;axis<3;axis++){
+      bounds[0][axis]=Math.min(bounds[0][axis],point[axis]);
+      bounds[1][axis]=Math.max(bounds[1][axis],point[axis]);
+    }
+    spatialBounds.set(stroke,bounds);
+  }
+  let near=0, far=Infinity;
+  for(let axis=0;axis<3;axis++){
+    const o=ray.origin[axis],d=ray.direction[axis],lo=bounds[0][axis],hi=bounds[1][axis];
+    if(Math.abs(d)<1e-6){if(o<lo||o>hi)return false;continue;}
+    const a=(lo-o)/d,b=(hi-o)/d;
+    near=Math.max(near,Math.min(a,b));far=Math.min(far,Math.max(a,b));
+    if(near>far)return false;
+  }
+  return true;
+}
+function hitSpatialStroke(camera,x,y,strokes){
+  const ray=orbitRay(camera,x,y);
+  let best=null;
+  for(const stroke of strokes){
+    const faces=spatialMesh(stroke);
+    if(!rayMeetsStrokeBounds(ray,stroke,faces))continue;
+    for(const face of faces){
+      for(let i=1;i<face.length-1;i++){
+        const hit=rayTriangle(ray,face[0],face[i],face[i+1]);
+        if(hit&&(!best||hit.t<best.t))best={...hit,stroke};
+      }
+    }
+  }
+  return best;
+}
+
+function spatialPaintFaces(mark){
+  const cached=paintMeshes.get(mark);
+  if(cached?.length===mark.points.length)return cached;
+  const faces=mark.points.map(([x,y,z,nx,ny,nz,pressure])=>{
+    const normal=[nx,ny,nz];
+    const across=unit3(cross3(normal,Math.abs(ny)>.9?[1,0,0]:[0,1,0]));
+    const along=cross3(normal,across);
+    const center=move3([x,y,z],normal,1.25);
+    const radius=Math.max(1.4,mark.size*(.26+.41*pressure));
+    return Array.from({length:9},(_,i)=>{
+      const theta=i*Math.PI*2/9;
+      return move3(move3(center,across,radius*Math.cos(theta)),along,radius*Math.sin(theta));
+    });
+  });
+  paintMeshes.set(mark,faces);
+  return faces;
+}
+
+function spatialSurfaces(camera,entries,light){
+  const surfaces=[];
+  const lightAngle=light*Math.PI/180;
+  const direction=unit3([Math.sin(lightAngle),.8,-Math.cos(lightAngle)]);
+  for(const {op,opacity} of entries){
+    const patch=op.type==='spacePaint', color=parseInt(op.color.slice(1),16);
+    const faces=patch?spatialPaintFaces(op):spatialMesh(op);
+    for(const face of faces){
+      const normal=unit3(cross3(sub3(face[1],face[0]),sub3(face[2],face[0])));
+      if(!normal)continue;
+      const points=face.map(point=>projectOrbit(camera,...point));
+      const depth=points.reduce((sum,p)=>sum+p[2],0)/points.length;
+      const area=points.reduce((sum,p,i)=>{
+        const next=points[(i+1)%points.length];
+        return sum+p[0]*next[1]-p[1]*next[0];
+      },0);
+      if(!patch&&Math.abs(area)<.06)continue;
+      const shade=patch?1:.72+.25*Math.abs(dot3(normal,direction));
+      const softness=op.brush==='pastel'?21:13;
+      const fill='rgb('+[16,8,0].map(shift=>Math.min(255,Math.round(((color>>shift)&255)*shade+(patch?0:softness)))).join(',')+')';
+      surfaces.push({points,depth:depth+(patch?1.3:0),fill,
+        edge:patch?null:fill,alpha:opacity*op.opacity,height:face.reduce((n,p)=>n+p[1],0)/face.length});
+    }
+  }
+  return surfaces;
 }

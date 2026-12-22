@@ -104,3 +104,31 @@ body.portal #header,body.portal #studio,body.portal #footer{display:none}
 @media(max-width:760px){.panel-space-tabs{display:flex}}
 #toast{pointer-events:none}
 .zoom #zoomReadout{padding-inline:3px;white-space:nowrap}
+
+:root{--surface:#fbf7f5;--desk:#eee8ee;--line:#e6dbe5;--accent:#895375;--accent-bg:#f2e0eb;--paper:#fffbf4}
+.dark{--surface:#28232a;--desk:#39313d;--line:#514452;--accent:#edaecf;--accent-bg:#54384e;--paper:#eae3d4}
+.instrument.pastel{--shaft:#dbabcb;--shade:#a46d93}
+#spatialSettings{display:grid;gap:4px}
+.spatial-tools{position:absolute;top:65px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:3px;padding:3px;white-space:nowrap;animation:spatial-enter .22s cubic-bezier(.2,.85,.3,1) both}
+.spatial-tools>button{padding:0 9px;min-height:40px;border-radius:9px;font-weight:700;font-size:12px}
+.spatial-tools>button.selected{background:var(--accent-bg);color:var(--accent)}
+.spatial-tools>.icon{min-width:39px}
+@keyframes spatial-enter{from{opacity:0;transform:translate(-50%,-6px)}to{opacity:1;transform:translate(-50%,0)}}
+@media(max-width:550px){body:has(.space-tabs:not([hidden])) .modes{left:56%}.spatial-tools{top:63px;width:max-content;max-width:96%}}
+#lessonHint{top:118px;display:block;width:min(305px,calc(100% - 32px));padding:6px 12px 8px}
+.lesson-coach-head,.lesson-coach-actions{display:flex;align-items:center;justify-content:space-between;gap:6px}
+.lesson-coach-head small{color:var(--accent);font-weight:800;letter-spacing:.12em}
+.lesson-coach-head .icon{height:33px;min-width:35px}
+.lesson-coach-copy p{margin:6px 0;line-height:1.5;color:var(--muted);font-weight:500}
+.lesson-coach-actions{justify-content:flex-end}
+.welcome-visual{touch-action:pan-y}
+.welcome-visual .portal-art{background:#f0e3ed;min-height:0}
+.welcome-main[data-step="0"] .portal-art{background:#f3e9db}
+.welcome-main[data-step="2"] .portal-art{background:#e7ede3}
+.welcome-main[data-step="3"] .portal-art{background:#e5e5f2}
+.welcome-main[data-step="4"] .portal-art{background:#f0e5db}
+.welcome-copy,.welcome-visual{animation:welcome-sweep .39s cubic-bezier(.22,.72,.2,1) both}
+.welcome-visual{animation-delay:.045s}
+.welcome-count{margin:14px 0 0;font-size:11px;font-weight:750;color:var(--muted)}
+@keyframes welcome-sweep{from{opacity:0;transform:translate3d(calc(19px * var(--welcome-direction)),7px,0)}to{opacity:1;transform:translate3d(0,0,0)}}
+.palette{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));justify-items:center;gap:2px}

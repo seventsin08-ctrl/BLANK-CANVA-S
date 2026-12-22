@@ -40,10 +40,11 @@ const brushes = {
   ink:{name:'India Ink',desc:'Clean pressure taper',icon:'ink',size:8},
   watercolor:{name:'Watercolor',desc:'Translucent wash',icon:'wash',size:37},
   marker:{name:'Marker',desc:'Broad chisel tip',icon:'marker',size:23},
+  pastel:{name:'Soft Pastel',desc:'Soft color and chalk grain',icon:'pencil',size:30},
   eraser:{name:'Eraser',desc:'Clear the active layer',icon:'eraser',size:26}
 };
 const customBrushes = Object.create(null);
-const palette = ['#302e2a','#a94f35','#777f62','#486b7d','#9b7553','#f5edda'];
+const palette = ['#302e2a','#a94f35','#777f62','#486b7d','#9b7553','#f5edda','#c490b6','#99a8d6','#8eba9e'];
 const id = () => Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,9);
 const makeLayer = (name,extra={}) => ({id:id(),name,visible:true,opacity:1,blend:'source-over',ops:[],...extra});
 function makeProject(sample=false) {
@@ -66,6 +67,11 @@ const touchPoints=new Map();
 const inSpace=()=>project.mode==='3d'&&project.space==='view';
 const inShapes=()=>project.mode==='3d'&&!inSpace();
 const defaultOrbit=()=>({yaw:-18,tilt:54,grid:true});
+const spatialTool=()=>project.drawing3d??'volume';
+const spatialSettings=()=>project.spatial??{plane:'floor',offset:0,rise:125};
+const isSpatial=op=>op.type==='spaceStroke'||op.type==='spacePaint';
+const reduceMotion=matchMedia('(prefers-reduced-motion: reduce)');
+let cameraMotion=null;
 const orbitSettings=()=>project.orbit??defaultOrbit();
 const touchOrigins=new Map();
 const TOUCH_TAP_SLOP=10;
@@ -205,10 +211,10 @@ function strokeShape(g,op,points) {
     const random=randomSource(op.seed);
     if(kind==='eraser')g.globalCompositeOperation='destination-out';
     const widthAt=p=>op.size*(kind==='marker'? .9 : .32+1.03*p.p);
-    if(kind==='graphite'||kind==='charcoal'||kind==='watercolor'){
+    if(kind==='graphite'||kind==='charcoal'||kind==='watercolor'||kind==='pastel'){
       const wool=kind==='watercolor';
-      const charcoal=kind==='charcoal';
-      g.globalAlpha=op.opacity*(wool?.075:charcoal?.18:.38);
+      const charcoal=kind==='charcoal', pastel=kind==='pastel';
+      g.globalAlpha=op.opacity*(wool?.075:pastel?.28:charcoal?.18:.38);
       for(let i=0;i<points.length;i++){
         const a=points[Math.max(0,i-1)],b=points[i],distance=Math.hypot(b.x-a.x,b.y-a.y);
         const steps=Math.max(1,Math.ceil(distance/Math.max(1,op.size*(wool?.23:.22))));
@@ -218,10 +224,10 @@ function strokeShape(g,op,points) {
             const spread=r*(.8+random()*.32);
             g.beginPath();g.ellipse(x+(random()-.5)*r*.45,y+(random()-.5)*r*.45,spread,spread*.84,random(),0,Math.PI*2);g.fill();
           }else{
-            const grains=charcoal?13:7;
+            const grains=pastel?18:charcoal?13:7;
             for(let j=0;j<grains;j++){
               const angle=random()*Math.PI*2, scatter=r*Math.sqrt(random());
-              const size=(.45+random())*(charcoal?1.45:.95);
+              const size=(.45+random())*(pastel?2.5:charcoal?1.45:.95);
               g.fillRect(x+Math.cos(angle)*scatter,y+Math.sin(angle)*scatter,size,size);
             }
           }
@@ -255,6 +261,7 @@ function strokeShape(g,op,points) {
   g.restore();
 }
 function drawOp(g,op){
+  if(isSpatial(op))return;
   if(op.type==='image'){
     const im=getBitmap(op.src);
     if(im.complete&&im.naturalWidth)g.drawImage(im,op.x,op.y,op.w,op.h);
@@ -402,17 +409,43 @@ function prepareTexture(transparent=false,includePreview=true){
   planeTexture.signature=preview?null:signature;
   return planeTexture;
 }
-function paintSpace(g,transparent=false,includePreview=true){
-  const camera=orbitCamera(orbitSettings());
+function visibleSpatial(includePreview=false){
+  const entries=[];
+  for(const layer of project.layers){
+    if(!layer.visible)continue;
+    for(const op of layer.ops)if(isSpatial(op))entries.push({op,opacity:layer.opacity});
+    if(includePreview&&preview?.layerId===layer.id&&isSpatial(preview))
+      entries.push({op:preview,opacity:layer.opacity});
+  }
+  const parents=new Set(entries.filter(({op})=>op.type==='spaceStroke').map(({op})=>op.id));
+  return entries.filter(({op})=>op.type==='spaceStroke'||parents.has(op.parent));
+}
+function motionCamera(){
+  if(!cameraMotion)return orbitSettings();
+  const fraction=clamp((performance.now()-cameraMotion.start)/360,0,1);
+  const blend=fraction*fraction*(3-2*fraction);
+  const {from,to}=cameraMotion;
+  if(fraction===1){cameraMotion=null;if(!inSpace())invalidate();return to;}
+  invalidate();
+  return {yaw:from.yaw+(to.yaw-from.yaw)*blend,tilt:from.tilt+(to.tilt-from.tilt)*blend,grid:to.grid};
+}
+function paintSpace(g,transparent=false,includePreview=true,settings=orbitSettings()){
+  const camera=orbitCamera(settings);
+  const surfaces=spatialSurfaces(camera,visibleSpatial(includePreview),project.light);
+  const below=surfaces.filter(face=>face.height<-.5);
   if(!transparent){
     const outline=[[0,0],[PAPER.width,0],[PAPER.width,PAPER.height],[0,PAPER.height]].map(([x,y])=>{
       const [u,v]=projectOrbit(camera,x-PAPER.width/2,0,y-PAPER.height/2);
       return [u+7,v+15];
     });
-    polygon(g,outline,'#4e3e2934');
+    polygon(g,outline,'#71556b28');
   }
+  if(below.length)drawForms(g,[],camera,project.light,null,below);
+  g.save();
+  if(below.length&&!transparent)g.globalAlpha=.78;
   drawOrientedPaper(g,prepareTexture(transparent,includePreview),camera);
-  drawForms(g,project.objects,camera,project.light,null);
+  g.restore();
+  drawForms(g,project.objects,camera,project.light,null,surfaces.filter(face=>face.height>=-.5));
 }
 function paint(){
   resetContext(ctx,cv.width,cv.height);
@@ -424,8 +457,8 @@ function paint(){
     Math.max(...viewport.map(p=>p.x)),Math.max(...viewport.map(p=>p.y))
   ];
   ctx.save();transform(ctx,dpr,pos);
-  if(inSpace()){
-    paintSpace(ctx);
+  if(inSpace()||cameraMotion){
+    paintSpace(ctx,false,true,motionCamera());
     if(gesture?.measureEnd)paintMeasure(gesture.start,gesture.measureEnd);
     ctx.restore();return;
   }
@@ -533,8 +566,54 @@ function hitObject(point) {
     return {object,z,distance};
   }).filter(hit=>hit.distance<1.2).sort((a,b)=>a.distance-b.distance||b.z-a.z)[0]?.object;
 }
+function spatialHit(local,strokes){
+  const point=toPaper(local);
+  return hitSpatialStroke(orbitCamera(orbitSettings()),point.x,point.y,strokes);
+}
+function beginSpatial(local,begin,erase){
+  const strokes=visibleSpatial().filter(({op})=>op.type==='spaceStroke').map(({op})=>op);
+  if(erase||spatialTool()==='paint'){
+    const hit=spatialHit(local,strokes);
+    if(!hit)return;
+    if(erase){
+      const layer=selectedLayer();
+      if(!layer.ops.includes(hit.stroke)){showToast('Select the stroke’s layer to erase it.');return;}
+      gesture={...begin,type:'eraseSpace',target:hit.stroke.id};
+    }else{
+      preview={...newOp('spacePaint',null),parent:hit.stroke.id,points:[[...hit.point,...hit.normal,local.p]]};
+      gesture={...begin,type:'spacePaint',target:hit.stroke,last:local};
+    }
+    return;
+  }
+  const {plane,offset,rise}=spatialSettings(),point=toPaper(local);
+  const world=sketchPlanePoint(orbitCamera(orbitSettings()),point.x,point.y,plane,offset);
+  if(!world){showToast('Orbit the canvas to face the drawing plane.');return;}
+  preview={...newOp('spaceStroke',null),id:id(),rise,points:[[...world,local.p,0]]};
+  gesture={...begin,type:'spaceStroke',settings:{plane,offset}};
+}
+function sampleSpatial(local){
+  if(gesture.type==='spacePaint'){
+    const from=gesture.last;
+    const steps=Math.min(18,Math.max(1,Math.ceil(Math.hypot(local.x-from.x,local.y-from.y)/3)));
+    for(let i=1;i<=steps&&preview.points.length<1800;i++){
+      const t=i/steps;
+      const hit=spatialHit({x:from.x+(local.x-from.x)*t,y:from.y+(local.y-from.y)*t},[gesture.target]);
+      if(hit&&Math.hypot(...sub3(hit.point,preview.points.at(-1)))>=Math.max(1,preview.size*.16))
+        preview.points.push([...hit.point,...hit.normal,local.p]);
+    }
+    gesture.last=local;
+    return;
+  }
+  const {plane,offset}=gesture.settings,point=toPaper(local);
+  const world=sketchPlanePoint(orbitCamera(orbitSettings()),point.x,point.y,plane,offset);
+  if(!world)return;
+  const last=preview.points.at(-1),distance=Math.hypot(...sub3(world,last));
+  if(distance<Math.max(2.5,preview.size*.19))return;
+  preview.points.push([...world,local.p,last[4]+distance]);
+}
 cv.addEventListener('pointerdown',event=>{
   if(!loaded||event.button>1&&event.button!==5)return;
+  if(cameraMotion){cameraMotion=null;invalidate();}
   if(gesture&&event.pointerType==='touch'&&gesture.pointerType==='pen')return;
   const local=localPoint(event), point=drawingPoint(local);
   if(event.pointerType==='touch') {
@@ -556,7 +635,8 @@ cv.addEventListener('pointerdown',event=>{
     }
   }
   if(gesture)return;
-  if((inSpace()||project.mode==='2d'&&project.surface==='fixed')&&tool!=='pan'&&event.button!==1
+  const spatial=inSpace()&&spatialTool()!=='paper'&&['brush','eraser'].includes(tool)&&!measure;
+  if((inSpace()&&!spatial||project.mode==='2d'&&project.surface==='fixed')&&tool!=='pan'&&event.button!==1
     &&(point.x<0||point.y<0||point.x>PAPER.width||point.y>PAPER.height))return;
   if(!$('wheel').hidden)toggleWheel(false);
   cv.setPointerCapture(event.pointerId);
@@ -569,6 +649,7 @@ cv.addEventListener('pointerdown',event=>{
       project.selectedObject=object.id;gesture={...begin,type:'object',object,original:{...object},recorded:false};refreshObjects();invalidate();
     }else gesture={...begin,type:'pan',last:local};
   }else if(!selectedLayer().visible){showToast('Show this layer before drawing.');}
+  else if(spatial){beginSpatial(local,begin,tool==='eraser'||event.button===5);invalidate();}
   else if(measure){gesture={...begin,type:'measure',measureEnd:snapAt(point)};}
   else if(tool==='text'){
     if(event.pointerType==='touch')gesture={...begin,type:'annotation'};
@@ -617,6 +698,8 @@ cv.addEventListener('pointermove',event=>{
     const tilt=clamp(current.tilt-(sample.y-gesture.last.y)*.28,24,90);
     project.orbit={...current,yaw,tilt};
     gesture.last=sample;syncOrbit();
+  }else if(gesture.type==='spaceStroke'||gesture.type==='spacePaint'){
+    if(preview.points.length<1800)sampleSpatial(sample);
   }else if(inSpace()&&(!Number.isFinite(point.x)||point.x<0||point.x>PAPER.width||point.y<0||point.y>PAPER.height)){
     return;
   }else if(gesture.type==='measure'){
@@ -664,9 +747,17 @@ function finishPointer(event,canceled=false) {
   }
   if(gesture.id!==event.pointerId)return;
   if(gesture.type==='annotation'&&!canceled&&!contact?.moved)annotate(gesture.start);
+  if(gesture.type==='eraseSpace'&&!canceled&&!contact?.moved){
+    history();
+    for(const layer of project.layers)layer.ops=layer.ops.filter(op=>op.id!==gesture.target&&op.parent!==gesture.target);
+    changed();
+  }
   if(preview&&!canceled){
     const layer=project.layers.find(l=>l.id===preview.layerId);
-    if(layer){
+    if(layer&&isSpatial(preview)){
+      if(preview.points.length<1800)sampleSpatial(localPoint(event));
+      history();layer.ops=[...layer.ops,preview];changed();
+    }else if(layer){
       let endpoint=drawingPoint(localPoint(event));
       if(inSpace()&&(endpoint.x<0||endpoint.x>PAPER.width||endpoint.y<0||endpoint.y>PAPER.height))
         endpoint=preview.points.at(-1);
@@ -804,9 +895,15 @@ function toggleWheel(open=$('wheel').hidden){
   $('wheel').hidden=!open;$('brushToggle').setAttribute('aria-expanded',String(open));
 }
 function setMode(mode){
-  if(project.mode===mode)return;
+  const wasView=inSpace();
+  if(project.mode===mode&&(mode!=='3d'||wasView))return;
+  const current=motionCamera();
   cancelGesture();project.mode=mode;
-  if(mode==='3d'&&window.innerWidth<=760)setPanel(true);
+  if(mode==='3d'){project.space='view';setPanel(false);}
+  const flat={yaw:0,tilt:90,grid:current.grid};
+  if(!reduceMotion.matches&&(wasView||inSpace()))
+    cameraMotion={from:wasView?current:flat,to:inSpace()?orbitSettings():flat,start:performance.now()};
+  else cameraMotion=null;
   changed();refreshUI();
 }
 function setPanel(open){
@@ -832,6 +929,16 @@ function refreshObjects(){
   $('objectControls').hidden=!object;
   if(object)for(const input of all('[data-object]'))input.value=object[input.dataset.object];
 }
+function syncSpatial(){
+  const spatial=spatialSettings();
+  for(const button of all('[data-spatial]'))selection(button,button.dataset.spatial===spatialTool());
+  $('spatialSettings').hidden=spatialTool()!=='volume';
+  $('spatialPlane').value=spatial.plane;
+  $('spatialOffset').value=spatial.offset;
+  $('spatialOffsetLabel').textContent={floor:'Height',front:'Depth',side:'Side offset'}[spatial.plane];
+  $('spatialOffsetValue').value=spatial.offset+' px';
+  $('spatialRise').value=spatial.rise;$('spatialRiseValue').value=spatial.rise+' px';
+}
 function syncOrbit(){
   const orbit=orbitSettings();
   $('orbitYaw').value=orbit.yaw;$('orbitYawValue').value=Math.round(orbit.yaw)+'°';
@@ -844,6 +951,8 @@ function refreshUI(){
   $('surfaceLabel').textContent=project.surface==='fixed'?'FIXED PAPER':'INFINITE CANVAS';
   $('footerSurface').textContent=project.surface==='fixed'?'1400 × 1000 px':'Infinite canvas';
   $('camera').value=project.camera;$('light').value=project.light;
+  $('spatialTools').hidden=!inSpace();
+  syncSpatial();
   $('sketchPanels').hidden=inShapes();$('formPanels').hidden=!inShapes();
   $('spaceTabs').hidden=project.mode!=='3d';$('panelSpaceTabs').hidden=project.mode!=='3d';$('viewPanel').hidden=!inSpace();
   for(const node of all('[data-space]'))selection(node,node.dataset.space===(project.space??'shapes'));
@@ -875,6 +984,7 @@ async function showProjects(){
 function switchProject(next){
   closeDialog();
   if(next.id===project.id)return;
+  cameraMotion=null;
   saveNow();cancelGesture();views.clear();paperLayers.clear();activePaperLayer.clear();
   project=next;color=project.inkColor??palette[0];activePref('projectId',project.id);undo=[];redo=[];measure=false;
   resetView();refreshUI();changed();saveNow();
@@ -921,15 +1031,37 @@ async function importImage(file){
   finally{URL.revokeObjectURL(url);}
 }
 function exportBounds(){
-  if(inSpace()||project.surface==='fixed')return [0,0,PAPER.width,PAPER.height];
+  if(!inSpace()&&project.surface==='fixed')return [0,0,PAPER.width,PAPER.height];
   const bounds=[0,0,PAPER.width,PAPER.height];
   function extend(x,y,w=0,h=0){
     bounds[0]=Math.min(bounds[0],x);bounds[1]=Math.min(bounds[1],y);
     bounds[2]=Math.max(bounds[2],x+w);bounds[3]=Math.max(bounds[3],y+h);
   }
+  if(inSpace()){
+    const camera=orbitCamera(orbitSettings());
+    for(const x of [-PAPER.width/2,PAPER.width/2])for(const z of [-PAPER.height/2,PAPER.height/2]){
+      const [u,v]=projectOrbit(camera,x,0,z);
+      extend(u-18,v-18,36,36);
+    }
+    for(const {op} of visibleSpatial()){
+      const faces=op.type==='spaceStroke'?spatialMesh(op):spatialPaintFaces(op);
+      for(const face of faces)for(const point of face){
+        const [u,v]=projectOrbit(camera,...point);
+        extend(u-8,v-8,16,16);
+      }
+    }
+    for(const o of project.objects){
+      for(const x of [-1,1])for(const y of [0,1])for(const z of [-1,1]){
+        const [u,v]=projectOrbit(camera,o.x+x*Math.max(o.sx,o.sz),y*o.sy,o.z+z*Math.max(o.sx,o.sz));
+        extend(u-18,v-18,36,36);
+      }
+    }
+    return bounds;
+  }
   if(project.mode==='2d'||project.overlay)for(const layer of project.layers){
     if(!layer.visible)continue;
     for(const op of layer.ops){
+      if(isSpatial(op))continue;
       if(op.type==='image'){extend(op.x,op.y,op.w,op.h);continue;}
       const pad=op.size*2;
       for(const p of op.points){
@@ -1015,7 +1147,7 @@ all('[data-icon]').forEach(node=>{
 const focusExit=iconButton('Exit distraction-free mode','expand',toggleFocus);
 focusExit.classList.add('focus-exit','float');focusExit.hidden=true;$('workspace').append(focusExit);
 for(const [i,[key,profile]] of Object.entries(brushes).entries()){
-  const angle=(i/6)*2*Math.PI-Math.PI/2;
+  const angle=(i/Object.keys(brushes).length)*2*Math.PI-Math.PI/2;
   const b=iconButton(profile.name,profile.icon,()=>chooseBrush(key));
   b.style.setProperty('--x',Math.round(Math.cos(angle)*75)+'px');
   b.style.setProperty('--y',Math.round(Math.sin(angle)*75)+'px');
@@ -1023,7 +1155,7 @@ for(const [i,[key,profile]] of Object.entries(brushes).entries()){
 }
 const wheelLabel=document.createElement('span');wheelLabel.className='wheel-center';$('wheel').append(wheelLabel);
 for(const [i,hex] of palette.entries()){
-  const b=iconButton(['Graphite black','Terracotta','Olive','Slate blue','Sepia','Ivory'][i],'circle',()=>{
+  const b=iconButton(['Graphite black','Terracotta','Olive','Slate blue','Sepia','Ivory','Pastel rose','Periwinkle','Mint'][i],'circle',()=>{
     if(color!==hex){history();applyColor(hex);}
   });
   const swatch=document.createElement('i');swatch.style.setProperty('--swatch',hex);
@@ -1047,10 +1179,26 @@ all('[data-tool]').forEach(b=>b.addEventListener('click',()=>chooseTool(b.datase
 all('[data-mode]').forEach(b=>b.addEventListener('click',()=>setMode(b.dataset.mode)));
 all('[data-space]').forEach(button=>button.onclick=()=>{
   if((project.space??'shapes')===button.dataset.space)return;
-  cancelGesture();project.space=button.dataset.space;
-  if(inSpace()){setPanel(false);showToast('Draw on the canvas. Use the hand tool to orbit.');}
+  cancelGesture();project.space=button.dataset.space;cameraMotion=null;
+  setPanel(!inSpace()&&window.innerWidth<=760);
+  if(inSpace()&&!reduceMotion.matches)cameraMotion={from:{yaw:0,tilt:90},to:orbitSettings(),start:performance.now()};
   changed();refreshUI();
 });
+all('[data-spatial]').forEach(button=>button.onclick=()=>{
+  cancelGesture();
+  project.drawing3d=button.dataset.spatial;
+  if(tool!=='brush')chooseTool('brush');
+  changed();syncSpatial();
+});
+$('coachSpace').onclick=()=>setPanel(!$('studio').classList.contains('panels-open'));
+$('spatialPlane').onchange=()=>{
+  project.spatial={...spatialSettings(),plane:$('spatialPlane').value,offset:0,
+    rise:$('spatialPlane').value==='floor'?125:0};
+  syncSpatial();changed();
+};
+for(const [node,key] of [['spatialOffset','offset'],['spatialRise','rise']]){
+  $(node).oninput=()=>{project.spatial={...spatialSettings(),[key]:Number($(node).value)};syncSpatial();changed();};
+}
 for(const [id,key] of [['orbitYaw','yaw'],['orbitTilt','tilt']]){
   continuous($(id),()=>{
     project.orbit={...orbitSettings(),[key]:Number($(id).value)};

@@ -6,6 +6,7 @@ on:
     paths:
       - app/**
       - release/BlankCanvas.apk
+      - docs/screenshots/releases/**
       - build-apk.sh
       - .github/workflows/release.yml
   workflow_dispatch:
@@ -33,9 +34,18 @@ jobs:
           banner="https://raw.githubusercontent.com/$GITHUB_REPOSITORY/$GITHUB_SHA/docs/screenshots/blankcanvas-banner.jpg"
           download="https://github.com/$GITHUB_REPOSITORY/releases/download/$tag/BlankCanvas.apk"
           notes="$RUNNER_TEMP/blankcanvas-publish.md"
+          preview="docs/screenshots/releases/$VERSION.jpg"
+          assets=(release/BlankCanvas.apk "$RUNNER_TEMP/SHA256SUMS.txt")
+          if [ -f "$preview" ]; then
+            cp "$preview" "$RUNNER_TEMP/Preview.jpg"
+            assets+=("$RUNNER_TEMP/Preview.jpg")
+          fi
           {
             printf '![BlankCanvas](%s)\n\n' "$banner"
             printf '[**Download BlankCanvas.apk**](%s) for Android 8.0 or newer.\n\n' "$download"
+            if [ -f "$preview" ]; then
+              printf '<img src="https://raw.githubusercontent.com/%s/%s/%s" alt="BlankCanvas %s preview" width="760" />\n\n' "$GITHUB_REPOSITORY" "$GITHUB_SHA" "$preview" "$VERSION"
+            fi
             printf '## What’s new\n\n'
             cat "$RUNNER_TEMP/blankcanvas-release-notes.md"
             printf '\n## Install\n\nOpen the APK on Android. If prompted, allow the file manager or browser to install apps from that source.\n\n'
@@ -54,9 +64,12 @@ jobs:
               echo "::error::App source changed since $tag. Advance the version and rebuild the APK."
               exit 1
             fi
-            if ! gh release view "$tag" --json assets --jq '.assets[].name' | grep -Fxq SHA256SUMS.txt; then
-              gh release upload "$tag" "$RUNNER_TEMP/SHA256SUMS.txt"
-            fi
+            uploaded="$(gh release view "$tag" --json assets --jq '.assets[].name')"
+            for asset in "${assets[@]}"; do
+              if ! grep -Fxq "$(basename "$asset")" <<< "$uploaded"; then
+                gh release upload "$tag" "$asset"
+              fi
+            done
             gh release edit "$tag" --notes-file "$notes"
             exit 0
           fi
@@ -67,5 +80,5 @@ jobs:
             status=$?
             if [ "$status" -ne 2 ]; then exit "$status"; fi
           fi
-          gh release create "$tag" release/BlankCanvas.apk "$RUNNER_TEMP/SHA256SUMS.txt" \
+          gh release create "$tag" "${assets[@]}" \
             --target "$GITHUB_SHA" --title "BlankCanvas $VERSION" --notes-file "$notes"

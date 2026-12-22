@@ -12,6 +12,8 @@ BlankCanvas is a digital sketchbook for Android. Move between freehand drawing, 
 
 ## Screenshots
 
+[![Latest BlankCanvas version in action](https://github.com/seventsin08-ctrl/BLANK-CANVA-S/releases/latest/download/Preview.jpg)](https://github.com/seventsin08-ctrl/BLANK-CANVA-S/releases/latest)
+
 <table>
   <tr><th width="33%">Welcome</th><th width="33%">Dashboard</th><th width="33%">3D View</th></tr>
   <tr>
@@ -51,6 +53,8 @@ Open the APK on your Android device. If Android asks for permission, allow your 
 | Twist with two fingers in 2D | Rotate the canvas |
 | Tap the view indicator | Reset zoom and rotation |
 | Drag with the hand tool in 3D View | Orbit the drawing surface |
+| Draw with 3D Brush | Create a volume stroke on the chosen drawing plane |
+| Draw with Paint surface | Apply color to an existing volume stroke |
 
 ## Build from source
 

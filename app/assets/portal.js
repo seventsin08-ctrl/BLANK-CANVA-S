@@ -19,9 +19,9 @@
   ];
   const slides = [
     {tag:'THE DIGITAL SKETCHBOOK',title:'Make room for ideas.',body:'Draw freely, then work out the details. Your sketchbook stays with you, even offline.',art:'pavilion'},
-    {tag:'SKETCH STUDIO',title:'Start with a single mark.',body:'Choose graphite, charcoal, ink, watercolor, or marker. Build your artwork in layers and tap with two fingers to undo.',art:'brush'},
+    {tag:'SKETCH STUDIO',title:'Start with a single mark.',body:'Draw with graphite, watercolor, or Soft Pastel. Build your artwork in layers and tap with two fingers to undo.',art:'brush'},
     {tag:'PRECISION STUDIO',title:'Give your drawing direction.',body:'Use perspective guides, snapping, and measurements to turn a rough sketch into something you can build on.',art:'precision'},
-    {tag:'SKETCH TO FORM',title:'Draw over your ideas in 3D.',body:'Place simple forms, change the camera, and sketch over the result in the same project.',art:'form'},
+    {tag:'SKETCH TO FORM',title:'Lift your drawing into 3D.',body:'Draw a solid brush stroke in space, orbit it, and brush color directly onto its surface.',art:'form'},
     {tag:'YOUR WORKSPACE',title:'Make it yours.',body:'Keep your projects and practice together. Start with three quick lessons or head straight to your dashboard.',art:'workspace'}
   ];
   const lessons = [
@@ -30,7 +30,17 @@
     {title:'Read the precision indicators', art:'precision', minutes:3, text:'Use guide lines, active states, measurements, and zoom.',
       steps:[['Choose a guide','Open Studio panels if they are collapsed. Under Precision, select Two point. The colored dots are vanishing points and the horizontal line is the horizon.'],['Check the Snap indicator','Tap Snap. A highlighted button means snapping is on. Draw a straight line to follow a vanishing point.'],['Read distance and angle','Tap Measure. Drag on the canvas to see distance in pixels and angle in degrees. Hold two fingers and spread or twist to zoom and rotate in 2D. Tap the view indicator to reset.']]},
     {title:'Build layers, then add form', art:'form', minutes:3, text:'Learn layer visibility and use a 3D form as a sketch reference.',
-      steps:[['Read the layer list','The tinted row is the layer you’re editing. The eye icon shows whether it is visible. Add a layer to keep your next marks separate.'],['Place a form','Switch to 3D and add a cube. Adjust width, height, or rotation, then choose the camera view.'],['Sketch over the result','Return to 2D and draw on your new layer. The form stays underneath. Use Export to make a PNG.']]}
+      steps:[['Read the layer list','The tinted row is the layer you’re editing. The eye icon shows whether it is visible. Add a layer to keep your next marks separate.'],['Place a form','Open 3D View, then choose 3D Shapes and add a cube. Adjust its width, height, or rotation in Studio panels.'],['Sketch over the result','Choose 3D View and switch to Paper to sketch on the angled canvas. Return to 2D for a flat view of the same project.']]},
+    {title:'Draw and paint in 3D', art:'form', minutes:4, text:'Draw a stroke with real depth, move around it, and add color to its surface.',
+      steps:[['Start with a 3D brush','Tap 3D View, then tap 3D Brush below the mode buttons. Choose Soft Pastel from the brush wheel.'],
+        ['Choose a drawing plane','Tap the ruler beside Paper to open 3D Canvas controls. Floor draws across the page. Front wall and Side wall let you draw upright. Close the panel before you draw.'],
+        ['Lift or lower your stroke','On Floor, use Height to place the entire stroke above or below the paper. Set Stroke lift to a positive value to make the stroke climb as you draw, or a negative value to make it descend.'],
+        ['Orbit your drawing','Select the hand tool and drag the canvas. Use the rotation and tilt controls for finer changes. Tap Brush to continue drawing.'],
+        ['Brush color onto a stroke','Choose Paint surface and a different color. Drag over an existing 3D stroke. The paint stays attached as you orbit. Use Eraser to remove a 3D stroke from its active layer.']]},
+    {title:'Save, reopen, and share', art:'workspace', minutes:2, text:'Keep your projects on the device and make a PNG of your current view.',
+      steps:[['Return to Home','Tap the logo to see your projects. Start a new sketch or reopen an existing one. The save indicator shows when edits are stored on this device.'],
+        ['Make an export','Choose the 2D or 3D view you want to share. Tap Export, then choose PNG with paper or Transparent PNG. Select where to save it on Android.'],
+        ['Find your practice history','Progress shows your sessions, completed lessons, and exports. Settings lets you change the theme or replay the welcome screens.']]}
   ];
   function read(key, fallback){
     try{return JSON.parse(activePref(key))??fallback;}catch{return fallback;}
@@ -40,7 +50,7 @@
   let profile = read('localProfile',null);
   let screen = 'home', slide = 0, lessonIndex = null, lastSection = 'home';
   let planFrom = 'home', renderToken = 0, backgroundSince = null;
-  let hintLesson = null;
+  let hintLesson = null, hintStep=0, welcomeDirection=1;
   const dateKey = date => [date.getFullYear(),date.getMonth()+1,date.getDate()].join('-');
   const action = (label, handler, icon, cls='portal-button') => button(label,handler,icon,cls);
   function session(){
@@ -89,7 +99,7 @@
       if(!$('wheel').hidden||$('studio').classList.contains('panels-open'))return false;
       navigate('home');return true;
     }
-    if(screen==='welcome'&&slide>0){slide--;render(true);return true;}
+    if(screen==='welcome'&&slide>0){changeSlide(slide-1);return true;}
     if(screen==='plan'){navigate(planFrom);return true;}
     if(screen==='account'){navigate('profile');return true;}
     if(screen==='lesson'){navigate('learn');return true;}
@@ -134,21 +144,37 @@
       ).join('')+'</nav><button class="rail-plan" data-plan>'+glyph('cube')+'<span>Studio Plus</span></button></aside>'+
       '<div class="portal-content"><div class="portal-page">'+content+'</div></div></div>';
   }
+  function changeSlide(next){
+    if(next===slide||next<0||next>=slides.length)return;
+    welcomeDirection=next>slide?1:-1;
+    slide=next;render(true);
+  }
   function welcome(){
     const current=slides[slide];
     portal.innerHTML='<div class="welcome-page"><div class="welcome-top">'+brand()+
       '<button class="portal-button subtle" id="skipWelcome">Skip intro</button></div>'+
-      '<div class="welcome-main"><div class="welcome-copy">'+heading(current.tag,current.title,current.body)+
+      '<div class="welcome-main" data-step="'+slide+'" style="--welcome-direction:'+welcomeDirection+'"><div class="welcome-copy">'+heading(current.tag,current.title,current.body)+
+      '<p class="welcome-count">Step '+(slide+1)+' of '+slides.length+'</p>'+
       '<div class="welcome-dots" aria-label="Welcome screens">'+slides.map((_,i)=>
         '<button type="button" aria-label="Welcome screen '+(i+1)+' of 5"'+(slide===i?' aria-current="step"':'')+
         ' data-slide="'+i+'"><span></span></button>').join('')+'</div>'+
       '<div class="welcome-actions"></div></div><div class="welcome-visual">'+art(current.art)+'</div></div></div>';
     $('skipWelcome').onclick=()=>finishWelcome();
-    for(const dot of portal.querySelectorAll('[data-slide]'))dot.onclick=()=>{slide=Number(dot.dataset.slide);render(true);};
-    if(slide>0)appendActions('.welcome-actions',action('Back',()=>{slide--;render(true);},'back'));
+    for(const dot of portal.querySelectorAll('[data-slide]'))dot.onclick=()=>changeSlide(Number(dot.dataset.slide));
+    const visual=portal.querySelector('.welcome-visual');
+    let swipeStart;
+    visual.onpointerdown=event=>{if(event.pointerType==='touch'){swipeStart={x:event.clientX,y:event.clientY};visual.setPointerCapture(event.pointerId);}};
+    visual.onpointerup=event=>{
+      if(!swipeStart)return;
+      const dx=event.clientX-swipeStart.x,dy=event.clientY-swipeStart.y;
+      if(Math.abs(dx)>45&&Math.abs(dx)>Math.abs(dy)*1.3)changeSlide(slide+(dx<0?1:-1));
+      swipeStart=null;
+    };
+    visual.onpointercancel=()=>{swipeStart=null;};
+    if(slide>0)appendActions('.welcome-actions',action('Back',()=>changeSlide(slide-1),'back'));
     appendActions('.welcome-actions',action(slide===4?'Go to dashboard':'Continue',()=>{
       if(slide===4)finishWelcome();
-      else {slide++;render(true);}
+      else changeSlide(slide+1);
     },'forward','primary portal-button'));
     if(slide===4)appendActions('.welcome-actions',action('Quick-start lessons',()=>finishWelcome('learn'),'book'));
   }
@@ -184,7 +210,7 @@
     });
   }
   function learn(){
-    portal.innerHTML=chrome(heading('THE LEARNING STUDIO','Learn by drawing.','Three short lessons cover the controls and indicators you’ll see on the canvas.')+
+    portal.innerHTML=chrome(heading('THE LEARNING STUDIO','Learn by drawing.','Start with the three basics, then practice 3D drawing and exporting your work.')+
       '<div class="learning-grid">'+lessons.map((lesson,index)=>
         '<article class="learning-card">'+art(lesson.art,true)+'<div><span class="portal-kicker">LESSON '+(index+1)+' · '+lesson.minutes+' MIN</span>'+
         '<h2>'+lesson.title+'</h2><p>'+lesson.text+'</p><div class="lesson-action"></div></div></article>').join('')+'</div>');
@@ -195,7 +221,7 @@
   }
   function lesson(){
     const entry=lessons[lessonIndex];
-    portal.innerHTML=chrome('<div class="detail-back"></div>'+heading('LESSON '+(lessonIndex+1)+' OF 3',entry.title,entry.text)+
+    portal.innerHTML=chrome('<div class="detail-back"></div>'+heading('LESSON '+(lessonIndex+1)+' OF '+lessons.length,entry.title,entry.text)+
       '<div class="lesson-detail">'+art(entry.art)+'<ol>'+entry.steps.map(([title,body])=>'<li><strong>'+title+'</strong><p>'+body+'</p></li>').join('')+
       '</ol></div><div class="detail-actions"></div>');
     appendActions('.detail-back',action('All lessons',()=>navigate('learn'),'back','portal-button subtle'));
@@ -210,20 +236,30 @@
     }
   }
   function hideHint(){hintLesson=null;$('lessonHint').hidden=true;}
+  function renderHint(){
+    if(hintLesson===null)return;
+    const entry=lessons[hintLesson],hint=$('lessonHint'),[title,instruction]=entry.steps[hintStep];
+    hint.hidden=false;hint.replaceChildren();
+    const top=document.createElement('div'),content=document.createElement('div'),actions=document.createElement('div');
+    top.className='lesson-coach-head';content.className='lesson-coach-copy';actions.className='lesson-coach-actions';
+    const step=document.createElement('small'),headline=document.createElement('strong'),detail=document.createElement('p');
+    step.textContent='STEP '+(hintStep+1)+' / '+entry.steps.length;
+    headline.textContent=title;detail.textContent=instruction;
+    top.append(step,iconButton('Dismiss lesson','close',hideHint));
+    content.append(headline,detail);
+    if(hintStep>0)actions.append(action('Back',()=>{hintStep--;renderHint();},null,'text-button'));
+    if(hintStep===entry.steps.length-1)actions.append(action('Finish lesson',()=>{
+      completeLesson(hintLesson);hideHint();navigate('learn');
+    },'check','text-button'));
+    else actions.append(action('Next step',()=>{hintStep++;renderHint();},'forward','text-button'));
+    hint.append(top,content,actions);
+  }
   async function tryLesson(){
     const current=lessonIndex;
-    await openStudio();
-    setMode('2d');
-    hintLesson=current;
-    const hint=$('lessonHint');
-    hint.hidden=false;
-    hint.replaceChildren();
-    const text=document.createElement('span');
-    text.textContent=lessons[current].steps[0][0];
-    hint.append(text,action('Done',()=>{
-      completeLesson(hintLesson);hideHint();navigate('learn');
-    },'check','text-button'),iconButton('Dismiss lesson','close',hideHint));
-    if(current===1||current===2)setPanel(true);
+    await openStudio(makeProject());
+    if(current===3){setMode('3d');chooseBrush('pastel');}
+    else setMode('2d');
+    hintLesson=current;hintStep=0;renderHint();
   }
   function progress(){
     const days=Array.from({length:7},(_,i)=>{
@@ -231,7 +267,7 @@
       return {name:day.toLocaleDateString(undefined,{weekday:'short'}),count:stats.days[dateKey(day)]||0};
     });
     const max=Math.max(1,...days.map(day=>day.count));
-    const values=[[stats.sessions,'App sessions'],[Object.keys(stats.days).length,'Active days'],[stats.completed.length+' / 3','Lessons completed'],[stats.exports,'PNG exports']];
+    const values=[[stats.sessions,'App sessions'],[Object.keys(stats.days).length,'Active days'],[stats.completed.length+' / '+lessons.length,'Lessons completed'],[stats.exports,'PNG exports']];
     portal.innerHTML=chrome(heading('STATS & PROGRESS','Your practice over time.','A session is counted when you open the app or return after at least five minutes away.')+
       '<div class="metric-grid">'+values.map(([value,label])=>'<div class="metric"><strong>'+value+'</strong><span>'+label+'</span></div>').join('')+'</div>'+
       '<section class="chart-card"><h2>Last seven days</h2><div class="usage-chart" role="list" aria-label="Sessions per day">'+days.map(day=>
@@ -272,7 +308,7 @@
       '<button class="setting-row" id="settingsLessons"><span>Drawing controls and indicators</span>'+glyph('forward')+'</button>'+
       '<button class="setting-row" id="settingsProfile"><span>Profile &amp; account</span>'+glyph('forward')+'</button>'+
       '<button class="setting-row" data-plan><span>Studio Plus example</span>'+glyph('forward')+'</button>'+
-      '<div class="setting-row"><span>Version</span><small>1.1.0</small></div></div>');
+      '<div class="setting-row"><span>Version</span><small>1.2.0</small></div></div>');
     $('portalDark').checked=document.documentElement.classList.contains('dark');
     $('portalDark').onchange=toggleTheme;
     $('replayIntro').onclick=()=>{slide=0;navigate('welcome');};

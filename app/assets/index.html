@@ -18,13 +18,17 @@
   <button class="brand icon" id="projects" aria-label="Home" title="Home"><img src="mark.svg" alt=""></button>
   <span class="divider"></span>
   <div class="document"><button id="title" title="Rename project">Pavilion Study</button><span><i></i><span id="saveStatus">On this device</span></span></div>
-  <nav class="modes" aria-label="Workspace"><button data-mode="2d" class="selected">2D <span>Sketch</span></button><button data-mode="3d">3D <span>Form</span></button></nav>
+  <nav class="modes" aria-label="Workspace"><button data-mode="2d" class="selected">2D <span>Sketch</span></button><button data-mode="3d" aria-label="3D View">3D <span>View</span></button></nav>
   <div class="top-actions"><button class="icon" data-icon="moon" id="theme" aria-label="Toggle dark mode"></button><button class="icon" data-icon="expand" id="focus" aria-label="Toggle distraction-free mode"></button><button class="primary" id="export" aria-label="Export" title="Export"><span data-icon="export"></span><span>Export</span></button></div>
 </header>
 <main id="studio">
   <section id="workspace" aria-label="Drawing workspace">
     <canvas id="canvas" aria-label="Drawing canvas" tabindex="0"></canvas>
     <div class="space-tabs float" id="spaceTabs" role="group" aria-label="3D workspace type" hidden><button data-space="shapes">3D Shapes</button><button data-space="view">3D View</button></div>
+    <div id="spatialTools" class="float spatial-tools" role="group" aria-label="3D drawing tools" hidden>
+      <button data-spatial="volume">3D Brush</button><button data-spatial="paint">Paint surface</button><button data-spatial="paper">Paper</button>
+      <button class="icon" id="coachSpace" data-icon="ruler" aria-label="Drawing plane and lift"></button>
+    </div>
     <div id="lessonHint" class="float" hidden></div>
     <div class="canvas-caption"><span></span><span id="surfaceLabel">FIXED PAPER</span></div>
     <div class="history float">
@@ -54,6 +58,13 @@
     <div id="viewPanel" hidden>
       <details open><summary><span data-icon="cube"></span> 3D Canvas <span data-icon="chevron" class="chevron"></span></summary>
         <div class="section-body precision">
+          <div id="spatialSettings">
+            <label class="field">Drawing plane<select id="spatialPlane" aria-label="Drawing plane"><option value="floor">Floor</option><option value="front">Front wall</option><option value="side">Side wall</option></select></label>
+            <label class="range-label" for="spatialOffset"><span id="spatialOffsetLabel">Height</span><output id="spatialOffsetValue"></output></label>
+            <input type="range" id="spatialOffset" min="-260" max="360" value="0">
+            <label class="range-label" for="spatialRise">Stroke lift <output id="spatialRiseValue"></output></label>
+            <input type="range" id="spatialRise" min="-300" max="400" value="125">
+          </div>
           <label class="range-label" for="orbitYaw">Rotation <output id="orbitYawValue"></output></label>
           <input type="range" id="orbitYaw" min="-180" max="180" value="-18">
           <label class="range-label" for="orbitTilt">Tilt <output id="orbitTiltValue"></output></label>
