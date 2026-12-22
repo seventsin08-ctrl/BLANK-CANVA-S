@@ -56,6 +56,10 @@ Open the APK on your Android device. If Android asks for permission, allow your 
 | Draw with 3D Brush | Create a volume stroke on the chosen drawing plane |
 | Draw with Paint surface | Apply color to an existing volume stroke |
 
+## Sound effects
+
+BlankCanvas bundles [Pipiu](https://pipiu.madebyallen.fun/playground/) by Allen Labrague and contributors. The procedural effects work offline, and you can preview, mute, or adjust them in **Settings**. The bundled library is [MIT-licensed](app/assets/vendor/pipiu-LICENSE.txt).
+
 ## Build from source
 
 Install a JDK, Android SDK Platform 35, and Build Tools 35.0.0. Set `ANDROID_SDK_ROOT` to the SDK directory and run:

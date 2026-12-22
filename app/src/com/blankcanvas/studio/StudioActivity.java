@@ -96,9 +96,13 @@ public final class StudioActivity extends Activity {
                     .replace("<link rel=\"stylesheet\" href=\"portal.css\">",
                             "<style>" + readAsset("portal.css") + "</style>")
                     .replace("<script src=\"portal.js\" defer></script>", "")
+                    .replace("<script src=\"vendor/pipiu-0.1.1.js\" defer></script>", "")
+                    .replace("<script src=\"sound.js\" defer></script>", "")
                     .replace("<script src=\"art.js\" defer></script>", "")
                     .replace("<script src=\"studio.js\" defer></script>", "")
-                    .replace("</body>", "<script>" + readAsset("art.js") + "</script><script>"
+                    .replace("</body>", "<script>" + readAsset("vendor/pipiu-0.1.1.js") + "</script><script>"
+                            + readAsset("sound.js") + "</script><script>"
+                            + readAsset("art.js") + "</script><script>"
                             + readAsset("studio.js") + "</script><script>"
                             + readAsset("portal.js") + "</script></body>");
             studio.loadDataWithBaseURL(START_PAGE, page, "text/html", "UTF-8", START_PAGE);

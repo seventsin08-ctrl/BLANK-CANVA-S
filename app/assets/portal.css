@@ -132,3 +132,8 @@ body.portal #header,body.portal #studio,body.portal #footer{display:none}
 .welcome-count{margin:14px 0 0;font-size:11px;font-weight:750;color:var(--muted)}
 @keyframes welcome-sweep{from{opacity:0;transform:translate3d(calc(19px * var(--welcome-direction)),7px,0)}to{opacity:1;transform:translate3d(0,0,0)}}
 .palette{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));justify-items:center;gap:2px}
+.sound-level{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 12px}
+.sound-level label{display:flex;gap:10px;align-items:center;justify-content:space-between}
+.sound-level output{font-weight:500;color:var(--muted)}
+.sound-level input{grid-column:1;grid-row:2;width:100%}
+.sound-level button{grid-column:2;grid-row:1 / span 2}

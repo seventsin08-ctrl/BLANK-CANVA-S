@@ -130,6 +130,7 @@ function history(){
 function updateHistory(){ $('undo').disabled=!undo.length; $('redo').disabled=!redo.length; }
 function restoreHistory(from,to) {
   if(!from.length)return;
+  studioSound.play(from===undo?'undo':'redo');
   cancelGesture();
   to.push(snapshot());
   const {mode,space}=project;
@@ -756,7 +757,7 @@ function finishPointer(event,canceled=false) {
     const layer=project.layers.find(l=>l.id===preview.layerId);
     if(layer&&isSpatial(preview)){
       if(preview.points.length<1800)sampleSpatial(localPoint(event));
-      history();layer.ops=[...layer.ops,preview];changed();
+      history();layer.ops=[...layer.ops,preview];changed();studioSound.play('sketch');
     }else if(layer){
       let endpoint=drawingPoint(localPoint(event));
       if(inSpace()&&(endpoint.x<0||endpoint.x>PAPER.width||endpoint.y<0||endpoint.y>PAPER.height))
@@ -765,7 +766,7 @@ function finishPointer(event,canceled=false) {
         const last=preview.points.at(-1);
         if(Math.hypot(endpoint.x-last.x,endpoint.y-last.y)>.3)preview.points.push({...endpoint,p:last.p});
       }else preview.points[1]=snapAt(endpoint,preview.type==='line'?gesture.start:undefined);
-      history();layer.ops=[...layer.ops,preview];changed();
+      history();layer.ops=[...layer.ops,preview];changed();studioSound.play('sketch');
     }
   }
   if(gesture.type==='orbit'||gesture.type==='object'&&gesture.recorded)changed();
@@ -878,6 +879,7 @@ function updateBrush(){
   cv.style.cursor=tool==='pan'?'grab':'crosshair';
 }
 function chooseBrush(key){
+  studioSound.play('select');
   const p=configBrush(key);
   if(key!=='eraser')brush=key;
   tool=key==='eraser'?'eraser':'brush';inkSize=p.size;
@@ -897,6 +899,7 @@ function toggleWheel(open=$('wheel').hidden){
 function setMode(mode){
   const wasView=inSpace();
   if(project.mode===mode&&(mode!=='3d'||wasView))return;
+  studioSound.play('navigation');
   const current=motionCamera();
   cancelGesture();project.mode=mode;
   if(mode==='3d'){project.space='view';setPanel(false);}
@@ -984,6 +987,7 @@ async function showProjects(){
 function switchProject(next){
   closeDialog();
   if(next.id===project.id)return;
+  studioSound.play('open');
   cameraMotion=null;
   saveNow();cancelGesture();views.clear();paperLayers.clear();activePaperLayer.clear();
   project=next;color=project.inkColor??palette[0];activePref('projectId',project.id);undo=[];redo=[];measure=false;
@@ -1105,7 +1109,7 @@ function exportPng(transparent=false){
     else out.toBlob(blob=>{
       if(!blob){showToast('Could not create the PNG.');return;}
       const url=URL.createObjectURL(blob),a=document.createElement('a');
-      a.href=url;a.download=filename+'.png';a.click();setTimeout(()=>URL.revokeObjectURL(url),5000);window.studioShell?.trackExport();showToast('PNG exported.');
+      a.href=url;a.download=filename+'.png';a.click();setTimeout(()=>URL.revokeObjectURL(url),5000);window.studioShell?.trackExport();studioSound.play('save');showToast('PNG exported.');
     },'image/png');
   }catch{showToast('Could not create the PNG.');}
 }
@@ -1121,6 +1125,7 @@ function toggleFocus(){
   if(window.AndroidStudio)window.AndroidStudio.setFocus(focused);
 }
 function showExport(){
+  studioSound.play('open');
   dialog('Export image',[
     button('PNG with paper',()=>{closeDialog();exportPng();},'export'),
     button('Transparent PNG',()=>{closeDialog();exportPng(true);},'export')
@@ -1136,7 +1141,7 @@ function androidBack(){
 }
 window.blankCanvasBack=androidBack;
 window.blankCanvasExportStatus=success=>{
-  if(success)window.studioShell?.trackExport();
+  if(success){window.studioShell?.trackExport();studioSound.play('save');}
   showToast(success?'PNG saved.':'Could not save the PNG.');
 };
 
@@ -1186,7 +1191,7 @@ all('[data-space]').forEach(button=>button.onclick=()=>{
 });
 all('[data-spatial]').forEach(button=>button.onclick=()=>{
   cancelGesture();
-  project.drawing3d=button.dataset.spatial;
+  project.drawing3d=button.dataset.spatial;studioSound.play('select');
   if(tool!=='brush')chooseTool('brush');
   changed();syncSpatial();
 });

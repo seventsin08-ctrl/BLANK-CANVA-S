@@ -146,6 +146,7 @@
   }
   function changeSlide(next){
     if(next===slide||next<0||next>=slides.length)return;
+    studioSound.play('navigation');
     welcomeDirection=next>slide?1:-1;
     slide=next;render(true);
   }
@@ -232,6 +233,7 @@
   }
   function completeLesson(index){
     if(!stats.completed.includes(index)){
+      studioSound.play('complete');
       stats.completed.push(index);store('usageStats',stats);showToast('Lesson marked complete.');
     }
   }
@@ -304,13 +306,26 @@
   function settings(){
     portal.innerHTML=chrome(heading('SETTINGS','Set up your workspace.','Choose how the app looks and review the controls.')+
       '<div class="settings-list"><label class="setting-row"><span>Dark mode</span><input type="checkbox" id="portalDark"></label>'+
+      '<label class="setting-row"><span>Sound effects</span><input type="checkbox" id="soundEnabled"></label>'+
+      '<div class="setting-row sound-level"><label for="soundVolume">Sound volume <output id="soundValue"></output></label>'+
+      '<input type="range" id="soundVolume" min="0" max="100" step="1"><button class="text-button" id="previewSound">Preview sound</button></div>'+
       '<button class="setting-row" id="replayIntro"><span>Replay welcome screens</span>'+glyph('forward')+'</button>'+
       '<button class="setting-row" id="settingsLessons"><span>Drawing controls and indicators</span>'+glyph('forward')+'</button>'+
       '<button class="setting-row" id="settingsProfile"><span>Profile &amp; account</span>'+glyph('forward')+'</button>'+
       '<button class="setting-row" data-plan><span>Studio Plus example</span>'+glyph('forward')+'</button>'+
-      '<div class="setting-row"><span>Version</span><small>1.2.0</small></div></div>');
+      '<div class="setting-row"><span>Version</span><small>1.3.0</small></div></div>');
     $('portalDark').checked=document.documentElement.classList.contains('dark');
     $('portalDark').onchange=toggleTheme;
+    const enabled=$('soundEnabled'),volume=$('soundVolume'),preview=$('previewSound');
+    const updateSound=()=>{
+      enabled.checked=studioSound.enabled;volume.disabled=!studioSound.enabled;
+      volume.value=studioSound.volume;$('soundValue').value=studioSound.volume+'%';
+      preview.disabled=!studioSound.enabled||!studioSound.volume;
+    };
+    enabled.onchange=()=>{studioSound.setEnabled(enabled.checked);updateSound();};
+    volume.oninput=()=>{studioSound.setVolume(volume.value);updateSound();};
+    preview.onclick=()=>studioSound.play('preview');
+    updateSound();
     $('replayIntro').onclick=()=>{slide=0;navigate('welcome');};
     $('settingsLessons').onclick=()=>navigate('learn');
     $('settingsProfile').onclick=()=>navigate('profile');
@@ -329,7 +344,10 @@
     const renderers={welcome,home,learn,lesson,stats:progress,profile:profilePage,account,settings,plan};
     renderers[screen]();
     portal.setAttribute('data-screen',screen);
-    for(const item of portal.querySelectorAll('[data-route]'))item.onclick=()=>navigate(item.dataset.route);
+    for(const item of portal.querySelectorAll('[data-route]'))item.onclick=()=>{
+      if(screen!==item.dataset.route)studioSound.play('navigation');
+      navigate(item.dataset.route);
+    };
     for(const item of portal.querySelectorAll('[data-plan]'))item.onclick=showPlan;
     fillPavilion();
     if(moveFocus)portal.querySelector('h1')?.focus({preventScroll:true});

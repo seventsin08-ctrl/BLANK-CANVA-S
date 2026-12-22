@@ -1,5 +1,10 @@
 # BlankCanvas releases
 
+## 1.3.0
+
+- Added offline Pipiu sound effects for navigation, switching brushes and 3D tools, committing brush strokes, undo and redo, finishing lessons, and exporting PNGs.
+- Added a sound toggle, independent volume control, and a preview button in Settings. Preferences are saved on the device.
+
 ## 1.2.0
 
 - Draw rounded, pressure-sensitive 3D brush strokes on the floor, front wall, or side wall. Change height and stroke lift to draw above or below the paper.
