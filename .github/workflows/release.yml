@@ -80,5 +80,9 @@ jobs:
             status=$?
             if [ "$status" -ne 2 ]; then exit "$status"; fi
           fi
+          if [ ! -f "$preview" ]; then
+            echo "::error::Add $preview before publishing $tag so the latest preview stays current."
+            exit 1
+          fi
           gh release create "$tag" "${assets[@]}" \
             --target "$GITHUB_SHA" --title "BlankCanvas $VERSION" --notes-file "$notes"
