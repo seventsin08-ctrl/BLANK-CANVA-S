@@ -30,6 +30,18 @@ jobs:
           VERSION: ${{ steps.verify.outputs.version }}
         run: |
           tag="v$VERSION"
+          banner="https://raw.githubusercontent.com/$GITHUB_REPOSITORY/$GITHUB_SHA/docs/screenshots/blankcanvas-banner.jpg"
+          download="https://github.com/$GITHUB_REPOSITORY/releases/download/$tag/BlankCanvas.apk"
+          notes="$RUNNER_TEMP/blankcanvas-publish.md"
+          {
+            printf '![BlankCanvas](%s)\n\n' "$banner"
+            printf '[**Download BlankCanvas.apk**](%s) for Android 8.0 or newer.\n\n' "$download"
+            printf '## What’s new\n\n'
+            cat "$RUNNER_TEMP/blankcanvas-release-notes.md"
+            printf '\n## Install\n\nOpen the APK on Android. If prompted, allow the file manager or browser to install apps from that source.\n\n'
+            printf 'Look for SHA256SUMS.txt in Assets to verify the APK download.\n'
+          } > "$notes"
+          (cd release && sha256sum BlankCanvas.apk) > "$RUNNER_TEMP/SHA256SUMS.txt"
           if gh release view "$tag" >/dev/null 2>&1; then
             temp_dir="$(mktemp -d)"
             gh release download "$tag" --pattern BlankCanvas.apk --dir "$temp_dir"
@@ -42,6 +54,10 @@ jobs:
               echo "::error::App source changed since $tag. Advance the version and rebuild the APK."
               exit 1
             fi
+            if ! gh release view "$tag" --json assets --jq '.assets[].name' | grep -Fxq SHA256SUMS.txt; then
+              gh release upload "$tag" "$RUNNER_TEMP/SHA256SUMS.txt"
+            fi
+            gh release edit "$tag" --notes-file "$notes"
             exit 0
           fi
           if git ls-remote --exit-code --tags origin "refs/tags/$tag" >/dev/null; then
@@ -51,15 +67,5 @@ jobs:
             status=$?
             if [ "$status" -ne 2 ]; then exit "$status"; fi
           fi
-          banner="https://raw.githubusercontent.com/$GITHUB_REPOSITORY/$GITHUB_SHA/docs/screenshots/blankcanvas-banner.jpg"
-          download="https://github.com/$GITHUB_REPOSITORY/releases/download/$tag/BlankCanvas.apk"
-          notes="$RUNNER_TEMP/blankcanvas-publish.md"
-          {
-            printf '![BlankCanvas](%s)\n\n' "$banner"
-            printf '[**Download BlankCanvas.apk**](%s) for Android 8.0 or newer.\n\n' "$download"
-            printf '## What’s new\n\n'
-            cat "$RUNNER_TEMP/blankcanvas-release-notes.md"
-          } > "$notes"
-          (cd release && sha256sum BlankCanvas.apk) > "$RUNNER_TEMP/SHA256SUMS.txt"
           gh release create "$tag" release/BlankCanvas.apk "$RUNNER_TEMP/SHA256SUMS.txt" \
             --target "$GITHUB_SHA" --title "BlankCanvas $VERSION" --notes-file "$notes"
