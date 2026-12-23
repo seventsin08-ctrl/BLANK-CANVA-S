@@ -1,5 +1,13 @@
 # BlankCanvas releases
 
+## 1.9.0
+
+- Added optional studio backup and restore for editable canvases, palettes, brushes, profiles, preferences, and progress.
+- Added recovery when Android WebView’s renderer stops and reduced canvas cache memory on larger drawings.
+- Expanded the gallery to 29 built-in tools with distinct icons, rendered stroke samples, and sizes adjustable directly from the brush tray.
+- Added roughness and a pixel tip editor for creating and editing custom brushes.
+- Added a toolbar shortcut for tap-to-fill and Lasso Duplicate for copying connected artwork on the active layer.
+
 ## 1.8.2
 
 - Added Rain’s illustrated profile picture above the sparkling thank-you on the first welcome screen.

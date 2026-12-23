@@ -3,7 +3,6 @@
 const $ = id => document.getElementById(id);
 const all = selector => [...document.querySelectorAll(selector)];
 // Flaticon UIcons Regular Rounded. Code points match the bundled button font.
-// Flaticon UIcons Regular Rounded. Code points match the bundled button font.
 const icons = {
   pencil: 'fa29',
   eraser: 'f5e2',
@@ -43,21 +42,69 @@ const icons = {
   back: 'f197',
   check: 'f3c8',
   palette: 'f9ed',
+  spray: 'fc96',
+  fill: 'f2f8',
+  drop: 'f5f7',
+  ballpoint: 'fa1d',
+  gel: 'fa1b',
+  techpen: 'fa24',
+  calligraphy: 'fa1f',
+  brushpen: 'fa25',
+  highlighter: 'f7ac',
+  charcoal: 'fa27',
+  pastel: 'f9ec',
+  flat: 'f9ea',
+  fineliner: 'fa20',
+  chisel: 'f7ab',
+  hairline: 'fa1c',
+  dip: 'f647',
+  round: 'fa1e',
+  block: 'fa21',
+  script: 'fc1b',
+  draft: 'fb77',
+  soft: 'fa28',
+  washWide: 'f29e',
+  chalkDust: 'fa26',
+  mist: 'f12b',
+  spot: 'f715',
+  lasso: 'f872',
+  broad: 'f9eb',
+  dry: 'fa23',
 };
 const glyph = name => '<span class="ui-icon" aria-hidden="true">&#x'+icons[name]+';</span>';
 const brushes = {
   graphite:{name:'Graphite',desc:'Grainy pencil',icon:'pencil',size:6},
-  charcoal:{name:'Charcoal',desc:'Soft, textured shading',icon:'pencil',size:17},
+  charcoal:{name:'Charcoal',desc:'Soft, textured shading',icon:'charcoal',size:17},
   ink:{name:'India Ink',desc:'Clean pressure taper',icon:'ink',size:8},
   watercolor:{name:'Watercolor',desc:'Translucent wash',icon:'wash',size:37},
-  marker:{name:'Marker',desc:'Broad chisel tip',icon:'marker',size:23},
-  pastel:{name:'Soft Pastel',desc:'Soft color and chalk grain',icon:'pencil',size:30},
-  fineliner:{name:'Fineliner',desc:'Even-width ink for clean details',icon:'ink',size:4,extra:true},
-  flat:{name:'Flat Brush',desc:'Opaque angled strokes',icon:'marker',size:27,extra:true},
-  spray:{name:'Spray',desc:'Soft scattered pigment',icon:'wash',size:42,extra:true},
+  marker:{name:'Marker',desc:'Broad chisel tip',icon:'chisel',size:23},
+  pastel:{name:'Soft Pastel',desc:'Soft color and chalk grain',icon:'pastel',size:30},
+  fineliner:{name:'Fineliner',desc:'Even-width ink for clean details',icon:'fineliner',size:4,extra:true},
+  ballpoint:{name:'Ballpoint',desc:'Fine, pressure-sensitive sketch lines',icon:'ballpoint',size:3,opacity:.8,extra:true},
+  gel:{name:'Gel Pen',desc:'Opaque rounded lines for details and highlights',icon:'gel',size:7,extra:true},
+  techpen:{name:'Technical Pen',desc:'Fixed-width ink with square ends',icon:'techpen',size:5,extra:true},
+  calligraphy:{name:'Calligraphy Pen',desc:'Angled nib for lettering',icon:'calligraphy',size:18,extra:true},
+  brushpen:{name:'Brush Pen',desc:'Flexible tip with a strong pressure taper',icon:'brushpen',size:14,extra:true},
+  highlighter:{name:'Highlighter',desc:'Translucent bands for emphasis',icon:'highlighter',size:33,extra:true},
+  flat:{name:'Flat Brush',desc:'Opaque angled strokes',icon:'flat',size:27,extra:true},
+  spray:{name:'Spray',desc:'Scattered pigment for soft shading',icon:'spray',size:42,extra:true},
+  hairline:{name:'Hairline Pen',desc:'Fine lines for tiny details',icon:'hairline',size:1,base:'fineliner',extra:true},
+  dip:{name:'Dip Pen',desc:'Fine beginnings and wider pressure strokes',icon:'dip',size:10,base:'ink',extra:true},
+  round:{name:'Round Pen',desc:'Rounded, even-width contour strokes',icon:'round',size:12,base:'gel',extra:true},
+  block:{name:'Block Pen',desc:'Thicker square-finished lettering',icon:'block',size:14,base:'techpen',extra:true},
+  script:{name:'Script Pen',desc:'Narrow angled strokes for small lettering',icon:'script',size:7,base:'calligraphy',extra:true},
+  draft:{name:'Drafting Pencil',desc:'A subtle, fine graphite line',icon:'draft',size:3,opacity:.65,base:'graphite',extra:true},
+  soft:{name:'Soft Pencil',desc:'Wide graphite shading',icon:'soft',size:18,opacity:.8,base:'graphite',extra:true},
+  washWide:{name:'Wide Wash',desc:'Translucent pigment over a broad area',icon:'washWide',size:78,opacity:.75,base:'watercolor',extra:true},
+  chalkDust:{name:'Chalk Dust',desc:'Loose, pale texture for dry highlights',icon:'chalkDust',size:46,opacity:.55,base:'pastel',extra:true},
+  mist:{name:'Fine Mist',desc:'A light, fine spray for gentle gradients',icon:'mist',size:68,opacity:.53,base:'spray',extra:true},
+  spot:{name:'Spot Spray',desc:'A dense, narrow spray for stippling',icon:'spot',size:19,base:'spray',extra:true},
+  broad:{name:'Broad Marker',desc:'A wide, translucent sweep',icon:'broad',size:52,base:'marker',extra:true},
+  dry:{name:'Dry Ink',desc:'Broken marks for rough, textured lines',icon:'dry',size:12,opacity:.7,base:'charcoal',extra:true},
   eraser:{name:'Eraser',desc:'Clear the active layer',icon:'eraser',size:26}
 };
 const customBrushes = Object.create(null);
+const brushSizes = Object.create(null);
 const palette = ['#302e2a','#a94f35','#777f62','#486b7d','#9b7553','#f5edda','#c490b6','#99a8d6','#8eba9e'];
 const coverColors = {
   ochre:['White','#f0f0f0'], blue:['Graphite','#565656'], clay:['Silver','#b3b3b3'],
@@ -67,6 +114,8 @@ const coverFor=item=>Object.hasOwn(coverColors,item.cover)?item.cover:
   item.layers.some(layer=>layer.sample==='botanical')?'ochre':'blue';
 const artworkTypes=['stroke','line','rect','ellipse','text','image','transform'];
 const texturedBrushes=['graphite','charcoal','watercolor','pastel','spray'];
+const validBrushTip=tip=>typeof tip==='string'&&/^[01]{256}$/.test(tip)&&tip.includes('1');
+const brushStamps=new Map();
 const id = () => Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,9);
 const makeLayer = (name,extra={}) => ({id:id(),name,visible:true,opacity:1,blend:'source-over',ops:[],...extra});
 function makeProject(sample=false) {
@@ -101,6 +150,9 @@ const TOUCH_TAP_SLOP=10;
 const TOUCH_TAP_TIME=320;
 const selectedLayer = () => project.layers.find(layer=>layer.id===project.active) ?? project.layers.at(-1);
 const configBrush = k => customBrushes[k]??brushes[k]??brushes.graphite;
+const currentBrushKey=()=>tool==='eraser'?'eraser':brush;
+const brushSizeLimit=key=>['spray','eraser'].includes(configBrush(key).base??key)?240:160;
+const preferredBrushSize=key=>clamp(brushSizes[key]??configBrush(key).size,1,brushSizeLimit(key));
 const clamp = (n, min, max) => Math.min(max,Math.max(min,n));
 const position = () => ({scale:fit*zoom,x:width/2+panX,y:height/2+panY,angle:rotation});
 function toPaper(local) {
@@ -254,8 +306,7 @@ function normalizeCanvas(item){
 }
 async function initialize(){
   try{
-    const savedBrushes=JSON.parse(activePref('customBrushes')||'{}');
-    Object.assign(customBrushes,savedBrushes);
+    loadBrushPreferences();
     database=await openStorage();
     const saved=await readProjects();
     const current=saved.find(item=>item.id===activePref('projectId'))??saved[0];
@@ -268,14 +319,59 @@ async function initialize(){
     loaded=true;refreshUI();
   }
 }
+function loadBrushPreferences(){
+  for(const key of Object.keys(customBrushes))delete customBrushes[key];
+  for(const key of Object.keys(brushSizes))delete brushSizes[key];
+  try{
+    for(const [key,profile] of Object.entries(JSON.parse(activePref('customBrushes')||'{}')??{})){
+      if(profile&&Object.hasOwn(brushes,profile.base)&&typeof profile.name==='string'&&Number.isFinite(profile.size)){
+        customBrushes[key]={...profile,icon:Object.hasOwn(icons,profile.icon)?profile.icon:brushes[profile.base].icon};
+      }
+    }
+  }catch{} // A damaged brush preference must not block opening saved canvases.
+  try{
+    for(const [key,size] of Object.entries(JSON.parse(activePref('brushSizes')||'{}')??{})){
+      if(Number.isFinite(size))brushSizes[key]=clamp(size,1,brushSizeLimit(key));
+    }
+  }catch{}
+  if(!Object.hasOwn(brushes,brush)&&!Object.hasOwn(customBrushes,brush))brush='graphite';
+  inkSize=preferredBrushSize(currentBrushKey());
+  updateBrush();
+}
 function getBitmap(src) {
   if(!imageCache.has(src)){
     const bitmap=new Image();
-    bitmap.onload=()=>{imageRevision++;invalidate();};
-    bitmap.onerror=()=>showToast('A reference image could not be loaded.');
+    bitmap.onload=()=>{if(imageCache.get(src)===bitmap){imageRevision++;invalidate();}};
+    bitmap.onerror=()=>{if(imageCache.get(src)===bitmap)showToast('A reference image could not be loaded.');};
     imageCache.set(src,bitmap); bitmap.src=src;
   }
   return imageCache.get(src);
+}
+function brushStamp(tip,color){
+  const key=tip+color;
+  if(brushStamps.has(key))return brushStamps.get(key);
+  const stamp=makeBuffer(16,16),g=stamp.getContext('2d');
+  g.fillStyle=color;
+  for(let i=0;i<tip.length;i++)if(tip[i]==='1')g.fillRect(i%16,Math.floor(i/16),1,1);
+  brushStamps.set(key,stamp);
+  if(brushStamps.size>24)brushStamps.delete(brushStamps.keys().next().value);
+  return stamp;
+}
+function stampBrush(g,op,points,widthAt,texture){
+  const random=texture?.random??randomSource(op.seed),rough=(op.rough??0)/100;
+  const stamp=op.tip?brushStamp(op.tip,op.color):null;
+  for(let i=texture?.first??0;i<points.length;i++){
+    const a=points[Math.max(0,i-1)],b=points[i];
+    const steps=Math.max(1,Math.ceil(Math.hypot(b.x-a.x,b.y-a.y)/Math.max(1,op.size*.23)));
+    for(let step=1;step<=steps;step++){
+      const t=step/steps,size=widthAt(b)*(1-rough*random()*.45);
+      const x=a.x+(b.x-a.x)*t+(random()-.5)*size*rough*.6;
+      const y=a.y+(b.y-a.y)*t+(random()-.5)*size*rough*.6;
+      g.globalAlpha=op.opacity*(1-rough*random()*.65);
+      if(stamp)g.drawImage(stamp,x-size/2,y-size/2,size,size);
+      else {g.beginPath();g.arc(x,y,size/2,0,Math.PI*2);g.fill();}
+    }
+  }
 }
 
 function strokeShape(g,op,points,texture) {
@@ -295,8 +391,12 @@ function strokeShape(g,op,points,texture) {
   }else{
     const kind=op.brush;
     if(kind==='eraser')g.globalCompositeOperation='destination-out';
-    const widthAt=p=>op.size*(kind==='fineliner'?1:kind==='marker'? .9 : .32+1.03*p.p);
-    if(texturedBrushes.includes(kind)){
+    const widthAt=p=>op.size*(kind==='fineliner'||kind==='gel'?1:
+      kind==='ballpoint'?.65+.35*p.p:kind==='brushpen'?.14+1.4*p.p*p.p:
+      kind==='marker'||kind==='highlighter'?.9:.32+1.03*p.p);
+    if(op.tip||op.rough>0&&kind!=='eraser'){
+      stampBrush(g,op,points,widthAt,texture);
+    }else if(texturedBrushes.includes(kind)){
       const random=texture?.random??randomSource(op.seed);
       const wool=kind==='watercolor';
       const charcoal=kind==='charcoal', pastel=kind==='pastel',spray=kind==='spray';
@@ -319,16 +419,25 @@ function strokeShape(g,op,points,texture) {
           }
         }
       }
-    }else if(kind==='marker'||kind==='flat'){
+    }else if(['marker','flat','highlighter','calligraphy'].includes(kind)){
       g.globalAlpha=1;
       g.beginPath();
       points.forEach((p,i)=>{
-        const a=points[Math.max(0,i-1)], w=widthAt(p)*.47,h=w*.47;
+        const a=points[Math.max(0,i-1)], w=widthAt(p)*.47,h=w*(kind==='calligraphy'?.87:.47);
+        const edge=op.size*(kind==='calligraphy'?.15:.47);
         g.moveTo(a.x-w,a.y+h);g.lineTo(a.x+w,a.y-h);
-        g.lineTo(p.x+w,p.y-h);g.lineTo(p.x+w+1,p.y-h+op.size*.47);
-        g.lineTo(p.x-w+1,p.y+h+op.size*.47);g.lineTo(a.x-w+1,a.y+h+op.size*.47);g.closePath();
+        g.lineTo(p.x+w,p.y-h);g.lineTo(p.x+w+1,p.y-h+edge);
+        g.lineTo(p.x-w+1,p.y+h+edge);g.lineTo(a.x-w+1,a.y+h+edge);g.closePath();
       });
-      g.globalAlpha=op.opacity*(kind==='marker'?.61:1);g.fill();
+      g.globalAlpha=op.opacity*(kind==='marker'?.61:kind==='highlighter'?.30:1);g.fill();
+    }else if(kind==='techpen'){
+      g.lineCap='square';
+      if(points.length===1)g.fillRect(start.x-op.size/2,start.y-op.size/2,op.size,op.size);
+      else{
+        g.beginPath();g.moveTo(start.x,start.y);
+        for(const point of points.slice(1))g.lineTo(point.x,point.y);
+        g.stroke();
+      }
     }else{
       g.globalAlpha=op.opacity;
       g.beginPath();
@@ -388,7 +497,11 @@ function guideLines(g, mode, rect, mirror){
 }
 function invalidate(){
   if(drawPending)return;
-  drawPending=true; requestAnimationFrame(()=>{drawPending=false;paint();});
+  drawPending=true;
+  requestAnimationFrame(()=>{
+    drawPending=false;
+    if(!document.body.classList.contains('portal'))paint();
+  });
 }
 function makeBuffer(w=PAPER.width,h=PAPER.height){
   const buffer=document.createElement('canvas');buffer.width=w;buffer.height=h;
@@ -400,9 +513,11 @@ function sameSignature(a,b){
   return a?.length===b.length&&b.every((value,i)=>value===a[i]);
 }
 function layerBuffer(layer,raster,signature,configure,w,h){
+  const limit=clamp(Math.floor(8400000/(w*h)),1,9);
+  while(raster.size>limit)raster.delete(raster.keys().next().value);
   let buffer=raster.get(layer.id);
   if(!buffer){
-    buffer=raster.size<9?makeBuffer(w,h):overflowBuffer;
+    buffer=raster.size<limit?makeBuffer(w,h):overflowBuffer;
     if(buffer!==overflowBuffer)raster.set(layer.id,buffer);
   }
   const stable=buffer.width===w&&buffer.height===h&&sameSignature(buffer.signature,signature);
@@ -424,7 +539,7 @@ function layerImage(layer,raster,signature,configure,w,h,draft,pending){
   if(!pending)return buffer;
   if(draft.width!==w||draft.height!==h){draft.width=w;draft.height=h;}
   const g=draft.getContext('2d');
-  const textured=pending.type==='stroke'&&texturedBrushes.includes(pending.brush);
+  const textured=pending.type==='stroke'&&(pending.tip||pending.rough>0||texturedBrushes.includes(pending.brush));
   if(!textured||draft.pending!==pending||draft.base!==buffer||draft.baseSignature!==buffer.signature||draft.baseOps!==buffer.ops){
     resetContext(g,w,h);g.drawImage(buffer,0,0);
     draft.pending=textured?pending:null;
@@ -540,7 +655,12 @@ function snapAt(p) {
 }
 function newOp(type,p){
   const profile=configBrush(brush);
-  return {type,brush:tool==='eraser'?'eraser':(profile.base??brush),color,size:inkSize,opacity,mirror:project.symmetry,mirrorWidth:canvasPaper().width,seed:Math.floor(Math.random()*1000000000),points:[p],layerId:selectedLayer().id};
+  const op={type,brush:tool==='eraser'?'eraser':(profile.base??brush),color,size:inkSize,opacity,mirror:project.symmetry,mirrorWidth:canvasPaper().width,seed:Math.floor(Math.random()*1000000000),points:[p],layerId:selectedLayer().id};
+  if(type==='stroke'&&tool!=='eraser'){
+    if(validBrushTip(profile.tip))op.tip=profile.tip;
+    if(profile.rough>0)op.rough=clamp(profile.rough,0,100);
+  }
+  return op;
 }
 function cancelGesture(){
   gesture=null;preview=null;touchPoints.clear();touchOrigins.clear();clearRegion();
@@ -612,7 +732,7 @@ cv.addEventListener('pointerdown',event=>{
   }
   if(gesture)return;
   const navigating=tool==='pan'||event.button===1||event.pointerType==='touch'&&!fingerDrawing;
-  if(project.surface==='fixed'&&!navigating&&!(tool==='select'&&region)
+  if(project.surface==='fixed'&&!navigating&&tool!=='lasso'&&!(tool==='select'&&region)
     &&(point.x<0||point.y<0||point.x>canvasPaper().width||point.y>canvasPaper().height))return;
   if(!$('wheel').hidden)toggleWheel(false);
   cv.setPointerCapture(event.pointerId);
@@ -622,6 +742,7 @@ cv.addEventListener('pointerdown',event=>{
   else if(!selectedLayer().visible){showToast('Show this layer before drawing.');}
   else if(tool==='fill')gesture={...begin,type:'fill',start:point};
   else if(tool==='select')gesture={...begin,...beginRegion(point,local)};
+  else if(tool==='lasso')gesture={...begin,type:'lasso',points:[point]};
   else if(measure){gesture={...begin,type:'measure',measureEnd:snapAt(point)};}
   else if(tool==='text'){
     if(event.pointerType==='touch')gesture={...begin,type:'annotation'};
@@ -629,7 +750,7 @@ cv.addEventListener('pointerdown',event=>{
   }else{
     const type=tool==='brush'||tool==='eraser'?'stroke':tool;
     preview=newOp(type,type==='stroke'?point:begin.start);
-    if(event.button===5)preview.brush='eraser';
+    if(event.button===5){preview.brush='eraser';delete preview.tip;delete preview.rough;}
     gesture={...begin,type:'draw'};invalidate();
   }
 });
@@ -669,6 +790,9 @@ cv.addEventListener('pointermove',event=>{
     gesture.measureEnd=snapAt(point,gesture.start);
   }else if(gesture.type==='select'||gesture.type==='transform'){
     dragRegion(point);
+  }else if(gesture.type==='lasso'){
+    const previous=gesture.points.at(-1);
+    if(Math.hypot(point.x-previous.x,point.y-previous.y)*position().scale>=2)gesture.points.push(point);
   }else if(preview){
     if(preview.type==='stroke'){
       const events=event.getCoalescedEvents?.()??[];
@@ -702,6 +826,11 @@ function finishPointer(event,canceled=false) {
     return;
   }
   if(gesture.id!==event.pointerId)return;
+  if(gesture.type==='lasso'){
+    const points=gesture.points;gesture=null;invalidate();
+    if(!canceled)duplicateLasso([...points,toPaper(localPoint(event))]);
+    return;
+  }
   if(['select','transform','drop','fill'].includes(gesture.type)){
     const endpoint=localPoint(event);
     if(gesture.type==='select'&&!canceled)makeRegion(gesture.start,toPaper(endpoint));
@@ -823,40 +952,62 @@ function layerMenu(){
   ]);
 }
 function updateBrush(){
-  const real=tool==='eraser'?'eraser':brush, profile=configBrush(real);
-  $('brushPreview').className='instrument '+(profile.base??real);
+  const real=currentBrushKey(),profile=configBrush(real);
+  $('brushPreview').innerHTML=glyph(profile.icon);
+  const brushButton=document.querySelector('.dock [data-tool="brush"]');
+  brushButton.innerHTML=glyph(configBrush(brush).icon);
   $('currentBrush').textContent=profile.name;$('brushName').textContent=profile.name;
   $('trayToggle').setAttribute('aria-label','Brush tray · '+profile.name);
   $('brushDescription').textContent=profile.desc;
   $('brushDot').style.background=tool==='eraser'?'#909090':color;
   $('focusColor').style.background=$('brushDot').style.background;
   $('focusBrush').textContent=profile.name;
-  $('size').value=inkSize;$('sizeValue').value=inkSize+' px';
+  updateSizeControls();
   $('opacity').value=Math.round(opacity*100);$('opacityValue').value=Math.round(opacity*100)+'%';
   for(const b of all('[data-color]'))selection(b,b.dataset.color===color);
   for(const b of all('[data-tool]'))selection(b,b.dataset.tool===tool);
-  selection($('mobileTools'),['fill','drop','select'].includes(tool));
+  selection($('mobileTools'),['drop','select','lasso'].includes(tool));
   for(const b of all('[data-brush]'))selection(b,b.dataset.brush===real);
   for(const input of all('.palette input[type=color]'))input.value=color;
   if(document.querySelector('.wheel-center'))document.querySelector('.wheel-center').textContent=profile.name;
   cv.style.cursor=tool==='pan'?'grab':'crosshair';
+}
+const samplePoints=Array.from({length:28},(_,i)=>({x:12+i*3.22,y:21+Math.sin(i/4.2)*6,p:.27+.63*Math.sin(i/27*Math.PI)}));
+function paintBrushSample(canvas,key,size,alpha,value,profile=configBrush(key)){
+  const kind=profile.base??key,g=canvas.getContext('2d');
+  resetContext(g,canvas.width,canvas.height);
+  if(kind==='eraser'){
+    g.fillStyle='#707070';
+    for(let x=6;x<canvas.width;x+=7)g.fillRect(x,6,4,canvas.height-12);
+  }
+  drawOp(g,{type:'stroke',brush:kind,color:value,size:Math.min(size,28),opacity:alpha,points:samplePoints,seed:8417,
+    tip:validBrushTip(profile.tip)?profile.tip:undefined,rough:profile.rough});
+}
+function updateSizeControls(){
+  const key=currentBrushKey(),max=brushSizeLimit(key);
+  for(const input of [$('size'),$('traySize')]){input.max=max;input.value=inkSize;}
+  $('sizeValue').value=$('traySizeValue').value=inkSize+' px';
+  if(!$('brushTray').hidden)paintBrushSample($('trayStroke'),key,Math.sqrt(inkSize)*1.74,opacity,color);
 }
 function chooseBrush(key){
   clearRegion();
   studioSound.play('select');
   const p=configBrush(key);
   if(key!=='eraser')brush=key;
-  tool=key==='eraser'?'eraser':'brush';inkSize=p.size;
+  tool=key==='eraser'?'eraser':'brush';inkSize=preferredBrushSize(key);
   opacity=p.opacity??1;measure=false;
   updateBrush();setPressed($('measure'),false);toggleWheel(false);closeDialog();
 }
 function chooseTool(next){
   clearRegion();
-  if(tool==='eraser'&&next!=='eraser')inkSize=configBrush(brush).size;
-  if(next==='eraser'&&tool!=='eraser')inkSize=brushes.eraser.size;
+  if(tool==='eraser'&&next!=='eraser')inkSize=preferredBrushSize(brush);
+  if(next==='eraser'&&tool!=='eraser')inkSize=preferredBrushSize('eraser');
   tool=next;measure=false;setPressed($('measure'),false);updateBrush();closeDialog();
   if(next==='select')showToast('Drag around the artwork on the active layer.');
   if(next==='drop')showToast('Tap the artwork to sample a color.');
+  if(next==='fill')showToast('Tap an area to fill it with the current color.');
+  if(next==='lasso')showToast('Draw around artwork to duplicate connected marks.');
+  if(next==='fill')showToast('Tap an area to fill it with the current color.');
 }
 function toggleWheel(open=$('wheel').hidden){
   if(open)toggleTray(false);
@@ -866,6 +1017,7 @@ function toggleTray(open=$('brushTray').hidden){
   if(open){toggleWheel(false);setPanel(false);}
   $('brushTray').hidden=!open;
   $('trayToggle').setAttribute('aria-expanded',String(open));
+  if(open)updateSizeControls();
 }
 function setPanel(open){
   if(open){toggleTray(false);toggleWheel(false);}
@@ -891,7 +1043,7 @@ function refreshUI(){
 
 function activateCanvas(next,draft=false){
   saveCanvasView();
-  cancelGesture();views.clear();paperLayers.clear();activePaperLayer.clear();
+  cancelGesture();views.clear();paperLayers.clear();activePaperLayer.clear();imageCache.clear();imageRevision++;
   project=normalizeCanvas(next);draftProject=draft;color=project.inkColor??palette[0];
   activePref('projectId',draft?'':project.id);undo=[];redo=[];measure=false;
   resetView();if(!draft)loadCanvasView();refreshUI();onCanvasResize();
@@ -989,24 +1141,26 @@ function canvasOptions(item=project,onRefresh=()=>{}){
     }))
   ]);
 }
-function createBrush(){
-  askText('Name your brush','',name=>{
-    const key=id(),profile=configBrush(brush);
-    customBrushes[key]={name,desc:'Custom brush',icon:profile.icon,base:profile.base??brush,size:inkSize,opacity};
-    activePref('customBrushes',JSON.stringify(customBrushes));chooseBrush(key);
-    showToast('Brush saved to your gallery.');
-  },'Save brush');
-}
 function gallery(){
   toggleWheel(false);
-  const rows=[...Object.entries(brushes),...Object.entries(customBrushes)].map(([key,profile])=>{
-    const row=button('',()=>chooseBrush(key));
-    const model=document.createElement('span');model.className='instrument '+(profile.base??key);
+  const search=document.createElement('input');search.type='search';search.placeholder='Search brushes';
+  search.setAttribute('aria-label','Search brushes');
+  const list=document.createElement('div');list.className='brush-gallery';
+  for(const [key,profile] of [...Object.entries(brushes),...Object.entries(customBrushes)]){
+    const row=button('',()=>chooseBrush(key),profile.icon,'dialog-action brush-gallery-row');
     const copy=document.createElement('span');copy.textContent=profile.name;
     const subtitle=document.createElement('small');subtitle.textContent=profile.desc;
-    copy.append(subtitle);row.append(model,copy);return row;
-  });
-  dialog('Brush gallery',[...rows,button('Save current brush as preset',createBrush,'plus')]);
+    const sample=makeBuffer(112,42);sample.setAttribute('aria-hidden','true');
+    paintBrushSample(sample,key,preferredBrushSize(key),profile.opacity??1,'#242424');
+    copy.append(subtitle);row.append(copy,sample);list.append(row);
+  }
+  search.oninput=()=>{
+    const query=search.value.trim().toLowerCase();
+    for(const row of list.children)row.hidden=!row.textContent.toLowerCase().includes(query);
+  };
+  const actions=[button('Create custom brush',()=>editCustomBrush(),'plus')];
+  if(Object.hasOwn(customBrushes,brush))actions.push(button('Edit current custom brush',()=>editCustomBrush(brush),'sliders'));
+  dialog('Brush gallery',[search,list,...actions]);
 }
 async function importImage(file){
   if(!file)return;
@@ -1103,21 +1257,26 @@ function downloadFile(blob,name){
   window.studioShell?.trackExport();studioSound.play('save');
 }
 const MAX_BACKUP_BYTES=48*1024*1024;
+function canvasBackupData(item){
+  const {title,layers,active,guide,surface,snap,symmetry,paper,inkColor}=normalizeCanvas(item);
+  const editableLayers=layers.map(layer=>({...layer,ops:layer.ops.filter(op=>artworkTypes.includes(op.type))}));
+  const canvas={title,layers:editableLayers,active,guide,surface,snap,symmetry,paper,inkColor,cover:coverFor(item)};
+  const version=editableLayers.some(layer=>layer.ops.some(op=>op.type==='transform'||brushes[op.brush]?.extra||op.size>90||op.tip||op.rough))?2:1;
+  return {format:'BlankCanvas',version,canvas};
+}
+function downloadBackup(blob,name,message){
+  if(window.AndroidStudio){
+    const reader=new FileReader();
+    reader.onload=()=>window.AndroidStudio.saveFile(name,blob.type,reader.result.split(',')[1]);
+    reader.onerror=()=>showToast('Could not create the backup.');
+    reader.readAsDataURL(blob);
+  }else{downloadFile(blob,name);showToast(message);}
+}
 function exportBackup(item){
   try{
-    const {title,layers,active,guide,surface,snap,symmetry,paper,inkColor}=normalizeCanvas(item);
-    const editableLayers=layers.map(layer=>({...layer,ops:layer.ops.filter(op=>artworkTypes.includes(op.type))}));
-    const canvas={title,layers:editableLayers,active,guide,surface,snap,symmetry,paper,inkColor,cover:coverFor(item)};
-    const version=editableLayers.some(layer=>layer.ops.some(op=>op.type==='transform'||brushes[op.brush]?.extra))?2:1;
-    const blob=new Blob([JSON.stringify({format:'BlankCanvas',version,canvas})],{type:'application/json'});
+    const blob=new Blob([JSON.stringify(canvasBackupData(item))],{type:'application/json'});
     if(blob.size>MAX_BACKUP_BYTES){showToast('This canvas exceeds the 48 MB backup limit.');return;}
-    const name=fileStem(title)+'.blankcanvas.json';
-    if(window.AndroidStudio){
-      const reader=new FileReader();
-      reader.onload=()=>window.AndroidStudio.saveFile(name,blob.type,reader.result.split(',')[1]);
-      reader.onerror=()=>showToast('Could not create the backup.');
-      reader.readAsDataURL(blob);
-    }else{downloadFile(blob,name);showToast('Editable backup exported.');}
+    downloadBackup(blob,fileStem(item.title)+'.blankcanvas.json','Editable backup exported.');
   }catch{showToast('Could not create the backup.');}
 }
 function readBackup(data){
@@ -1145,14 +1304,16 @@ function readBackup(data){
           Array.isArray(op.matrix)&&op.matrix.length===6&&op.matrix.every(n=>between(n,-1000000,1000000)));
         return {...image,matrix:op.matrix};
       }
-      requireValid(hex(op.color)&&between(op.size,1,90)&&between(op.opacity,0,1)&&
+      requireValid(hex(op.color)&&between(op.size,1,240)&&between(op.opacity,0,1)&&
         Array.isArray(op.points)&&op.points.length>0);
       for(const point of op.points)requireValid(point&&between(point.x,-1000000,1000000)&&
         between(point.y,-1000000,1000000)&&between(point.p,0,1));
       if(op.type==='text')requireValid(typeof op.text==='string');
+      requireValid((op.tip===undefined||validBrushTip(op.tip))&&(op.rough===undefined||between(op.rough,0,100)));
       return {type:op.type,brush:Object.hasOwn(brushes,op.brush)?op.brush:'graphite',size:op.size,
         opacity:op.opacity,color:op.color,points:op.points,seed:Number.isFinite(op.seed)?op.seed:1,text:op.text,
-        mirror:Boolean(op.mirror),mirrorWidth:between(op.mirrorWidth,256,4096)?op.mirrorWidth:paper.width};
+        mirror:Boolean(op.mirror),mirrorWidth:between(op.mirrorWidth,256,4096)?op.mirrorWidth:paper.width,
+        tip:op.tip,rough:op.rough};
     });
     return makeLayer(layer.name,{ops,visible:layer.visible!==false,opacity:layer.opacity,blend:layer.blend,
       sample:layer.sample==='botanical'?'botanical':layer.sample===true});
@@ -1225,7 +1386,7 @@ function focusAction(action){
   action();
 }
 function showFocusTools(){
-  const tools=[['Fill bucket','fill','wash'],['Eyedropper','drop','palette'],['Select & transform','select','expand'],
+  const tools=[['Fill bucket','fill','fill'],['Eyedropper','drop','drop'],['Select & transform','select','expand'],['Lasso Duplicate','lasso','lasso'],
     ['Brush','brush','pencil'],['Eraser','eraser','eraser'],['Line','line','line'],
     ['Rectangle','rect','square'],['Ellipse','ellipse','circle'],['Annotation','text','type'],['Pan canvas','pan','hand']];
   dialog('Drawing tools',[
@@ -1300,11 +1461,10 @@ for(const [i,[key,profile]] of wheelBrushes.entries()){
   b.dataset.brush=key;$('wheel').append(b);
 }
 for(const [key,profile] of Object.entries(brushes)){
-  const trayButton=button('',()=>chooseBrush(key),null,'tray-brush');
+  const trayButton=button('',()=>chooseBrush(key),profile.icon,'tray-brush');
   trayButton.dataset.brush=key;
-  const model=document.createElement('span');model.className='instrument '+key;
   const label=document.createElement('span');label.textContent=profile.name;
-  trayButton.append(model,label);$('trayBrushes').append(trayButton);
+  trayButton.title=profile.desc;trayButton.append(label);$('trayBrushes').append(trayButton);
 }
 const wheelLabel=document.createElement('span');wheelLabel.className='wheel-center';$('wheel').append(wheelLabel);
 const colorNames=['Graphite black','Terracotta','Olive','Slate blue','Sepia','Ivory','Pastel rose','Periwinkle','Mint'];
@@ -1342,12 +1502,17 @@ function showFocusColors(){
   dialog('Brush color',[colors,button('Saved palettes',showPalettes,'palette')]);
 }
 addSwatches($('trayColors'));addSwatches($('palette'));addCustomColor($('palette'));
-all('[data-tool]').forEach(b=>b.addEventListener('click',()=>chooseTool(b.dataset.tool)));$('size').oninput=()=>{inkSize=Number($('size').value);$('sizeValue').value=inkSize+' px';};
-$('opacity').oninput=()=>{opacity=Number($('opacity').value)/100;$('opacityValue').value=Math.round(opacity*100)+'%';};
+all('[data-tool]').forEach(b=>b.addEventListener('click',()=>chooseTool(b.dataset.tool)));
+for(const input of [$('size'),$('traySize')]){
+  input.oninput=()=>{inkSize=Number(input.value);brushSizes[currentBrushKey()]=inkSize;updateSizeControls();};
+  input.onchange=()=>activePref('brushSizes',JSON.stringify(brushSizes));
+}
+$('opacity').oninput=()=>{opacity=Number($('opacity').value)/100;$('opacityValue').value=Math.round(opacity*100)+'%';updateSizeControls();};
 $('brushToggle').onclick=()=>toggleWheel();
 $('trayToggle').onclick=()=>toggleTray();
 $('closeTray').onclick=()=>{toggleTray(false);$('trayToggle').focus();};
 $('galleryBtn').onclick=gallery;
+$('trayGallery').onclick=gallery;
 $('theme').onclick=toggleTheme;
 $('focus').onclick=toggleFocus;
 $('focusDot').onclick=event=>{

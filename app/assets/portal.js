@@ -38,6 +38,7 @@
   let profile = read('localProfile',null);
   let screen = 'home', slide = 0, lessonIndex = null, lastSection = 'home';
   let planFrom = 'home', renderToken = 0, backgroundSince = null;
+  let backupFrom='settings', backupBusy=false;
   let hintLesson = null, hintStep=0, welcomeDirection=1;
   let libraryObserver;
   const dateKey = date => [date.getFullYear(),date.getMonth()+1,date.getDate()].join('-');
@@ -93,6 +94,7 @@
     if(screen==='welcome'&&slide>0){changeSlide(slide-1);return true;}
     if(screen==='plan'){navigate(planFrom);return true;}
     if(screen==='legal'){navigate('settings');return true;}
+    if(screen==='backup'){navigate(backupFrom);return true;}
     if(screen==='account'){navigate('profile');return true;}
     if(screen==='lesson'){navigate('learn');return true;}
     if(screen!=='home'&&screen!=='welcome'){navigate('home');return true;}
@@ -170,6 +172,7 @@
     };
     visual.onpointercancel=()=>{swipeStart=null;};
     if(slide>0)appendActions('.welcome-actions',action('Back',()=>changeSlide(slide-1),'back'));
+    else appendActions('.welcome-actions',action('Restore a backup',()=>{backupFrom='welcome';navigate('backup');},'download'));
     appendActions('.welcome-actions',action(slide===4?'Go to dashboard':'Continue',()=>{
       if(slide===4)finishWelcome();
       else changeSlide(slide+1);
@@ -363,7 +366,8 @@
   }
   function settings(){
     portal.innerHTML=chrome(heading('SETTINGS','Set up your workspace.','Choose how the app looks and review the controls.')+
-      '<div class="settings-list"><label class="setting-row"><span>Dark mode</span><input type="checkbox" id="portalDark"></label>'+
+      '<div class="settings-list"><button class="setting-row" id="settingsBackup"><span>Backup &amp; restore</span>'+glyph('forward')+'</button>'+
+      '<label class="setting-row"><span>Dark mode</span><input type="checkbox" id="portalDark"></label>'+
       '<label class="setting-row"><span>Draw with a finger</span><input type="checkbox" id="fingerDrawing"></label>'+
       '<label class="setting-row"><span>Preferred hand</span><select id="dockHand" aria-label="Preferred hand"><option value="right">Right</option><option value="left">Left</option></select></label>'+
       '<label class="setting-row"><span>Sound effects</span><input type="checkbox" id="soundEnabled"></label>'+
@@ -374,7 +378,8 @@
       '<button class="setting-row" id="settingsProfile"><span>Profile &amp; account</span>'+glyph('forward')+'</button>'+
       '<button class="setting-row" data-plan><span>Studio Plus example</span>'+glyph('forward')+'</button>'+
       '<button class="setting-row" id="settingsLegal"><span>About &amp; legal</span>'+glyph('forward')+'</button>'+
-      '<div class="setting-row"><span>Version</span><small>1.8.2</small></div></div>');
+      '<div class="setting-row"><span>Version</span><small>1.9.0</small></div></div>');
+    $('settingsBackup').onclick=()=>{backupFrom='settings';navigate('backup');};
     $('portalDark').checked=document.documentElement.classList.contains('dark');
     $('portalDark').onchange=toggleTheme;
     $('fingerDrawing').checked=fingerDrawing;
@@ -396,6 +401,52 @@
     $('settingsProfile').onclick=()=>navigate('profile');
     $('settingsLegal').onclick=()=>navigate('legal');
   }
+  function backup(){
+    portal.innerHTML=chrome('<div class="detail-back"></div>'+
+      heading('YOUR STUDIO','Backup &amp; restore','Keep a copy of your canvases and progress outside the app.')+
+      '<section class="backup-card"><h2>Before uninstalling</h2>'+
+      '<p>Uninstalling BlankCanvas removes the canvases, profile, preferences, and progress stored on this device. Saving a backup is optional.</p>'+
+      '<p>Save the studio backup to Downloads or another folder you can access after reinstalling. It includes editable canvases, layers, saved palettes, brush presets, and lesson progress.</p>'+
+      '<div class="backup-actions"></div></section>');
+    appendActions('.detail-back',action('Back',()=>navigate(backupFrom),'back','portal-button subtle'));
+    appendActions('.backup-actions',
+      action('Download studio backup',async event=>{
+        event.currentTarget.disabled=true;
+        const control=event.currentTarget;
+        try{await exportWorkspace();}finally{control.disabled=false;}
+      },'export','primary portal-button'),
+      action('Restore studio backup',()=>$('workspaceFile').click(),'download'));
+  }
+  $('workspaceFile').onchange=async event=>{
+    const file=event.target.files[0];event.target.value='';
+    if(!file||backupBusy)return;
+    let archive;
+    try{archive=await readWorkspaceBackup(file);}
+    catch{showToast('Could not open this studio backup. Choose a BlankCanvas studio file under 48 MB.');return;}
+    const count=archive.canvases.length;
+    confirmAction('Restore studio backup?',count+' '+(count===1?'canvas':'canvases')+
+      ' in this file. Existing canvases will be kept. Settings, profile, and progress included in the backup will be restored.',
+      'Restore backup',async ()=>{
+        if(backupBusy)return;
+        backupBusy=true;
+        try{
+          const restored=await restoreWorkspace(archive);
+          Object.assign(stats,read('usageStats',stats));
+          profile=read('localProfile',profile);
+          setTheme(activePref('dark')==='yes');
+          setHandedness(activePref('dockHand')??'right');
+          setFingerDrawing(activePref('fingerDrawing')!=='no');
+          studioSound.setEnabled(activePref('soundEnabled')!=='false');
+          studioSound.setVolume(activePref('soundVolume')??32);
+          loadBrushPreferences();
+          if(backupFrom==='welcome')finishWelcome();
+          const count=restored.count;
+          showToast(restored.preferencesSaved?count+' '+(count===1?'canvas':'canvases')+' restored.':
+            'Canvases restored. Some preferences could not be saved.');
+        }catch{showToast('Could not restore the studio backup. Your existing canvases were kept.');}
+        finally{backupBusy=false;}
+      });
+  };
   const legalSections = [
     [
       "Terms of use",
@@ -461,7 +512,7 @@
   ];
   function legal(){
     portal.innerHTML=chrome('<div class="detail-back"></div>'+
-      heading('BLACKGATE OFFICIAL APPS','About &amp; legal','BlankCanvas 1.8.2 · Updated December 2026')+
+      heading('BLACKGATE OFFICIAL APPS','About &amp; legal','BlankCanvas 1.9.0 · Updated December 2026')+
       '<div class="legal-content"><section><h2>Special thanks to Rain (雨)</h2>'+
       '<p>Thank you for testing BlankCanvas and sharing five suggestions from your drawing workflow.</p>'+
       artistSuggestions+'<p>'+artistProfile+'</p></section>'+
@@ -483,7 +534,7 @@
     libraryObserver?.disconnect();
     libraryObserver=null;
     renderToken++;
-    const renderers={welcome,home,learn,lesson,stats:progress,profile:profilePage,account,settings,legal,plan};
+    const renderers={welcome,home,learn,lesson,stats:progress,profile:profilePage,account,settings,backup,legal,plan};
     renderers[screen]();
     portal.setAttribute('data-screen',screen);
     for(const item of portal.querySelectorAll('[data-route]'))item.onclick=()=>{

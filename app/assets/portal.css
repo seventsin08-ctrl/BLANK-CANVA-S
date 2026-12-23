@@ -92,7 +92,6 @@ body.portal #header,body.portal #studio,body.portal #footer{display:none}
 #toast{pointer-events:none}
 .zoom #zoomReadout{padding-inline:3px;white-space:nowrap}
 
-.instrument.pastel{--shaft:#b8b8b8;--shade:#7b7b7b}
 #lessonHint{display:block;width:min(305px,calc(100% - 32px));padding:6px 12px 8px}
 .lesson-coach-head,.lesson-coach-actions{display:flex;align-items:center;justify-content:space-between;gap:6px}
 .lesson-coach-head small{color:var(--accent);font-weight:800;letter-spacing:.12em}
@@ -225,3 +224,8 @@ body.portal #header,body.portal #studio,body.portal #footer{display:none}
 
 .setting-row input[type=checkbox]{width:20px;height:20px;accent-color:var(--solid)}
 .legal-content a{color:var(--ink);text-underline-offset:3px}
+
+.backup-card{max-width:660px;padding:20px;border:1px solid var(--line);border-radius:16px;background:var(--card)}
+.backup-card h2{margin:0 0 10px;font-size:19px}
+.backup-card p{margin:0 0 12px;color:var(--muted);line-height:1.55}
+.backup-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:18px}

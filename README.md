@@ -60,6 +60,8 @@ Special thanks to Rain (雨) for testing BlankCanvas. Her **five suggestions** h
 - **Precision tools** for grids, snapping, measurements, symmetry, and annotations.
 - **Sketchbook library** with customizable covers, artwork previews, search, rename, duplicate, and recovery from Recently deleted.
 - **Editable backups** keep layers, reference images, and canvas settings in one offline file.
+- **Studio backups** preserve editable canvases, brush presets, palettes, the local profile, and lesson and usage progress before uninstalling.
+- **Brush gallery** includes 29 built-in tools with stroke previews. Adjust size in the tray or create a custom brush with roughness and an original pixel tip.
 - **Color and selection tools** let you save custom palettes, sample a color, fill an area, and move, resize, or skew selected artwork. Open **More drawing tools** in the bottom toolbar or **Drawing tools** in the focus dock.
 - **Light and dark themes** use neutral tones throughout the interface. Brush colors and custom paper are available in both.
 - **Home and Learn** with an on-device profile, project shortcuts, usage stats, and three guided lessons.
@@ -91,6 +93,10 @@ Tap the eye inside the focus dock to return to the full studio. Tap the canvas o
 From Home, create a canvas with fixed paper or an infinite surface. Set dimensions, paper color, and guides when you create it or through the canvas options. The options menu also lets you rename, duplicate, or move a canvas to Recently deleted.
 
 Export PNG with paper, transparent PNG, or JPEG to share a finished image. Choose **Export editable backup** to save a `.blankcanvas.json` file, then choose **Open backup** from Sketchbooks to restore it as a new canvas. A smaller sheet can crop artwork outside its borders. Increase the dimensions or switch to an infinite canvas to see those marks again.
+
+Open **Settings → Backup & restore → Download studio backup** before uninstalling if you want to keep your studio. Save the file to Downloads or another folder you can access after reinstalling. Restore it through Settings or the first welcome screen. Restore keeps existing canvases and applies the settings and progress in the backup. The studio backup limit is 48 MB. Larger libraries can export canvases individually from Sketchbooks.
+
+Select the **Fill Bucket**, then tap the artwork to fill the connected region with the selected color. A gap in an outline lets the fill spread to the next boundary. Choose **More drawing tools → Lasso Duplicate** to enclose part of the active layer and copy its connected marks, including those outside the lasso, onto a new layer.
 
 ## Sound effects
 

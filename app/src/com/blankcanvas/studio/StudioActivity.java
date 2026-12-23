@@ -8,16 +8,22 @@ import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.util.Base64;
+import android.view.Gravity;
 import android.view.View;
+import android.view.ViewGroup;
 import android.view.WindowInsets;
 import android.view.WindowInsetsController;
 import android.webkit.JavascriptInterface;
+import android.webkit.RenderProcessGoneDetail;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+import android.widget.Button;
+import android.widget.LinearLayout;
+import android.widget.TextView;
 import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.FileOutputStream;
@@ -39,12 +45,22 @@ public final class StudioActivity extends Activity {
     private File pendingExport;
     private boolean night;
     private boolean focused;
+    private boolean usedRendererRetry;
 
     @Override
     public void onCreate(Bundle state) {
         super.onCreate(state);
         night = getPreferences(MODE_PRIVATE).getBoolean("night", false);
+        if (state != null) {
+            String name = state.getString("temporaryExport");
+            if (name != null) pendingExport = new File(getCacheDir(), name);
+        }
+        openStudio(false);
+    }
+
+    private void openStudio(boolean recoveryMode) {
         studio = new WebView(this);
+        if (recoveryMode) studio.setLayerType(View.LAYER_TYPE_SOFTWARE, null);
         studio.setBackgroundColor(night ? 0xff101010 : Color.WHITE);
         studio.setOverScrollMode(View.OVER_SCROLL_NEVER);
         WebSettings settings = studio.getSettings();
@@ -55,6 +71,20 @@ public final class StudioActivity extends Activity {
         settings.setBlockNetworkLoads(true);
         settings.setTextZoom(100);
         studio.setWebViewClient(new WebViewClient() {
+            @Override
+            public boolean onRenderProcessGone(WebView view, RenderProcessGoneDetail detail) {
+                if (view != studio) return true;
+                discardStudio();
+                focused = false;
+                if (!usedRendererRetry) {
+                    usedRendererRetry = true;
+                    studioRetry();
+                } else {
+                    showRecovery("The drawing workspace stopped responding. Your saved canvases are still on this device.");
+                }
+                return true;
+            }
+
             @Override
             public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
                 String url = request.getUrl().toString();
@@ -91,13 +121,47 @@ public final class StudioActivity extends Activity {
             }
         });
         studio.addJavascriptInterface(new StudioBridge(), "AndroidStudio");
-        if (state != null) {
-            String name = state.getString("temporaryExport");
-            if (name != null) pendingExport = new File(getCacheDir(), name);
-        }
         setContentView(studio);
         applyChrome();
         loadStudio();
+    }
+
+    private void discardStudio() {
+        if (studio == null) return;
+        WebView previous = studio;
+        studio = null;
+        imagePicker = null;
+        if (previous.getParent() instanceof ViewGroup) ((ViewGroup) previous.getParent()).removeView(previous);
+        previous.destroy();
+    }
+
+    private void studioRetry() {
+        // Schedule the replacement after WebView has finished notifying the old renderer.
+        showRecovery("BlankCanvas is reopening the drawing workspace.");
+        getWindow().getDecorView().post(() -> {
+            if (!isDestroyed() && !isFinishing() && studio == null) openStudio(true);
+        });
+    }
+
+    private void showRecovery(String message) {
+        LinearLayout panel = new LinearLayout(this);
+        panel.setOrientation(LinearLayout.VERTICAL);
+        panel.setGravity(Gravity.CENTER);
+        int inset = (int) (24 * getResources().getDisplayMetrics().density);
+        panel.setPadding(inset, inset, inset, inset);
+        panel.setBackgroundColor(night ? 0xff101010 : Color.WHITE);
+        TextView status = new TextView(this);
+        status.setText(message);
+        status.setTextSize(16);
+        status.setGravity(Gravity.CENTER);
+        status.setTextColor(night ? Color.WHITE : Color.BLACK);
+        panel.addView(status);
+        Button retry = new Button(this);
+        retry.setText("Reopen studio");
+        retry.setOnClickListener(v -> { if (studio == null) openStudio(true); });
+        panel.addView(retry);
+        setContentView(panel);
+        applyChrome();
     }
 
     private void loadStudio() {
@@ -122,16 +186,18 @@ public final class StudioActivity extends Activity {
                     .replace("<script src=\"art.js\" defer></script>", "")
                     .replace("<script src=\"drawing-tools.js\" defer></script>", "")
                     .replace("<script src=\"studio.js\" defer></script>", "")
+                    .replace("<script src=\"workspace-backup.js\" defer></script>", "")
                     .replace("</body>", "<script>" + readAsset("vendor/pipiu-0.1.1.js") + "</script><script>"
                             + readAsset("sound.js") + "</script><script>"
                             + readAsset("art.js") + "</script><script>"
                             + readAsset("drawing-tools.js") + "</script><script>"
                             + readAsset("studio.js") + "</script><script>"
+                            + readAsset("workspace-backup.js") + "</script><script>"
                             + readAsset("portal.js") + "</script></body>");
             studio.loadDataWithBaseURL(START_PAGE, page, "text/html", "UTF-8", START_PAGE);
         } catch (IOException unavailable) {
-            studio.loadData("<p>BlankCanvas could not load its bundled studio.</p>",
-                    "text/html", "UTF-8");
+            discardStudio();
+            showRecovery("BlankCanvas could not load its drawing workspace.");
         }
     }
 
@@ -195,16 +261,23 @@ public final class StudioActivity extends Activity {
 
     private void reportExport(boolean success) {
         runOnUiThread(() -> {
-            if (!isDestroyed()) studio.evaluateJavascript(
+            if (!isDestroyed() && studio != null) studio.evaluateJavascript(
                     "window.blankCanvasExportStatus(" + success + ")", null);
         });
     }
 
     @Override
     public void onBackPressed() {
+        if (studio == null) { moveTaskToBack(true); return; }
         studio.evaluateJavascript("window.blankCanvasBack && window.blankCanvasBack()", value -> {
             if (!"true".equals(value)) moveTaskToBack(true);
         });
+    }
+
+    @Override
+    protected void onDestroy() {
+        discardStudio();
+        super.onDestroy();
     }
 
     private void applyChrome() {
@@ -236,7 +309,7 @@ public final class StudioActivity extends Activity {
                 if (night == value) return;
                 night = value;
                 getPreferences(MODE_PRIVATE).edit().putBoolean("night", night).apply();
-                studio.setBackgroundColor(night ? 0xff101010 : Color.WHITE);
+                if (studio != null) studio.setBackgroundColor(night ? 0xff101010 : Color.WHITE);
                 applyChrome();
             });
         }
