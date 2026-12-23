@@ -88,6 +88,8 @@ Open the APK on your Android device. If Android asks for permission, allow your 
 
 Tap the eye inside the focus dock to return to the full studio. Tap the canvas outside the dock to close it and resume drawing.
 
+Use **Settings → Brush tray & focus dock** to add and reorder favorites. Tray favorites appear ahead of the rest of your brushes. The focus dock has room for seven shortcuts alongside the eye button. Drag the bottom dot or the center of the open dock to move it, or use the arrow keys when either control has focus. Studio backups retain both layouts and the dock position.
+
 ## Canvases and export
 
 From Home, create a canvas with fixed paper or an infinite surface. Set dimensions, paper color, and guides when you create it or through the canvas options. The options menu also lets you rename, duplicate, or move a canvas to Recently deleted.

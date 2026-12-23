@@ -1,5 +1,12 @@
 # BlankCanvas releases
 
+## 1.10.0
+
+- Added Settings controls to pin and reorder favorite brushes and tools at the front of the brush tray.
+- Made the circular focus dock customizable with up to seven shortcuts and an eye button to return to the full studio.
+- Let artists drag the focus dot or the center of the open dock and save that position across sessions.
+- Included both shortcut layouts and the dock position in studio backups.
+
 ## 1.9.0
 
 - Added optional studio backup and restore for editable canvases, palettes, brushes, profiles, preferences, and progress.

@@ -20,7 +20,7 @@
     '<li>Selection, movement, scaling, and skewing</li><li>Drawing, panning, and library performance</li></ol>';
   const lessons = [
     {title:'Make your first sketch',art:'brush',minutes:2,text:'Try a brush stroke and undo it with a gesture.',
-      steps:[['Open the brush tray','Tap the brush name to open the tray. Pick a tool and a color, then tap Close brush tray to give yourself more space. The circle button opens the brush wheel.'],['Make a mark','Drag across the paper. A compatible stylus can vary line thickness with pressure.'],['Undo with two fingers','Tap and lift two fingers together to undo. Tap three fingers together to redo. The arrows do the same thing.'],['Clear the canvas view','Tap the eye in the top corner. Tap the dot near the bottom to open the circular dock. Choose the eye in the dock to bring back the full toolbar.']]},
+      steps:[['Open the brush tray','Tap the brush name to open the tray. Pick a tool and a color, then tap Close brush tray to give yourself more space. The circle button opens the brush wheel.'],['Make a mark','Drag across the paper. A compatible stylus can vary line thickness with pressure.'],['Undo with two fingers','Tap and lift two fingers together to undo. Tap three fingers together to redo. The arrows do the same thing.'],['Clear the canvas view','Tap the eye in the top corner. Tap the dot near the bottom to open the circular dock. Drag the dot or the center of the dock to move it. Choose the eye in the dock to bring back the full toolbar. You can reorder the tray and dock shortcuts in Settings.']]},
     {title:'Use guides and gestures',art:'precision',minutes:3,text:'Try a grid, snapping, measurements, and canvas rotation.',
       steps:[['Turn on a guide','Open Studio panels and choose Square grid under Precision.'],['Try snapping and measuring','Tap Snap to align shape endpoints to the grid, or tap Measure and drag to read distance and angle.'],['Move the view','Spread or twist two fingers to zoom or rotate. Tap the view indicator to fit the canvas again.']]},
     {title:'Build with layers',art:'workspace',minutes:2,text:'Keep parts of a drawing separate so you can edit them independently.',
@@ -95,6 +95,7 @@
     if(screen==='plan'){navigate(planFrom);return true;}
     if(screen==='legal'){navigate('settings');return true;}
     if(screen==='backup'){navigate(backupFrom);return true;}
+    if(screen==='shortcutSettings'){navigate('settings');return true;}
     if(screen==='account'){navigate('profile');return true;}
     if(screen==='lesson'){navigate('learn');return true;}
     if(screen!=='home'&&screen!=='welcome'){navigate('home');return true;}
@@ -367,6 +368,7 @@
   function settings(){
     portal.innerHTML=chrome(heading('SETTINGS','Set up your workspace.','Choose how the app looks and review the controls.')+
       '<div class="settings-list"><button class="setting-row" id="settingsBackup"><span>Backup &amp; restore</span>'+glyph('forward')+'</button>'+
+      '<button class="setting-row" id="settingsShortcuts"><span>Brush tray &amp; focus dock</span>'+glyph('forward')+'</button>'+
       '<label class="setting-row"><span>Dark mode</span><input type="checkbox" id="portalDark"></label>'+
       '<label class="setting-row"><span>Draw with a finger</span><input type="checkbox" id="fingerDrawing"></label>'+
       '<label class="setting-row"><span>Preferred hand</span><select id="dockHand" aria-label="Preferred hand"><option value="right">Right</option><option value="left">Left</option></select></label>'+
@@ -378,8 +380,9 @@
       '<button class="setting-row" id="settingsProfile"><span>Profile &amp; account</span>'+glyph('forward')+'</button>'+
       '<button class="setting-row" data-plan><span>Studio Plus example</span>'+glyph('forward')+'</button>'+
       '<button class="setting-row" id="settingsLegal"><span>About &amp; legal</span>'+glyph('forward')+'</button>'+
-      '<div class="setting-row"><span>Version</span><small>1.9.0</small></div></div>');
+      '<div class="setting-row"><span>Version</span><small>1.10.0</small></div></div>');
     $('settingsBackup').onclick=()=>{backupFrom='settings';navigate('backup');};
+    $('settingsShortcuts').onclick=()=>navigate('shortcutSettings');
     $('portalDark').checked=document.documentElement.classList.contains('dark');
     $('portalDark').onchange=toggleTheme;
     $('fingerDrawing').checked=fingerDrawing;
@@ -400,6 +403,89 @@
     $('settingsLessons').onclick=()=>navigate('learn');
     $('settingsProfile').onclick=()=>navigate('profile');
     $('settingsLegal').onclick=()=>navigate('legal');
+  }
+  function shortcutSettings(){
+    portal.innerHTML=chrome('<div class="detail-back"></div>'+
+      heading('SETTINGS','Brush tray &amp; focus dock','Choose the shortcuts you want close at hand.')+
+      '<section class="shortcut-card"><div class="shortcut-tabs" role="group" aria-label="Shortcut layout"></div>'+
+      '<div id="shortcutEditor"></div><p class="shortcut-status" role="status"></p></section>');
+    appendActions('.detail-back',action('Back to settings',()=>navigate('settings'),'back','portal-button subtle'));
+    let surface='tray';
+    const trayTab=action('Brush tray',()=>switchSurface('tray'),'pencil');
+    const focusTab=action('Focus dock',()=>switchSurface('focus'),'circle');
+    appendActions('.shortcut-tabs',trayTab,focusTab);
+    const announce=message=>portal.querySelector('.shortcut-status').textContent=message;
+    function switchSurface(next){
+      surface=next;
+      setPressed(trayTab,surface==='tray');setPressed(focusTab,surface==='focus');
+      announce('');draw();
+    }
+    function draw(focusId){
+      const focus=surface==='focus',catalog=shortcutCatalog(surface);
+      const options=new Map(catalog.map(item=>[item.id,item]));
+      const order=shortcutOrder(surface,catalog);
+      const editor=$('shortcutEditor');
+      const summary=document.createElement('p');
+      summary.textContent=focus
+        ? order.length+' of '+focusShortcutLimit+' shortcuts. The eye stays available. Drag the dot or the center of the open dock to move it.'
+        : 'Favorites appear first in the tray, in the order shown here.';
+      const list=document.createElement('ol');list.className='shortcut-list';
+      function save(next,message,id){
+        if(!saveShortcutOrder(surface,next))return;
+        draw(id);announce(message);
+      }
+      order.forEach((id,index)=>{
+        const item=options.get(id);
+        const row=document.createElement('li');row.dataset.shortcutId=id;
+        const description=document.createElement('span');description.className='shortcut-label';
+        description.innerHTML=glyph(item.icon);
+        const label=document.createElement('span');label.textContent=item.label;description.append(label);
+        const position=(offset)=>{
+          const next=order.slice();
+          [next[index],next[index+offset]]=[next[index+offset],next[index]];
+          save(next,item.label+' moved to position '+(index+offset+1)+'.',id);
+        };
+        const up=iconButton('Move '+item.label+' up','chevron',()=>position(-1));
+        up.classList.add('shortcut-up');up.disabled=index===0;
+        const down=iconButton('Move '+item.label+' down','chevron',()=>position(1));
+        down.disabled=index===order.length-1;
+        const remove=iconButton('Remove '+item.label,'close',()=>
+          save(order.filter(current=>current!==id),item.label+' removed.',order[index+1]??order[index-1]));
+        row.append(description,up,down,remove);list.append(row);
+      });
+      const select=document.createElement('select');select.id='shortcutChoice';
+      const groups=new Map();
+      for(const item of catalog){
+        if(order.includes(item.id))continue;
+        if(!groups.has(item.group)){
+          const group=document.createElement('optgroup');group.label=item.group;
+          groups.set(item.group,group);select.append(group);
+        }
+        groups.get(item.group).append(new Option(item.label,item.id));
+      }
+      const add=action('Add shortcut',()=>{
+        const item=options.get(select.value);
+        if(item&&(!focus||order.length<focusShortcutLimit))save([...order,item.id],item.label+' added.',item.id);
+      },'plus','primary portal-button');
+      select.disabled=add.disabled=!select.options.length||(focus&&order.length>=focusShortcutLimit);
+      if(!select.options.length)select.append(new Option('All shortcuts added',''));
+      const picker=document.createElement('div');picker.className='shortcut-picker';
+      const pickerLabel=document.createElement('label');pickerLabel.htmlFor=select.id;pickerLabel.textContent='Choose a shortcut';
+      picker.append(pickerLabel,select,add);
+      const reset=action(focus?'Restore default dock shortcuts':'Clear tray favorites',()=>{
+        save(focus?defaultFocusShortcuts:[],focus?'Default dock shortcuts restored.':'Tray favorites cleared.');
+      },'undo');
+      const footer=document.createElement('div');footer.className='shortcut-footer';footer.append(reset);
+      if(focus)footer.append(action('Reset dock position',()=>{
+        if(rememberFocusPosition(null))announce('Dock position reset.');
+      },'undo'));
+      editor.replaceChildren(summary,list,picker,footer);
+      if(focusId){
+        const row=[...list.children].find(item=>item.dataset.shortcutId===focusId);
+        (row?.querySelector('button:not(:disabled)')??(select.disabled?reset:select)).focus({preventScroll:true});
+      }
+    }
+    switchSurface(surface);
   }
   function backup(){
     portal.innerHTML=chrome('<div class="detail-back"></div>'+
@@ -512,7 +598,7 @@
   ];
   function legal(){
     portal.innerHTML=chrome('<div class="detail-back"></div>'+
-      heading('BLACKGATE OFFICIAL APPS','About &amp; legal','BlankCanvas 1.9.0 · Updated December 2026')+
+      heading('BLACKGATE OFFICIAL APPS','About &amp; legal','BlankCanvas 1.10.0 · Updated December 2026')+
       '<div class="legal-content"><section><h2>Special thanks to Rain (雨)</h2>'+
       '<p>Thank you for testing BlankCanvas and sharing five suggestions from your drawing workflow.</p>'+
       artistSuggestions+'<p>'+artistProfile+'</p></section>'+
@@ -534,7 +620,7 @@
     libraryObserver?.disconnect();
     libraryObserver=null;
     renderToken++;
-    const renderers={welcome,home,learn,lesson,stats:progress,profile:profilePage,account,settings,backup,legal,plan};
+    const renderers={welcome,home,learn,lesson,stats:progress,profile:profilePage,account,settings,shortcutSettings,backup,legal,plan};
     renderers[screen]();
     portal.setAttribute('data-screen',screen);
     for(const item of portal.querySelectorAll('[data-route]'))item.onclick=()=>{

@@ -381,7 +381,7 @@ function editCustomBrush(key){
     const preset={name:title,desc:'Custom brush',icon:profile.icon,base,size:inkSize,opacity,rough:Number(rough.value),tip};
     const data=JSON.stringify({...customBrushes,[brushKey]:preset});
     if(activePref('customBrushes',data)!==data){showToast('Could not save the custom brush.');return;}
-    customBrushes[brushKey]=preset;chooseBrush(brushKey);showToast('Brush saved to your gallery.');
+    customBrushes[brushKey]=preset;refreshShortcutLayouts();chooseBrush(brushKey);showToast('Brush saved to your gallery.');
   },'check','primary');
   dialog(key?'Edit custom brush':'Create custom brush',[
     formField('Brush name',name),formField('Roughness',rough),roughValue,

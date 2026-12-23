@@ -229,3 +229,19 @@ body.portal #header,body.portal #studio,body.portal #footer{display:none}
 .backup-card h2{margin:0 0 10px;font-size:19px}
 .backup-card p{margin:0 0 12px;color:var(--muted);line-height:1.55}
 .backup-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:18px}
+
+.shortcut-card{max-width:690px;padding:16px;border:1px solid var(--line);border-radius:16px;background:var(--card)}
+.shortcut-tabs,.shortcut-footer{display:flex;gap:8px;flex-wrap:wrap}
+.shortcut-tabs button[aria-pressed=true]{color:var(--on-solid);background:var(--solid);border-color:var(--solid)}
+#shortcutEditor>p,.shortcut-status{color:var(--muted);line-height:1.5}
+.shortcut-list{display:grid;gap:4px;margin:0 0 14px;padding:0;list-style:none}
+.shortcut-list li{display:grid;grid-template-columns:minmax(0,1fr) auto auto auto;align-items:center;gap:3px;
+  padding:3px;border:1px solid var(--line);border-radius:10px}
+.shortcut-label{display:flex;align-items:center;gap:8px;padding-inline:5px;font-weight:650}
+.shortcut-up .ui-icon{transform:rotate(180deg)}
+.shortcut-picker{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 8px;align-items:end;margin-top:12px}
+.shortcut-picker label{grid-column:1/-1;font-weight:650}
+.shortcut-picker select{min-width:0;min-height:46px;padding:0 8px;border:1px solid var(--line);border-radius:9px;background:var(--surface)}
+.shortcut-footer{padding-top:12px}
+.shortcut-status{margin:8px 0 0}
+.shortcut-status:empty{display:block;min-height:0;margin:0}
