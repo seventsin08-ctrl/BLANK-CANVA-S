@@ -1,5 +1,11 @@
 # BlankCanvas releases
 
+## 1.4.1
+
+- Identified BlankCanvas as an official BlackGate app.
+- Added copyright, terms of use, and privacy notices in Settings and on GitHub.
+- Clarified the rights to use the official APK and export your own work, and preserved the bundled Pipiu MIT notice.
+
 ## 1.4.0
 
 - Simplified BlankCanvas to a 2D sketchbook. Existing 2D strokes, references, and layers still open.

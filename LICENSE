@@ -1,0 +1,14 @@
+BlankCanvas
+
+Copyright (c) 2026 John Cristoph Mujal (BlackGate)
+All rights reserved.
+
+BlankCanvas’s original source code, assets, and branding are proprietary.
+The permissions for installing and using the official app are described in
+LEGAL.md. No separate license to copy, modify, or distribute the original
+materials is granted by this repository. Rights under applicable law and
+GitHub’s Terms of Service still apply.
+
+Third-party components retain their own license terms. The Pipiu sound
+library is distributed under the MIT license included in
+app/assets/vendor/pipiu-LICENSE.txt.

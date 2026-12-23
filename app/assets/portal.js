@@ -96,6 +96,7 @@
     }
     if(screen==='welcome'&&slide>0){changeSlide(slide-1);return true;}
     if(screen==='plan'){navigate(planFrom);return true;}
+    if(screen==='legal'){navigate('settings');return true;}
     if(screen==='account'){navigate('profile');return true;}
     if(screen==='lesson'){navigate('learn');return true;}
     if(screen!=='home'&&screen!=='welcome'){navigate('home');return true;}
@@ -334,7 +335,8 @@
       '<button class="setting-row" id="settingsLessons"><span>Drawing controls and indicators</span>'+glyph('forward')+'</button>'+
       '<button class="setting-row" id="settingsProfile"><span>Profile &amp; account</span>'+glyph('forward')+'</button>'+
       '<button class="setting-row" data-plan><span>Studio Plus example</span>'+glyph('forward')+'</button>'+
-      '<div class="setting-row"><span>Version</span><small>1.4.0</small></div></div>');
+      '<button class="setting-row" id="settingsLegal"><span>About &amp; legal</span>'+glyph('forward')+'</button>'+
+      '<div class="setting-row"><span>Version</span><small>1.4.1</small></div></div>');
     $('portalDark').checked=document.documentElement.classList.contains('dark');
     $('portalDark').onchange=toggleTheme;
     $('fingerDrawing').checked=fingerDrawing;
@@ -354,6 +356,77 @@
     $('replayIntro').onclick=()=>{slide=0;navigate('welcome');};
     $('settingsLessons').onclick=()=>navigate('learn');
     $('settingsProfile').onclick=()=>navigate('profile');
+    $('settingsLegal').onclick=()=>navigate('legal');
+  }
+  const legalSections = [
+    [
+      "Terms of use",
+      [
+        [
+          "Copyright and ownership",
+          [
+            "© 2026 John Cristoph Mujal (BlackGate). All rights reserved in BlankCanvas’s original code, branding, logo, illustrations, and other original app materials."
+          ]
+        ],
+        [
+          "Using the official app",
+          [
+            "BlackGate grants you permission to install and use the official BlankCanvas APK for personal or professional drawing and to export and share your own work.",
+            "You retain any rights you have in the artwork and reference material you create or import. Make sure you have permission to use and share material made by someone else."
+          ]
+        ],
+        [
+          "Copying and distribution",
+          [
+            "Except where applicable law permits it, obtain written permission from BlackGate before copying or adapting original app materials, redistributing the APK, distributing modified builds, or using the logo or branding in a way that implies BlackGate endorsement.",
+            "The public GitHub repository can be viewed and forked through GitHub under GitHub’s Terms of Service. Public access grants no additional rights to reuse or distribute original BlankCanvas material."
+          ]
+        ],
+        [
+          "Third-party software",
+          [
+            "The bundled Pipiu sound library remains available under its own MIT license. BlankCanvas’s terms do not limit the rights granted by that license or any other applicable third-party license."
+          ]
+        ],
+        [
+          "Your rights and contact",
+          [
+            "These terms do not limit rights that cannot be waived under applicable law. For permission requests and questions about BlankCanvas, contact BlackGate at jacermrqz@gmail.com."
+          ]
+        ]
+      ]
+    ],
+    [
+      "Privacy notice",
+      [
+        [
+          "What stays on your device",
+          [
+            "The Android app stores artwork, imported reference images, settings, and any optional profile name and email on your device. Its local progress counters include app sessions, completed lessons, and exports.",
+            "The Android app works offline and does not request Internet access. It does not send those records to BlackGate. Studio Plus is a demonstration and does not process payments."
+          ]
+        ],
+        [
+          "Exports and external services",
+          [
+            "Android’s file picker lets you choose where to save an export. If you select a cloud-backed location or share an exported file, that destination handles the file under its own terms. GitHub and the BlackGate website have their own privacy practices."
+          ]
+        ],
+        [
+          "Removing local data",
+          [
+            "Recently deleted canvases remain on the device so you can restore them. Clearing the app’s storage removes its locally stored canvases, profile, preferences, and progress. Files already exported to another location are separate."
+          ]
+        ]
+      ]
+    ]
+  ];
+  function legal(){
+    portal.innerHTML=chrome('<div class="detail-back"></div>'+
+      heading('BLACKGATE OFFICIAL APPS','About &amp; legal','BlankCanvas 1.4.1 · Updated December 2026')+
+      '<div class="legal-content">'+legalSections.map(([title,sections])=>'<section><h2>'+title+'</h2>'+
+        sections.map(([heading,paragraphs])=>'<h3>'+heading+'</h3>'+paragraphs.map(p=>'<p>'+p+'</p>').join('')).join('')+'</section>').join('')+'</div>');
+    appendActions('.detail-back',action('Back to settings',()=>navigate('settings'),'back','portal-button subtle'));
   }
   function plan(){
     portal.innerHTML=chrome('<div class="plan-card"><div class="plan-emblem">'+glyph('cube')+'</div>'+
@@ -366,7 +439,7 @@
   }
   function render(moveFocus){
     renderToken++;
-    const renderers={welcome,home,learn,lesson,stats:progress,profile:profilePage,account,settings,plan};
+    const renderers={welcome,home,learn,lesson,stats:progress,profile:profilePage,account,settings,legal,plan};
     renderers[screen]();
     portal.setAttribute('data-screen',screen);
     for(const item of portal.querySelectorAll('[data-route]'))item.onclick=()=>{

@@ -8,7 +8,7 @@
   <p><strong><a href="https://github.com/seventsin08-ctrl/BLANK-CANVA-S/releases/latest/download/BlankCanvas.apk">Download APK</a></strong> · <a href="#screenshots">Screenshots</a> · <a href="#highlights">Highlights</a> · <a href="#gestures">Gestures</a> · <a href="#build-from-source">Build</a></p>
 </div>
 
-BlankCanvas is a digital sketchbook for Android. Draw with brushes, layers, and rulers on a personalized canvas. Your work saves on the device and stays available offline.
+BlankCanvas is an Android sketchbook by [BlackGate](https://blackgateofficialwebsite.onrender.com/#official-apps). Draw with brushes, layers, and rulers on a personalized canvas. Your work saves on the device and stays available offline.
 
 ## Screenshots
 
@@ -81,3 +81,7 @@ python3 -m http.server 3000 --bind 127.0.0.1 --directory app/assets
 ```
 
 Release history and validation notes are in the [changelog](CHANGELOG.md).
+
+## Legal and privacy
+
+© 2026 John Cristoph Mujal (BlackGate). All rights reserved in BlankCanvas’s original materials. See the [copyright notice](LICENSE) and the [terms of use and privacy notice](LEGAL.md). You can also read them in **Settings → About & legal**.
