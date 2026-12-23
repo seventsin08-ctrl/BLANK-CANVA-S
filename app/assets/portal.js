@@ -14,6 +14,9 @@
     {tag:'CANVAS OPTIONS',title:'Make the canvas yours.',body:'Pick the paper size, color, and grid for each canvas, or give your sketch an infinite surface.',art:'paper'},
     {tag:'YOUR WORKSPACE',title:'Keep your ideas together.',body:'Organize your canvases in Sketchbooks and export editable backups to reopen later.',art:'workspace'}
   ];
+  const artistProfile='<a href="https://www.tiktok.com/@rain_quill">@rain_quill on TikTok</a>';
+  const artistSuggestions='<ol><li>Saved color palettes and an eyedropper</li><li>More brush staples</li><li>A fill bucket</li>'+
+    '<li>Selection, movement, scaling, and skewing</li><li>Drawing, panning, and library performance</li></ol>';
   const lessons = [
     {title:'Make your first sketch',art:'brush',minutes:2,text:'Try a brush stroke and undo it with a gesture.',
       steps:[['Open the brush tray','Tap the brush name to open the tray. Pick a tool and a color, then tap Close brush tray to give yourself more space. The circle button opens the brush wheel.'],['Make a mark','Drag across the paper. A compatible stylus can vary line thickness with pressure.'],['Undo with two fingers','Tap and lift two fingers together to undo. Tap three fingers together to redo. The arrows do the same thing.'],['Clear the canvas view','Tap the eye in the top corner. Tap the dot near the bottom to open the circular dock. Choose the eye in the dock to bring back the full toolbar.']]},
@@ -139,9 +142,13 @@
   }
   function welcome(){
     const current=slides[slide];
+    const thanks=slide===0?'<section class="welcome-thanks" aria-labelledby="welcome-thanks-title">'+
+      '<h2 id="welcome-thanks-title">Special thanks to Rain (雨)</h2>'+
+      '<p>Thank you for testing BlankCanvas and sharing five suggestions that shaped the drawing tools.</p>'+
+      artistProfile+'<details><summary>See Rain’s five suggestions'+glyph('chevron')+'</summary>'+artistSuggestions+'</details></section>':'';
     portal.innerHTML='<div class="welcome-page"><div class="welcome-top">'+brand()+
       '<button class="portal-button subtle" id="skipWelcome">Skip intro</button></div>'+
-      '<div class="welcome-main" data-step="'+slide+'" style="--welcome-direction:'+welcomeDirection+'"><div class="welcome-copy">'+heading(current.tag,current.title,current.body)+
+      '<div class="welcome-main" data-step="'+slide+'" style="--welcome-direction:'+welcomeDirection+'"><div class="welcome-copy">'+heading(current.tag,current.title,current.body)+thanks+
       '<p class="welcome-count">Step '+(slide+1)+' of '+slides.length+'</p>'+
       '<div class="welcome-dots" aria-label="Welcome screens">'+slides.map((_,i)=>
         '<button type="button" aria-label="Welcome screen '+(i+1)+' of 5"'+(slide===i?' aria-current="step"':'')+
@@ -364,7 +371,7 @@
       '<button class="setting-row" id="settingsProfile"><span>Profile &amp; account</span>'+glyph('forward')+'</button>'+
       '<button class="setting-row" data-plan><span>Studio Plus example</span>'+glyph('forward')+'</button>'+
       '<button class="setting-row" id="settingsLegal"><span>About &amp; legal</span>'+glyph('forward')+'</button>'+
-      '<div class="setting-row"><span>Version</span><small>1.8.0</small></div></div>');
+      '<div class="setting-row"><span>Version</span><small>1.8.1</small></div></div>');
     $('portalDark').checked=document.documentElement.classList.contains('dark');
     $('portalDark').onchange=toggleTheme;
     $('fingerDrawing').checked=fingerDrawing;
@@ -451,12 +458,10 @@
   ];
   function legal(){
     portal.innerHTML=chrome('<div class="detail-back"></div>'+
-      heading('BLACKGATE OFFICIAL APPS','About &amp; legal','BlankCanvas 1.8.0 · Updated December 2026')+
+      heading('BLACKGATE OFFICIAL APPS','About &amp; legal','BlankCanvas 1.8.1 · Updated December 2026')+
       '<div class="legal-content"><section><h2>Special thanks to Rain (雨)</h2>'+
       '<p>Thank you for testing BlankCanvas and sharing five suggestions from your drawing workflow.</p>'+
-      '<ol><li>Saved color palettes and an eyedropper</li><li>More brush staples</li><li>A fill bucket</li>'+
-      '<li>Selection, movement, scaling, and skewing</li><li>Drawing, panning, and library performance</li></ol>'+
-      '<p><a href="https://www.tiktok.com/@rain_quill">@rain_quill on TikTok</a></p></section>'+
+      artistSuggestions+'<p>'+artistProfile+'</p></section>'+
       legalSections.map(([title,sections])=>'<section><h2>'+title+'</h2>'+
         sections.map(([heading,paragraphs])=>'<h3>'+heading+'</h3>'+paragraphs.map(p=>'<p>'+p+'</p>').join('')).join('')+'</section>').join('')+
       '<section><h2>Credits</h2><p>Uicons by <a href="https://www.flaticon.com/uicons">Flaticon</a></p></section></div>');

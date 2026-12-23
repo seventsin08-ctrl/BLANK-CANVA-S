@@ -1,5 +1,9 @@
 # BlankCanvas releases
 
+## 1.8.1
+
+- Added a special thank-you to Rain (雨) on the first welcome screen, with a link to her TikTok and all five suggestions she shared.
+
 ## 1.8.0
 
 Special thanks to Rain (雨) for testing BlankCanvas and sharing **five suggestions** from her drawing workflow. [@rain_quill on TikTok](https://www.tiktok.com/@rain_quill)

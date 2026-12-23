@@ -104,6 +104,19 @@ body.portal #header,body.portal #studio,body.portal #footer{display:none}
 .welcome-copy,.welcome-visual{animation:welcome-sweep .39s cubic-bezier(.22,.72,.2,1) both}
 .welcome-visual{animation-delay:.045s}
 .welcome-count{margin:14px 0 0;font-size:11px;font-weight:750;color:var(--muted)}
+.welcome-thanks{max-width:42ch;padding:12px 14px 3px;border:1px solid var(--line);border-radius:14px;background:var(--card)}
+.welcome-thanks h2{margin:0 0 5px;font-size:16px}
+.welcome-thanks p,.welcome-thanks li{margin:0;color:var(--muted);font-size:13px;line-height:1.45}
+.welcome-thanks a{display:inline-flex;align-items:center;min-height:44px;color:var(--ink);text-underline-offset:3px}
+.welcome-thanks a:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.welcome-thanks details{border-top:1px solid var(--line);border-bottom:0}
+.welcome-thanks summary{min-height:44px;padding:0;font-size:13px}
+.welcome-thanks summary .ui-icon{margin-left:auto;--icon-size:15px}
+.welcome-thanks details[open] .ui-icon{transform:rotate(180deg)}
+.welcome-thanks ol{margin:0 0 10px;padding-left:22px}
+@media(max-width:650px) and (max-height:680px){
+  .welcome-main[data-step="0"] .welcome-visual .portal-art{max-height:22dvh}
+}
 @keyframes welcome-sweep{from{opacity:0;transform:translate3d(calc(19px * var(--welcome-direction)),7px,0)}to{opacity:1;transform:translate3d(0,0,0)}}
 .palette{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));justify-items:center;gap:2px}
 .sound-level{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 12px}

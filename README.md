@@ -48,13 +48,13 @@ BlankCanvas is an Android sketchbook by [BlackGate](https://blackgateofficialweb
 
 <details>
   <summary>See welcome and canvas settings</summary>
-  <img src="docs/screenshots/welcome.jpg" width="225" alt="Welcome screen introducing the offline sketchbook" />
+  <img src="docs/screenshots/welcome.jpg" width="225" alt="First welcome screen introducing the sketchbook and thanking Rain for her feedback" />
   <img src="docs/screenshots/canvas-options.jpg" width="225" alt="Canvas settings for size, paper color, guides, and sketchbook cover" />
 </details>
 
 ## Highlights
 
-Special thanks to Rain (雨) for testing BlankCanvas. Her **five suggestions** helped guide the 1.8.0 update on color palettes, brushes, fill, selection and transform, and performance. [@rain_quill on TikTok](https://www.tiktok.com/@rain_quill)
+Special thanks to Rain (雨) for testing BlankCanvas. Her **five suggestions** helped guide the 1.8.0 update on color palettes, brushes, fill, selection and transform, and performance. Her credit appears on the first welcome screen. [@rain_quill on TikTok](https://www.tiktok.com/@rain_quill)
 
 - **Sketch Studio** with pressure-sensitive drawing, a brush and color tray, layers, and precision guides. The eye button opens focus mode, where a small dot gives you access to a circular dock.
 - **Precision tools** for grids, snapping, measurements, symmetry, and annotations.
