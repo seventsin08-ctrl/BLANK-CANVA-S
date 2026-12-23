@@ -32,6 +32,7 @@ public final class StudioActivity extends Activity {
     private static final int SAVE_IMAGE = 11;
     private static final int MAX_IMAGE_BASE64 = 72_000_000;
     private static final String START_PAGE = "https://blankcanvas.invalid/studio/";
+    private static final String ICON_CREDIT = "https://www.flaticon.com/uicons";
     private WebView studio;
     private ValueCallback<Uri[]> imagePicker;
     private File pendingExport;
@@ -41,8 +42,9 @@ public final class StudioActivity extends Activity {
     @Override
     public void onCreate(Bundle state) {
         super.onCreate(state);
+        night = getPreferences(MODE_PRIVATE).getBoolean("night", false);
         studio = new WebView(this);
-        studio.setBackgroundColor(Color.rgb(248, 247, 243));
+        studio.setBackgroundColor(night ? 0xff101010 : Color.WHITE);
         studio.setOverScrollMode(View.OVER_SCROLL_NEVER);
         WebSettings settings = studio.getSettings();
         settings.setJavaScriptEnabled(true);
@@ -54,6 +56,13 @@ public final class StudioActivity extends Activity {
         studio.setWebViewClient(new WebViewClient() {
             @Override
             public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
+                if (request.isForMainFrame() && request.hasGesture() && ICON_CREDIT.equals(request.getUrl().toString())) {
+                    try {
+                        startActivity(new Intent(Intent.ACTION_VIEW, request.getUrl()));
+                    } catch (ActivityNotFoundException ignored) {
+                        // The credit remains visible on devices without a browser.
+                    }
+                }
                 return !START_PAGE.equals(request.getUrl().toString());
             }
         });
@@ -95,6 +104,8 @@ public final class StudioActivity extends Activity {
             String page = readAsset("index.html")
                     .replace("href=\"mark.svg\"", "href=\"" + logo + "\"")
                     .replace("src=\"mark.svg\"", "src=\"" + logo + "\"")
+                    .replace("<link rel=\"stylesheet\" href=\"vendor/uicons-buttons.css\">",
+                            "<style>" + readAsset("vendor/uicons-buttons.css") + "</style>")
                     .replace("<link rel=\"stylesheet\" href=\"studio.css\">",
                             "<style>" + readAsset("studio.css") + "</style>")
                     .replace("<link rel=\"stylesheet\" href=\"portal.css\">",
@@ -185,8 +196,8 @@ public final class StudioActivity extends Activity {
     }
 
     private void applyChrome() {
-        getWindow().setStatusBarColor(night ? 0xff24231f : 0xfffaf9f6);
-        getWindow().setNavigationBarColor(night ? 0xff24231f : 0xfffaf9f6);
+        getWindow().setStatusBarColor(night ? 0xff101010 : Color.WHITE);
+        getWindow().setNavigationBarColor(night ? 0xff101010 : Color.WHITE);
         if (Build.VERSION.SDK_INT >= 30) {
             WindowInsetsController controller = getWindow().getInsetsController();
             if (controller == null) return;
@@ -209,7 +220,13 @@ public final class StudioActivity extends Activity {
     private final class StudioBridge {
         @JavascriptInterface
         public void setDark(boolean value) {
-            runOnUiThread(() -> { night = value; applyChrome(); });
+            runOnUiThread(() -> {
+                if (night == value) return;
+                night = value;
+                getPreferences(MODE_PRIVATE).edit().putBoolean("night", night).apply();
+                studio.setBackgroundColor(night ? 0xff101010 : Color.WHITE);
+                applyChrome();
+            });
         }
 
         @JavascriptInterface

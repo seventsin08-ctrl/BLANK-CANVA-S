@@ -2,38 +2,49 @@
 
 const $ = id => document.getElementById(id);
 const all = selector => [...document.querySelectorAll(selector)];
+// Flaticon UIcons Regular Rounded. Code points match the bundled button font.
+// Flaticon UIcons Regular Rounded. Code points match the bundled button font.
 const icons = {
-  pencil:'<path d="m15 4 5 5M4 20l4-.8L20.3 7a2 2 0 0 0-3-3L5 16z"/>',
-  eraser:'<path d="m7 20-4-4a2 2 0 0 1 0-3L13 3a2 2 0 0 1 3 0l5 5a2 2 0 0 1 0 3l-9 9H7Zm1-12 8 8m-5 4h11"/>',
-  line:'<path d="m5 19 14-14"/><circle cx="4" cy="20" r="1.3"/><circle cx="20" cy="4" r="1.3"/>',
-  square:'<rect x="5" y="5" width="14" height="14" rx="1.5"/>',
-  circle:'<ellipse cx="12" cy="12" rx="8" ry="6"/>',
-  type:'<path d="M4 7V5h16v2M12 5v14m-4 0h8"/>',
-  hand:'<path d="M8 13V6a1.5 1.5 0 0 1 3 0v5-7a1.5 1.5 0 0 1 3 0v7-5a1.5 1.5 0 0 1 3 0v6-3a1.5 1.5 0 0 1 3 0v6c0 4-2 6-6 6h-2c-3 0-5-2-7-5l-2-3a1.5 1.5 0 0 1 2-2z"/>',
-  layers:'<path d="m12 3 9 5-9 5-9-5 9-5Zm-9 9 9 5 9-5m-18 4 9 5 9-5"/>',
-  cube:'<path d="m12 3 8 4.5v9L12 21l-8-4.5v-9L12 3Zm0 9 8-4.5M12 12 4 7.5M12 12v9"/>',
-  chevron:'<path d="m6 9 6 6 6-6"/>',
-  undo:'<path d="m8 7-5 5 5 5m-5-5h12a5 5 0 0 1 5 5"/>',
-  redo:'<path d="m16 7 5 5-5 5m5-5H9a5 5 0 0 0-5 5"/>',
-  moon:'<path d="M20.8 14.1A9 9 0 0 1 9.9 3.2 9 9 0 1 0 20.8 14.1Z"/>',
-  sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1 1m12 12 1 1M5 19l1-1M18 6l1-1"/>',
-  expand:'<path d="M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5"/>',
-  export:'<path d="M12 3v12m-4-4 4 4 4-4M5 15v5h14v-5"/>',
-  sliders:'<path d="M4 7h8m4 0h4M4 17h4m4 0h8"/><circle cx="14" cy="7" r="2"/><circle cx="10" cy="17" r="2"/>',
-  close:'<path d="m6 6 12 12M18 6 6 18"/>',
-  plus:'<path d="M12 5v14M5 12h14"/>',
-  minus:'<path d="M5 12h14"/>',
-  grid:'<rect x="4" y="4" width="6" height="6" rx="1"/><rect x="14" y="4" width="6" height="6" rx="1"/><rect x="4" y="14" width="6" height="6" rx="1"/><rect x="14" y="14" width="6" height="6" rx="1"/>',
-  eye:'<path d="M2 12s3.6-6 10-6 10 6 10 6-3.6 6-10 6-10-6-10-6Z"/><circle cx="12" cy="12" r="2.6"/>',
-  hidden:'<path d="m3 3 18 18M10 6a11 11 0 0 1 2-.2c6.4 0 10 6.2 10 6.2a16 16 0 0 1-3 3.3m-3 2a11 11 0 0 1-4 .7c-6.4 0-10-6-10-6a17 17 0 0 1 4-4.1"/>',
-  image:'<rect x="3" y="4" width="18" height="16" rx="2"/><path d="m3 17 5-5 4 4 4-5 5 6"/><circle cx="15.5" cy="8" r="1"/>',
-  more:'<circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/>',
-  ruler:'<path d="m3 16 13-13 5 5L8 21zM7 12l2 2m2-6 2 2m2-6 2 2"/>',
-  wash:'<path d="M12 3s6 6 6 11a6 6 0 0 1-12 0c0-5 6-11 6-11Zm-2 13c.4 1 1.3 1.5 2 1.5"/>',
-  ink:'<path d="m12 3 7 9-2 7H7l-2-7 7-9Zm0 0v9"/><circle cx="12" cy="13" r="1.4"/>',
-  marker:'<path d="m14 4 6 6-8 8H6v-6zM9 9l6 6m-9 3-2 2h5"/>'
+  pencil: 'fa29',
+  eraser: 'f5e2',
+  line: 'fc3a',
+  square: 'fcd4',
+  circle: 'f42c',
+  type: 'fd85',
+  hand: 'f765',
+  layers: 'f87c',
+  cube: 'f500',
+  chevron: 'f153',
+  undo: 'fe6b',
+  redo: 'fb29',
+  moon: 'f972',
+  sun: 'fd17',
+  expand: 'f5f0',
+  export: 'fe75',
+  download: 'f591',
+  sliders: 'fbd1',
+  close: 'f4f7',
+  plus: 'faac',
+  minus: 'f94e',
+  grid: 'f16c',
+  eye: 'f5f8',
+  hidden: 'f5f5',
+  image: 'fa78',
+  more: 'f927',
+  ruler: 'fb75',
+  wash: 'feea',
+  ink: 'fa22',
+  marker: 'f2f7',
+  home: 'f7b8',
+  book: 'f280',
+  chart: 'f3a2',
+  user: 'fea0',
+  forward: 'f19b',
+  back: 'f197',
+  check: 'f3c8',
+  palette: 'f9ed',
 };
-const glyph = name => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+icons[name]+'</svg>';
+const glyph = name => '<span class="ui-icon" aria-hidden="true">&#x'+icons[name]+';</span>';
 const brushes = {
   graphite:{name:'Graphite',desc:'Grainy pencil',icon:'pencil',size:6},
   charcoal:{name:'Charcoal',desc:'Soft, textured shading',icon:'pencil',size:17},
@@ -46,8 +57,8 @@ const brushes = {
 const customBrushes = Object.create(null);
 const palette = ['#302e2a','#a94f35','#777f62','#486b7d','#9b7553','#f5edda','#c490b6','#99a8d6','#8eba9e'];
 const coverColors = {
-  ochre:['Ochre','#e9ac45'], blue:['Ink blue','#456581'], clay:['Clay','#cf765e'],
-  sage:['Sage','#9eaa87'], lilac:['Lilac','#a495c1']
+  ochre:['White','#f0f0f0'], blue:['Graphite','#565656'], clay:['Silver','#b3b3b3'],
+  sage:['Gray','#848484'], lilac:['Black','#242424']
 };
 const coverFor=item=>Object.hasOwn(coverColors,item.cover)?item.cover:
   item.layers.some(layer=>layer.sample==='botanical')?'ochre':'blue';
@@ -349,16 +360,16 @@ function guideLines(g, mode, rect, mirror){
   const center=canvasPaper().width/2;
   g.save();
   if(mode==='dots'){
-    g.fillStyle='#6f695859';
+    g.fillStyle='#66666659';
     for(let x=Math.floor(left/50)*50;x<=right;x+=50)for(let y=Math.floor(top/50)*50;y<=bottom;y+=50){
       g.beginPath();g.arc(x,y,1.9,0,Math.PI*2);g.fill();
     }
   }else if(mode==='grid'){
-    for(let x=Math.floor(left/50)*50;x<=right;x+=50)segment(g,x,top,x,bottom,'#736a5540');
-    for(let y=Math.floor(top/50)*50;y<=bottom;y+=50)segment(g,left,y,right,y,'#736a5540');
+    for(let x=Math.floor(left/50)*50;x<=right;x+=50)segment(g,x,top,x,bottom,'#66666640');
+    for(let y=Math.floor(top/50)*50;y<=bottom;y+=50)segment(g,left,y,right,y,'#66666640');
   }
   if(mirror){
-    g.setLineDash([8,7]);segment(g,center,top,center,bottom,'#52728595',1.6);
+    g.setLineDash([8,7]);segment(g,center,top,center,bottom,'#55555595',1.6);
   }
   g.restore();
 }
@@ -454,7 +465,7 @@ function paint(){
   ctx.save();transform(ctx,dpr,pos);
   ctx.fillStyle=paperColor();
   if(fixed){
-    ctx.shadowColor='#392e2455'; ctx.shadowOffsetY=5*pos.scale*dpr;ctx.shadowBlur=18*pos.scale*dpr;
+    ctx.shadowColor='#00000055'; ctx.shadowOffsetY=5*pos.scale*dpr;ctx.shadowBlur=18*pos.scale*dpr;
     ctx.fillRect(0,0,canvasPaper().width,canvasPaper().height);ctx.shadowColor='transparent';
     ctx.beginPath();ctx.rect(0,0,canvasPaper().width,canvasPaper().height);ctx.clip();
   }else{
@@ -483,11 +494,11 @@ function paint(){
 function paintMeasure(a,b){
   const start=toScreen(a),end=toScreen(b);
   ctx.setTransform(dpr,0,0,dpr,0,0);ctx.setLineDash([5,5]);
-  segment(ctx,start.x,start.y,end.x,end.y,'#a94f35',1.6);
+  segment(ctx,start.x,start.y,end.x,end.y,'#555555',1.6);
   ctx.setLineDash([]);
   const value=Math.round(Math.hypot(b.x-a.x,b.y-a.y))+' px · '+Math.round(Math.atan2(a.y-b.y,b.x-a.x)*180/Math.PI)+'°';
   ctx.font='600 12px sans-serif'; const w=ctx.measureText(value).width+15;
-  ctx.fillStyle='#302e2a';ctx.fillRect(end.x+7,end.y-29,w,22);ctx.fillStyle='#fff';ctx.fillText(value,end.x+14,end.y-14);
+  ctx.fillStyle='#222222';ctx.fillRect(end.x+7,end.y-29,w,22);ctx.fillStyle='#fff';ctx.fillText(value,end.x+14,end.y-14);
   $('statusLine').textContent=value;
 }
 
@@ -769,7 +780,7 @@ function updateBrush(){
   $('currentBrush').textContent=profile.name;$('brushName').textContent=profile.name;
   $('trayToggle').setAttribute('aria-label','Brush tray · '+profile.name);
   $('brushDescription').textContent=profile.desc;
-  $('brushDot').style.background=tool==='eraser'?'#ddad9b':color;
+  $('brushDot').style.background=tool==='eraser'?'#909090':color;
   $('focusColor').style.background=$('brushDot').style.background;
   $('focusBrush').textContent=profile.name;
   $('size').value=inkSize;$('sizeValue').value=inkSize+' px';
@@ -846,7 +857,7 @@ function canvasForm(item,isNew,onSave){
     <label>Guide<select name="guide" aria-label="Guide"><option value="off">None</option><option value="dots">Dots</option><option value="grid">Square grid</option></select></label></div>
     <fieldset><legend>Paper size</legend><label class="canvas-preset">Preset<select name="preset" aria-label="Preset"><option value="custom">Custom</option><option value="1400x1000">Illustration · 1400 × 1000</option><option value="1000x1400">Portrait · 1000 × 1400</option><option value="1200x1200">Square · 1200 × 1200</option><option value="1920x1080">Wide · 1920 × 1080</option><option value="1600x1200">Floor plan · 1600 × 1200</option></select></label>
     <div class="canvas-two"><label>Width (px)<input name="width" type="number" inputmode="numeric" min="256" max="4096" required></label><label>Height (px)<input name="height" type="number" inputmode="numeric" min="256" max="4096" required></label></div></fieldset>
-    <div class="canvas-two"><label>Paper color<select name="background" aria-label="Paper color"><option value="theme">Match app theme</option><option value="custom">Custom color</option></select></label><label>Custom paper color<input name="color" type="color"></label></div>
+    <div class="canvas-two"><label>Paper color<select name="background" aria-label="Paper color"><option value="theme">White paper</option><option value="custom">Custom color</option></select></label><label>Custom paper color<input name="color" type="color"></label></div>
     <label>Sketchbook cover<select name="cover" aria-label="Sketchbook cover"></select></label>
     <p class="canvas-form-error" role="alert"></p>
     <div class="canvas-form-actions"><button type="button" class="dialog-action" data-cancel>Cancel</button><button class="primary" type="submit">${isNew?'Create canvas':'Save canvas'}</button></div>`;
@@ -862,7 +873,7 @@ function canvasForm(item,isNew,onSave){
   input('cover').value=coverFor(value);
   input('width').value=value.paper.width;input('height').value=value.paper.height;
   input('background').value=value.paper.color==='theme'?'theme':'custom';
-  input('color').value=value.paper.color==='theme'?'#fffbf4':value.paper.color;
+  input('color').value=value.paper.color==='theme'?'#ffffff':value.paper.color;
   input('preset').onchange=()=>{
     if(input('preset').value==='custom'){input('width').focus();return;}
     [input('width').value,input('height').value]=input('preset').value.split('x');
@@ -1012,7 +1023,7 @@ async function drawThumbnail(canvas,item){
   const bounds=exportBounds(item);
   const w=bounds[2]-bounds[0],h=bounds[3]-bounds[1],scale=280/Math.max(w,h);
   canvas.width=Math.ceil(w*scale);canvas.height=Math.ceil(h*scale);
-  const background=item.paper?.color&&item.paper.color!=='theme'?item.paper.color:'#fffaf1';
+  const background=item.paper?.color&&item.paper.color!=='theme'?item.paper.color:'#ffffff';
   compositeArtwork(canvas,item,bounds,scale,background,thumbnailBuffer);
 }
 function fileStem(title){
@@ -1104,10 +1115,15 @@ function exportImage(transparent=false,mime='image/png'){
   }catch{showToast('Could not create the image.');}
 }
 
-function toggleTheme(){
-  const dark=document.documentElement.classList.toggle('dark');
-  activePref('dark',dark?'yes':'no');$('theme').innerHTML=glyph(dark?'sun':'moon');invalidate();
+function setTheme(dark){
+  document.documentElement.classList.toggle('dark',dark);
+  document.querySelector('meta[name="theme-color"]').content=dark?'#101010':'#ffffff';
+  $('theme').innerHTML=glyph(dark?'sun':'moon');setPressed($('theme'),dark);invalidate();
   if(window.AndroidStudio)window.AndroidStudio.setDark(dark);
+}
+function toggleTheme(){
+  const dark=!document.documentElement.classList.contains('dark');
+  activePref('dark',dark?'yes':'no');setTheme(dark);
 }
 function setHandedness(hand){
   document.body.classList.toggle('left-handed',hand==='left');
@@ -1185,7 +1201,7 @@ all('[data-icon]').forEach(node=>{
 });
 const focusCommands=[
   ['Choose brush','pencil',gallery],
-  ['Choose color','wash',showFocusColors],
+  ['Choose color','palette',showFocusColors],
   ['Drawing tools','ruler',showFocusTools],
   ['Layers and guides','layers',()=>{setPanel(true);$('closePanel').focus({preventScroll:true});}],
   ['Show drawing controls','eye',toggleFocus],
@@ -1300,7 +1316,7 @@ document.addEventListener('keydown',event=>{
 window.addEventListener('pagehide',()=>{saveCanvasView();if(saveTimer)saveNow();});
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&saveTimer)saveNow();});
 new ResizeObserver(onCanvasResize).observe(cv);
-if(activePref('dark')==='yes')toggleTheme();
+setTheme(activePref('dark')==='yes');
 setHandedness(activePref('dockHand')??'right');
 setFingerDrawing(activePref('fingerDrawing')!=='no');
 refreshUI();const studioReady=initialize();

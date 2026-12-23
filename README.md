@@ -17,13 +17,23 @@ BlankCanvas is an Android sketchbook by [BlackGate](https://blackgateofficialweb
 <table>
   <tr><th width="33%">Sketchbook covers</th><th width="33%">Page previews</th><th width="33%">Brush tray</th></tr>
   <tr>
-    <td align="center"><img src="docs/screenshots/dashboard.jpg" width="250" alt="Sketchbooks displaying four colored covers with artwork thumbnails" /></td>
+    <td align="center"><img src="docs/screenshots/dashboard.jpg" width="250" alt="Sketchbooks displaying four grayscale covers with artwork thumbnails" /></td>
     <td align="center"><img src="docs/screenshots/page-gallery.jpg" width="250" alt="The page view showing the artwork inside each sketchbook" /></td>
     <td align="center"><img src="docs/screenshots/brush-tray.jpg" width="250" alt="An olive branch illustration open with quick colors and Soft Pastel tools" /></td>
   </tr>
 </table>
 
 <img src="docs/screenshots/sketch-studio.jpg" width="920" alt="Tablet studio with a pavilion sketch, the edge toolbar, and the layers and precision panel" />
+
+### Light and dark themes
+
+<table>
+  <tr><th width="50%">Light mode</th><th width="50%">Dark mode</th></tr>
+  <tr>
+    <td align="center"><img src="docs/screenshots/studio-toolbar.jpg" width="250" alt="The white studio toolbar with Flaticon icons" /></td>
+    <td align="center"><img src="docs/screenshots/dark-studio.jpg" width="250" alt="The same sketch with black and charcoal studio controls" /></td>
+  </tr>
+</table>
 
 ### Drawing in focus mode
 
@@ -48,6 +58,7 @@ BlankCanvas is an Android sketchbook by [BlackGate](https://blackgateofficialweb
 - **Precision tools** for grids, snapping, measurements, symmetry, and annotations.
 - **Sketchbook library** with customizable covers, artwork previews, search, rename, duplicate, and recovery from Recently deleted.
 - **Editable backups** keep layers, reference images, and canvas settings in one offline file.
+- **Light and dark themes** use neutral tones throughout the interface. Brush colors and custom paper are available in both.
 - **Home and Learn** with an on-device profile, project shortcuts, usage stats, and three guided lessons.
 
 ## Download
@@ -103,3 +114,5 @@ Release history and validation notes are in the [changelog](CHANGELOG.md).
 ## Legal and privacy
 
 © 2026 John Cristoph Mujal (BlackGate). All rights reserved in BlankCanvas’s original materials. See the [copyright notice](LICENSE) and the [terms of use and privacy notice](LEGAL.md). You can also read them in **Settings → About & legal**.
+
+Uicons by [Flaticon](https://www.flaticon.com/uicons). The bundled subset uses the [Flaticon license](app/assets/vendor/uicons-LICENSE.txt).

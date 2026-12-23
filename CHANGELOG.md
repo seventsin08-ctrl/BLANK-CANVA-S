@@ -1,5 +1,12 @@
 # BlankCanvas releases
 
+## 1.7.0
+
+- Redesigned the buttons with Flaticon UIcons, clearer selection states, and rounded touch targets.
+- Switched the interface to monochrome, with white surfaces in light mode and black and charcoal surfaces in dark mode.
+- Kept drawing colors, custom paper, and imported artwork available in either theme.
+- Added icon credits to About & legal and refreshed the GitHub screenshots.
+
 ## 1.6.0
 
 - Moved the regular studio controls outside the drawing area.

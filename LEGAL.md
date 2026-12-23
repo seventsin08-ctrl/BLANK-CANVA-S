@@ -24,6 +24,8 @@ The public GitHub repository can be viewed and forked through GitHub under GitHu
 
 The bundled Pipiu sound library remains available under its own MIT license. BlankCanvas’s terms do not limit the rights granted by that license or any other applicable third-party license.
 
+Uicons by [Flaticon](https://www.flaticon.com/uicons) are used under the [Flaticon license](app/assets/vendor/uicons-LICENSE.txt).
+
 ### Your rights and contact
 
 These terms do not limit rights that cannot be waived under applicable law. For permission requests and questions about BlankCanvas, contact BlackGate at jacermrqz@gmail.com.

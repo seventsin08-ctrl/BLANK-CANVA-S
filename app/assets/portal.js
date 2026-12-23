@@ -2,16 +2,6 @@
 
 (() => {
   const portal = $('appPortal');
-  const portalIcons = {
-    home:'<path d="m3 11 9-8 9 8M5 10v10h14V10m-9 10v-6h4v6"/>',
-    book:'<path d="M12 6v14M3 5c3-1 6-1 9 1 3-2 6-2 9-1v13c-3-1-6-1-9 1-3-2-6-2-9-1z"/>',
-    chart:'<path d="M4 4v16h16M8 16v-4m5 4V7m5 9v-6"/>',
-    user:'<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3-6 8-6s8 2 8 6"/>',
-    forward:'<path d="M4 12h15m-6-6 6 6-6 6"/>',
-    back:'<path d="M20 12H5m6-6-6 6 6 6"/>',
-    check:'<path d="m5 12 4 4L19 6"/>'
-  };
-  Object.assign(icons, portalIcons);
   const mark = () => '<img src="'+$('projects').querySelector('img').getAttribute('src')+'" alt="">';
   const nav = [
     ['home','Home','home'], ['learn','Learn','book'], ['stats','Progress','chart'],
@@ -188,7 +178,7 @@
       '<div class="library-footer"></div>');
     const redraw=()=>{if(screen==='home')render(false);};
     appendActions('.library-actions',
-      action('Open backup',()=>$('canvasFile').click(),'export'),
+      action('Open backup',()=>$('canvasFile').click(),'download'),
       action('New canvas',()=>{const blank=makeProject();canvasForm(blank,true,patch=>openStudio({...blank,...patch}));},'plus','primary portal-button'));
     appendActions('.library-footer',action('New botanical study',()=>openStudio(makeProject(true)),'image','portal-button'),
       action('Quick-start lessons',()=>navigate('learn'),'book','portal-button subtle'));
@@ -373,7 +363,7 @@
       '<button class="setting-row" id="settingsProfile"><span>Profile &amp; account</span>'+glyph('forward')+'</button>'+
       '<button class="setting-row" data-plan><span>Studio Plus example</span>'+glyph('forward')+'</button>'+
       '<button class="setting-row" id="settingsLegal"><span>About &amp; legal</span>'+glyph('forward')+'</button>'+
-      '<div class="setting-row"><span>Version</span><small>1.6.0</small></div></div>');
+      '<div class="setting-row"><span>Version</span><small>1.7.0</small></div></div>');
     $('portalDark').checked=document.documentElement.classList.contains('dark');
     $('portalDark').onchange=toggleTheme;
     $('fingerDrawing').checked=fingerDrawing;
@@ -460,9 +450,10 @@
   ];
   function legal(){
     portal.innerHTML=chrome('<div class="detail-back"></div>'+
-      heading('BLACKGATE OFFICIAL APPS','About &amp; legal','BlankCanvas 1.6.0 · Updated December 2026')+
+      heading('BLACKGATE OFFICIAL APPS','About &amp; legal','BlankCanvas 1.7.0 · Updated December 2026')+
       '<div class="legal-content">'+legalSections.map(([title,sections])=>'<section><h2>'+title+'</h2>'+
-        sections.map(([heading,paragraphs])=>'<h3>'+heading+'</h3>'+paragraphs.map(p=>'<p>'+p+'</p>').join('')).join('')+'</section>').join('')+'</div>');
+        sections.map(([heading,paragraphs])=>'<h3>'+heading+'</h3>'+paragraphs.map(p=>'<p>'+p+'</p>').join('')).join('')+'</section>').join('')+
+      '<section><h2>Credits</h2><p>Uicons by <a href="https://www.flaticon.com/uicons">Flaticon</a></p></section></div>');
     appendActions('.detail-back',action('Back to settings',()=>navigate('settings'),'back','portal-button subtle'));
   }
   function plan(){
