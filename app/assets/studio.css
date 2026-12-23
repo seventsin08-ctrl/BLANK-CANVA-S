@@ -45,3 +45,67 @@ dialog{width:min(420px,calc(100% - 28px));max-height:85dvh;padding:0;border:1px 
   .dock .divider{height:1px;width:22px;margin:2px 0}
   .left-handed .dock{left:14px;right:auto}
 }
+
+/* Canvas-first studio */
+:root{--surface:#f8f5ee;--card:#fffcf6;--desk:#eae6da;--line:#d9d2c4;--ink:#2a2b27;--muted:#645f54;--accent:#88503b;--accent-bg:#eee3d6}
+.dark{--surface:#252623;--card:#30322e;--desk:#383a34;--line:#51524a;--ink:#f5f1e6;--muted:#c5beb0;--accent:#f4bb9f;--accent-bg:#514338}
+#workspace{background-image:radial-gradient(#74685446 .7px,transparent .95px);background-size:23px 23px}
+#header{height:62px}
+#header .primary{border-radius:50px}
+#title{min-height:27px}
+#brushDock{z-index:4}
+.brush-switch{display:flex;align-items:center;gap:1px;padding:0 3px}
+.brush-switch .brush-toggle{border-radius:10px;padding-inline:10px}
+.brush-switch .brush-toggle[aria-expanded="true"]{background:var(--accent-bg);color:var(--accent)}
+.dock,.history,.zoom,.brush-switch{border-radius:14px}
+.dock .icon{min-width:44px}
+.panel-toggle{display:inline-grid!important}
+#inspector{position:absolute;display:block;top:10px;bottom:10px;left:auto;right:10px;max-width:calc(100% - 20px);width:305px;z-index:5;
+  border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow);opacity:0;visibility:hidden;pointer-events:none;
+  transform:translateX(12px);transition:opacity .22s ease,transform .22s ease,visibility 0s linear .22s}
+.panels-open #inspector{opacity:1;visibility:visible;pointer-events:auto;transform:translateX(0);transition-delay:0s}
+.left-handed #inspector{left:10px;right:auto;border:1px solid var(--line);transform:translateX(-12px)}
+.left-handed .panels-open #inspector{transform:translateX(0)}
+#closePanel{display:grid}
+.brush-tray{width:min(490px,calc(100vw - 24px));max-height:calc(100dvh - 160px);position:absolute;bottom:56px;left:0;overflow:auto;
+  background:#252721;color:#fff9ec;border:1px solid #45473e;border-radius:20px;padding:8px 10px 10px;
+  box-shadow:0 14px 36px #16181155;animation:enter .21s ease-out}
+.tray-head{display:flex;align-items:center;justify-content:space-between;padding-left:8px;font-size:14px}
+.tray-head .icon:hover{background:#423f35}
+.tray-colors,.tray-brushes{display:flex;gap:3px;overflow-x:auto;scrollbar-width:thin;padding:1px 4px 5px}
+.tray-colors button{flex:1 0 44px;height:44px;display:grid;place-items:center;border-radius:50%;padding:0}
+.tray-colors i{display:block;width:24px;height:24px;border-radius:50%;background:var(--swatch);border:1px solid #fff6}
+.tray-colors .selected i{outline:2px solid #fdf3dc;outline-offset:3px}
+.tray-brush{display:grid;flex:1 0 61px;place-items:center;gap:3px;min-height:72px;padding:3px 4px 6px;
+  color:#f5eedf;background:#37392f;border-radius:10px;font-size:11px;font-weight:680;white-space:nowrap}
+.tray-brush.selected{background:#e9d3a9;color:#24241d}
+.tray-brush .instrument::before{height:32px;width:9px}
+.tray-brush .instrument::after{height:9px;width:9px;left:10px}
+.tray-brush .watercolor::after{background:linear-gradient(#adb2a5 0 35%,#ebe4cf 36%);clip-path:ellipse(45% 50%)}
+.tray-brush .marker::after{background:#688e80;clip-path:polygon(0 0,100% 0,75% 70%,0 100%)}
+.tray-brush .eraser::after,.tray-brush .pastel::after{clip-path:none;border-radius:1px;background:var(--shaft)}
+.tray-brush .pastel{--shaft:#be9ccc;--shade:#634772}
+.focus .brush-tray{display:none}
+@media(min-width:761px){
+  .dock{transform:none;right:14px;top:68px;bottom:auto}
+  .left-handed .dock{right:auto;left:14px}
+  #brushDock{bottom:14px}
+  .zoom{bottom:14px}
+  .left-handed #brushDock{left:auto;right:14px}
+  .left-handed .zoom{left:14px;right:auto}
+  .left-handed .brush-tray,.left-handed .wheel{left:auto;right:0}
+}
+@media(max-width:760px){
+  #header{height:58px}
+  .document{flex:1;max-width:none}
+  .brush-tray{width:min(490px,calc(100vw - 18px))}
+}
+@media(max-height:480px) and (orientation:landscape){
+  #header{height:53px}
+  .brush-tray{max-height:calc(100dvh - 126px)}
+  .left-handed .brush-tray{left:auto;right:0}
+}
+@media(prefers-reduced-motion:reduce){
+  .brush-tray{animation:none}
+  #inspector,.panels-open #inspector{transition:none}
+}

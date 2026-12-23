@@ -22,11 +22,11 @@
     {tag:'BRUSHES',title:'Start with a single mark.',body:'Choose graphite, watercolor, or Soft Pastel. Build your artwork in layers and tap with two fingers to undo.',art:'brush'},
     {tag:'PRECISION TOOLS',title:'Find your rhythm.',body:'Use flat grids, snapping, symmetry, and measurements to keep your marks where you want them.',art:'precision'},
     {tag:'CANVAS OPTIONS',title:'Make the canvas yours.',body:'Pick the paper size, color, and grid for each canvas, or give your sketch an infinite surface.',art:'paper'},
-    {tag:'YOUR WORKSPACE',title:'Keep your ideas together.',body:'Create, rename, and organize your canvases on this device. Start with the lessons or head to your dashboard.',art:'workspace'}
+    {tag:'YOUR WORKSPACE',title:'Keep your ideas together.',body:'Organize your canvases in Sketchbooks and export editable backups to reopen later.',art:'workspace'}
   ];
   const lessons = [
     {title:'Make your first sketch',art:'brush',minutes:2,text:'Try a brush stroke and undo it with a gesture.',
-      steps:[['Find the brush indicator','Tap the brush name to open the wheel and choose Soft Pastel or Graphite.'],['Make a mark','Drag across the paper. A compatible stylus can vary line thickness with pressure.'],['Undo with two fingers','Tap and lift two fingers together to undo. Tap three fingers together to redo. The arrows do the same thing.']]},
+      steps:[['Open the brush tray','Tap the brush name to open the tray. Pick a tool and a color, then tap Close brush tray to give yourself more space. The circle button opens the brush wheel.'],['Make a mark','Drag across the paper. A compatible stylus can vary line thickness with pressure.'],['Undo with two fingers','Tap and lift two fingers together to undo. Tap three fingers together to redo. The arrows do the same thing.']]},
     {title:'Use guides and gestures',art:'precision',minutes:3,text:'Try a grid, snapping, measurements, and canvas rotation.',
       steps:[['Turn on a guide','Open Studio panels and choose Square grid under Precision.'],['Try snapping and measuring','Tap Snap to align shape endpoints to the grid, or tap Measure and drag to read distance and angle.'],['Move the view','Spread or twist two fingers to zoom or rotate. Tap the view indicator to fit the canvas again.']]},
     {title:'Build with layers',art:'workspace',minutes:2,text:'Keep parts of a drawing separate so you can edit them independently.',
@@ -34,7 +34,7 @@
     {title:'Customize a canvas',art:'paper',minutes:2,text:'Choose a paper size, color, and grid for your own sketch.',
       steps:[['Open Canvas options','Tap the sliders icon in the studio header. You can also open the options menu beside a canvas on Home.'],['Set the surface and color','Choose fixed paper or an infinite canvas, then select a size preset or enter dimensions. Pick a background color and an optional guide.'],['Apply and review','Save the canvas. If a smaller sheet crops artwork, use Undo or switch to a larger canvas to see it again.']]},
     {title:'Save, reopen, and share',art:'workspace',minutes:2,text:'Manage your saved canvases and export the current artwork.',
-      steps:[['Return to Home','Tap the logo to start a new canvas or reopen a saved one. The studio saves edits automatically on the device.'],['Manage a canvas','Use the menu on its card to rename, customize, or delete it. To recover a deleted canvas, open Recently deleted.'],['Make an export','Tap Export and choose a PNG with paper or a transparent background.']]}
+      steps:[['Return to Sketchbooks','Tap the logo to find your saved canvases. Switch from Covers to Pages to see larger artwork previews.'],['Manage a canvas','Use the menu on its card to rename, customize, or delete it. To recover a deleted canvas, open Recently deleted.'],['Make an export','Choose PNG or JPEG for sharing an image. Export an editable backup to keep the layers. Select Open backup from Sketchbooks to reopen the file as a new canvas.']]}
   ];
   function read(key, fallback){
     try{return JSON.parse(activePref(key))??fallback;}catch{return fallback;}
@@ -45,6 +45,7 @@
   let screen = 'home', slide = 0, lessonIndex = null, lastSection = 'home';
   let planFrom = 'home', renderToken = 0, backgroundSince = null;
   let hintLesson = null, hintStep=0, welcomeDirection=1;
+  let libraryObserver;
   const dateKey = date => [date.getFullYear(),date.getMonth()+1,date.getDate()].join('-');
   const action = (label, handler, icon, cls='portal-button') => button(label,handler,icon,cls);
   function session(){
@@ -76,7 +77,8 @@
     if(!loaded)await studioReady;
     if(next)switchProject(next);
     else if(draftProject)return;
-    closeDialog();toggleWheel(false);setPanel(false);
+    libraryObserver?.disconnect();
+    closeDialog();toggleTray(false);toggleWheel(false);setPanel(false);
     screen='studio';portal.hidden=true;
     document.body.classList.remove('portal');
     refreshUI();
@@ -175,48 +177,83 @@
     if(slide===4)appendActions('.welcome-actions',action('Quick-start lessons',()=>finishWelcome('learn'),'book'));
   }
   function home(){
-    portal.innerHTML=chrome('<section class="home-hero"><div class="home-copy">'+
-      heading('YOUR SKETCHBOOK','Back to the drawing board.','Pick up a canvas or start with a clean sheet.')+
-      '<div class="hero-actions"></div></div>'+art('botanical')+'</section>'+
-      '<section class="portal-section"><div class="section-title"><h2>Canvases</h2><div id="allProjects"></div></div>'+
-      '<label class="canvas-search">Find a canvas<input type="search" id="searchCanvas" placeholder="Search by name"></label>'+
+    portal.innerHTML=chrome('<header class="library-heading"><div class="library-brand">'+brand()+'</div>'+
+      '<div><h1 tabindex="-1">Sketchbooks</h1><p id="canvasCount">Your offline canvas library</p></div>'+
+      '<div class="library-actions"></div></header>'+
+      '<section class="library" aria-label="Canvas library"><div class="library-tools">'+
+      '<div class="library-views" role="group" aria-label="Library view"></div>'+
+      '<label class="library-search"><span>Find a canvas</span><input type="search" id="searchCanvas" placeholder="Search canvases"></label></div>'+
       '<div class="project-grid" id="projectCards" aria-live="polite"><p>Loading canvases…</p></div>'+
       '<details class="canvas-trash" id="canvasTrash" hidden><summary>Recently deleted</summary><div id="deletedCards"></div></details></section>'+
-      '<section class="portal-section home-summary"><div><span class="portal-kicker">YOUR PRACTICE</span><h2>Keep the ideas moving.</h2>'+
-      '<p>'+stats.sessions+' '+(stats.sessions===1?'session':'sessions')+' · '+stats.completed.length+' of '+lessons.length+
-      ' lessons completed</p></div><div class="summary-actions"></div></section>');
+      '<div class="library-footer"></div>');
     const redraw=()=>{if(screen==='home')render(false);};
-    appendActions('.hero-actions',action('New canvas',()=>{const blank=makeProject();canvasForm(blank,true,patch=>openStudio({...blank,...patch}));},'plus','primary portal-button'));
-    appendActions('#allProjects',action('New botanical study',()=>openStudio(makeProject(true)),'image','portal-button subtle'));
-    appendActions('.summary-actions', action('View progress',()=>navigate('stats'),'chart'),
-      action('Quick-start lessons',()=>navigate('learn'),'book'));
+    appendActions('.library-actions',
+      action('Open backup',()=>$('canvasFile').click(),'export'),
+      action('New canvas',()=>{const blank=makeProject();canvasForm(blank,true,patch=>openStudio({...blank,...patch}));},'plus','primary portal-button'));
+    appendActions('.library-footer',action('New botanical study',()=>openStudio(makeProject(true)),'image','portal-button'),
+      action('Quick-start lessons',()=>navigate('learn'),'book','portal-button subtle'));
+    $('canvasFile').onchange=async event=>{
+      const file=event.target.files[0];event.target.value='';
+      const copy=await importBackup(file);
+      if(copy){await openStudio(copy);showToast('Editable canvas opened as a new sketchbook.');}
+    };
+    const grid=$('projectCards');
+    const covers=action('Covers',()=>changeView('covers'),'book','library-view');
+    const pages=action('Pages',()=>changeView('pages'),'grid','library-view');
+    function changeView(view){
+      grid.dataset.view=view;
+      activePref('galleryView',view);
+      setPressed(covers,view==='covers');setPressed(pages,view==='pages');
+    }
+    appendActions('.library-views',covers,pages);
+    changeView(activePref('galleryView')==='pages'?'pages':'covers');
     const token=renderToken;
     studioReady.then(()=>Promise.all([readProjects(),readProjects(true)])).then(([list,deleted])=>{
       if(token!==renderToken||screen!=='home')return;
       if(!draftProject){
-        appendActions('.hero-actions',action('Resume drawing',()=>openStudio(),'forward'));
         const index=list.findIndex(item=>item.id===project.id);
         if(index>=0)list[index]=project;else list.unshift(project);
       }
-      const grid=$('projectCards');grid.replaceChildren();
-      if(!list.length)grid.textContent='No canvases yet. Create one to start drawing.';
+      $('canvasCount').textContent=list.length+' '+(list.length===1?'canvas':'canvases')+' on this device';
+      grid.replaceChildren();
+      const items=new Map();
+      libraryObserver=new IntersectionObserver((entries,observer)=>{
+        for(const entry of entries){
+          if(!entry.isIntersecting)continue;
+          observer.unobserve(entry.target);
+          const canvas=entry.target.querySelector('canvas'),item=items.get(entry.target);
+          items.delete(entry.target);
+          (window.requestIdleCallback??requestAnimationFrame)(()=>drawThumbnail(canvas,item),{timeout:500});
+        }
+      },{root:portal.querySelector('.portal-content'),rootMargin:'60px'});
+      const status=document.createElement('p');status.className='library-empty';
+      grid.append(status);
       for(const item of list){
         const tile=document.createElement('article');tile.className='canvas-tile';tile.dataset.title=item.title.toLocaleLowerCase();
         const card=action('',()=>openStudio(item),null,'project-card');
-        const study=item.layers.find(layer=>layer.sample)?.sample;
-        card.innerHTML=art(study==='botanical'?'botanical':study?'pavilion':'paper',true)+'<span class="project-info"><strong></strong><small></small></span>';
-        if(!study&&item.paper?.color&&item.paper.color!=='theme')card.querySelector('.paper-art div').style.backgroundColor=item.paper.color;
+        card.innerHTML='<span class="sketchbook-cover" aria-hidden="true"><span class="cover-preview"><canvas></canvas></span></span>'+
+          '<span class="project-info"><strong></strong><small></small></span>';
+        card.style.setProperty('--cover',coverColors[coverFor(item)][1]);
         card.querySelector('strong').textContent=item.title;
         card.querySelector('small').textContent=item.surface==='infinite'?'Infinite canvas':(item.paper?.width??PAPER.width)+' × '+(item.paper?.height??PAPER.height)+' px';
         const options=iconButton('Options for '+item.title,'more',()=>canvasOptions(item,redraw));
         options.classList.add('canvas-tile-menu');
         tile.append(card,options);grid.append(tile);
+        items.set(tile,item);libraryObserver.observe(tile);
       }
-      $('searchCanvas').hidden=!list.length;
-      $('searchCanvas').oninput=event=>{
-        const query=event.target.value.trim().toLocaleLowerCase();
-        for(const tile of grid.querySelectorAll('.canvas-tile'))tile.hidden=!tile.dataset.title.includes(query);
-      };
+      const search=$('searchCanvas');
+      search.disabled=!list.length;
+      function filter(){
+        const query=search.value.trim().toLocaleLowerCase();
+        let visible=0;
+        for(const tile of grid.querySelectorAll('.canvas-tile')){
+          tile.hidden=!tile.dataset.title.includes(query);
+          if(!tile.hidden)visible++;
+        }
+        status.hidden=visible>0;
+        status.textContent=list.length?'No canvases match your search.':'Create a canvas or open an editable backup.';
+      }
+      search.oninput=filter;filter();
       $('canvasTrash').hidden=!deleted.length;
       for(const item of deleted){
         const record=document.createElement('div');record.className='setting-row';
@@ -289,7 +326,7 @@
       return {name:day.toLocaleDateString(undefined,{weekday:'short'}),count:stats.days[dateKey(day)]||0};
     });
     const max=Math.max(1,...days.map(day=>day.count));
-    const values=[[stats.sessions,'App sessions'],[Object.keys(stats.days).length,'Active days'],[stats.completed.length+' / '+lessons.length,'Lessons completed'],[stats.exports,'PNG exports']];
+    const values=[[stats.sessions,'App sessions'],[Object.keys(stats.days).length,'Active days'],[stats.completed.length+' / '+lessons.length,'Lessons completed'],[stats.exports,'Exports']];
     portal.innerHTML=chrome(heading('STATS & PROGRESS','Your practice over time.','A session is counted when you open the app or return after at least five minutes away.')+
       '<div class="metric-grid">'+values.map(([value,label])=>'<div class="metric"><strong>'+value+'</strong><span>'+label+'</span></div>').join('')+'</div>'+
       '<section class="chart-card"><h2>Last seven days</h2><div class="usage-chart" role="list" aria-label="Sessions per day">'+days.map(day=>
@@ -336,7 +373,7 @@
       '<button class="setting-row" id="settingsProfile"><span>Profile &amp; account</span>'+glyph('forward')+'</button>'+
       '<button class="setting-row" data-plan><span>Studio Plus example</span>'+glyph('forward')+'</button>'+
       '<button class="setting-row" id="settingsLegal"><span>About &amp; legal</span>'+glyph('forward')+'</button>'+
-      '<div class="setting-row"><span>Version</span><small>1.4.1</small></div></div>');
+      '<div class="setting-row"><span>Version</span><small>1.5.0</small></div></div>');
     $('portalDark').checked=document.documentElement.classList.contains('dark');
     $('portalDark').onchange=toggleTheme;
     $('fingerDrawing').checked=fingerDrawing;
@@ -423,7 +460,7 @@
   ];
   function legal(){
     portal.innerHTML=chrome('<div class="detail-back"></div>'+
-      heading('BLACKGATE OFFICIAL APPS','About &amp; legal','BlankCanvas 1.4.1 · Updated December 2026')+
+      heading('BLACKGATE OFFICIAL APPS','About &amp; legal','BlankCanvas 1.5.0 · Updated December 2026')+
       '<div class="legal-content">'+legalSections.map(([title,sections])=>'<section><h2>'+title+'</h2>'+
         sections.map(([heading,paragraphs])=>'<h3>'+heading+'</h3>'+paragraphs.map(p=>'<p>'+p+'</p>').join('')).join('')+'</section>').join('')+'</div>');
     appendActions('.detail-back',action('Back to settings',()=>navigate('settings'),'back','portal-button subtle'));
@@ -438,6 +475,8 @@
       action('Continue free',()=>navigate(planFrom)));
   }
   function render(moveFocus){
+    libraryObserver?.disconnect();
+    libraryObserver=null;
     renderToken++;
     const renderers={welcome,home,learn,lesson,stats:progress,profile:profilePage,account,settings,legal,plan};
     renderers[screen]();

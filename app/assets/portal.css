@@ -93,8 +93,6 @@ body.portal #header,body.portal #studio,body.portal #footer{display:none}
 #toast{pointer-events:none}
 .zoom #zoomReadout{padding-inline:3px;white-space:nowrap}
 
-:root{--surface:#fbf7f5;--desk:#eee8ee;--line:#e6dbe5;--accent:#895375;--accent-bg:#f2e0eb;--paper:#fffbf4}
-.dark{--surface:#28232a;--desk:#39313d;--line:#514452;--accent:#edaecf;--accent-bg:#54384e;--paper:#eae3d4}
 .instrument.pastel{--shaft:#dbabcb;--shade:#a46d93}
 #lessonHint{top:118px;display:block;width:min(305px,calc(100% - 32px));padding:6px 12px 8px}
 .lesson-coach-head,.lesson-coach-actions{display:flex;align-items:center;justify-content:space-between;gap:6px}
@@ -151,3 +149,66 @@ body.portal #header,body.portal #studio,body.portal #footer{display:none}
 .legal-content h2{margin:0 0 16px;font-size:21px}
 .legal-content h3{font-size:15px;margin:17px 0 6px}
 .legal-content p{font-size:14px;line-height:1.65;color:var(--muted);margin:0 0 9px;overflow-wrap:anywhere}
+
+/* Sketchbook library */
+#appPortal[data-screen="home"] .portal-content{background:var(--desk)}
+#appPortal[data-screen="home"] .portal-page{width:min(1200px,100%);padding-top:clamp(24px,6vh,66px)}
+.portal-rail{background:var(--surface)}
+.portal-rail nav button[aria-current]{background:#dedfd2;color:#353c30}
+.dark .portal-rail nav button[aria-current]{background:#43483a;color:#e9ecde}
+.library-heading{display:flex;align-items:flex-end;justify-content:space-between;gap:18px;margin-bottom:30px}
+.library-heading h1{font-size:clamp(42px,7vw,88px);line-height:.96;font-family:Georgia,serif;font-weight:400;letter-spacing:-.075em;margin:0 0 13px}
+.library-heading h1:focus{outline:none}
+.library-heading p{margin:0;color:var(--muted);font-size:14px}
+.library-brand{display:none}
+.library-actions,.library-footer{display:flex;gap:8px;flex-wrap:wrap}
+.library-actions .portal-button{border-radius:50px;padding-inline:17px}
+.library{padding:19px 20px 21px;border:1px solid var(--line);border-radius:23px;background:var(--surface)}
+.library-tools{display:flex;align-items:center;justify-content:space-between;gap:12px;border-bottom:1px solid var(--line);padding-bottom:15px}
+.library-views{display:flex;flex:none;padding:3px;gap:2px;border-radius:50px;background:var(--desk)}
+.library-view{display:flex;align-items:center;justify-content:center;gap:7px;min-height:44px;padding-inline:12px;border-radius:50px;font-size:13px;font-weight:720;color:var(--muted)}
+.library-view.active{background:var(--card);color:var(--ink);box-shadow:0 1px 4px #25221822}
+.library-view svg{width:16px;height:16px}
+.library-search{min-width:0;width:min(230px,100%)}
+.library-search span{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+.library-search input{min-height:44px;width:100%;min-width:0;border:1px solid var(--line);border-radius:40px;background:var(--surface);padding:0 14px;font-size:13px}
+.library-search input::placeholder{color:var(--muted)}
+.library .project-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:13px;margin-top:15px}
+.library-empty{grid-column:1/-1;margin:12px 0 14px;color:var(--muted);font-size:14px}
+.library .project-card{display:block;background:var(--card);padding:10px;border-radius:15px}
+.library .project-info{padding:11px 3px 4px;font-size:14px}
+.library .project-info small{padding-right:39px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.library .canvas-tile-menu{right:6px;bottom:7px;border:0}
+.sketchbook-cover{position:relative;isolation:isolate;display:grid;place-items:center;aspect-ratio:1.16;background:var(--desk);overflow:hidden;border-radius:10px}
+.sketchbook-cover::before{content:"";position:absolute;z-index:-1;inset:9% 21% 10%;background:linear-gradient(90deg,#0004 0 7%,#fff3 7.5%,transparent 10%,#fff1 80%,#0001 100%),var(--cover);border-radius:3px 12px 12px 3px;box-shadow:1px 4px 0 #d4c7a9,8px 13px 18px #32271633,inset -2px -1px 2px #31231929;transform:rotate(-5deg);transition:transform .25s cubic-bezier(.2,.7,.3,1)}
+.cover-preview{width:42%;height:47%;display:grid;place-items:center;background:#fffaf1;border-radius:3px;overflow:hidden;transform:rotate(-5deg);box-shadow:0 1px 4px #0002;transition:width .23s ease,height .23s ease,transform .25s ease}
+.cover-preview canvas{display:block;max-width:100%;max-height:100%;width:100%;height:100%;object-fit:contain}
+.project-card:hover .sketchbook-cover::before,.project-card:hover .cover-preview{transform:rotate(0)}
+[data-view="pages"] .sketchbook-cover::before{transform:translateY(105%);opacity:0}
+[data-view="pages"] .cover-preview{width:90%;height:86%;transform:none}
+.library-footer{margin-top:14px;justify-content:flex-end}
+.library .canvas-trash{margin-top:15px}
+@media(max-width:950px){
+  .library .project-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .library-actions .portal-button{padding-inline:12px}
+}
+@media(max-width:650px){
+  #appPortal[data-screen="home"] .portal-page{padding:17px 14px 24px}
+  .library-brand{display:block;grid-column:1/-1}
+  .library-brand .portal-mark{width:40px;height:40px;padding:9px}
+  .library-heading{display:grid;gap:15px;margin-bottom:17px}
+  .library-heading h1{font-size:clamp(42px,12vw,66px);margin-bottom:8px}
+  .library{padding:10px;border-radius:17px}
+  .library .project-grid{gap:8px;margin-top:10px}
+  .library-tools{gap:7px;padding-bottom:9px}
+  .library-view{gap:4px;padding-inline:8px;font-size:12px}
+  .library-search input{padding:0 8px;font-size:12px}
+  .library .project-card{padding:6px}
+  .library .project-info{font-size:13px}
+  .library .project-info small{font-size:11px}
+  .library .canvas-tile-menu{min-width:44px;right:0;bottom:3px}
+  .library-footer{justify-content:flex-start}
+}
+@media(prefers-reduced-motion:reduce){
+  .sketchbook-cover::before,.cover-preview{transition:none}
+}

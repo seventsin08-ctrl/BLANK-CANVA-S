@@ -15,24 +15,28 @@ BlankCanvas is an Android sketchbook by [BlackGate](https://blackgateofficialweb
 [![Latest BlankCanvas version in action](https://github.com/seventsin08-ctrl/BLANK-CANVA-S/releases/latest/download/Preview.jpg)](https://github.com/seventsin08-ctrl/BLANK-CANVA-S/releases/latest)
 
 <table>
-  <tr><th width="33%">Welcome</th><th width="33%">Dashboard</th><th width="33%">Canvas settings</th></tr>
+  <tr><th width="33%">Sketchbook covers</th><th width="33%">Page previews</th><th width="33%">Brush tray</th></tr>
   <tr>
-    <td align="center"><img src="docs/screenshots/welcome.jpg" width="225" alt="Welcome screen introducing the digital sketchbook" /></td>
-    <td align="center"><img src="docs/screenshots/dashboard.jpg" width="225" alt="Home dashboard and recent sketch projects" /></td>
-    <td align="center"><img src="docs/screenshots/canvas-options.jpg" width="225" alt="Canvas options for paper size, background color, and guides" /></td>
+    <td align="center"><img src="docs/screenshots/dashboard.jpg" width="250" alt="Sketchbooks displaying four colored covers with artwork thumbnails" /></td>
+    <td align="center"><img src="docs/screenshots/page-gallery.jpg" width="250" alt="The page view showing the artwork inside each sketchbook" /></td>
+    <td align="center"><img src="docs/screenshots/brush-tray.jpg" width="250" alt="An olive branch illustration open with quick colors and Soft Pastel tools" /></td>
   </tr>
 </table>
 
+<img src="docs/screenshots/sketch-studio.jpg" width="920" alt="Tablet studio with a pavilion sketch, floating drawing tools, and the layers and precision panel" />
+
 <details>
-  <summary>See Sketch Studio at desktop width</summary>
-  <img src="docs/screenshots/sketch-studio.jpg" width="920" alt="Sketch Studio showing an olive branch drawing, brush controls, layers, and guides" />
+  <summary>See welcome and canvas settings</summary>
+  <img src="docs/screenshots/welcome.jpg" width="225" alt="Welcome screen introducing the offline sketchbook" />
+  <img src="docs/screenshots/canvas-options.jpg" width="225" alt="Canvas settings for size, paper color, guides, and sketchbook cover" />
 </details>
 
 ## Highlights
 
-- **Sketch Studio** for pressure-sensitive drawing, a circular brush selector, layers, reference images, and PNG export.
+- **Sketch Studio** with pressure-sensitive drawing, a brush and color tray, a circular brush selector, and collapsible layers and precision panels.
 - **Precision tools** for grids, snapping, measurements, symmetry, and annotations.
-- **Canvas management** with presets, custom dimensions and paper color, search, rename, duplicate, and recovery from Recently deleted.
+- **Sketchbook library** with customizable covers, artwork previews, search, rename, duplicate, and recovery from Recently deleted.
+- **Editable backups** keep layers, reference images, and canvas settings in one offline file.
 - **Home and Learn** with an on-device profile, project shortcuts, usage stats, and three guided lessons.
 
 ## Download
@@ -58,7 +62,7 @@ Open the APK on your Android device. If Android asks for permission, allow your 
 
 From Home, create a canvas with fixed paper or an infinite surface. Set dimensions, paper color, and guides when you create it or through the canvas options. The options menu also lets you rename, duplicate, or move a canvas to Recently deleted.
 
-Export PNG with paper, transparent PNG, or JPEG. A smaller sheet can crop artwork outside its borders. Increase the dimensions or switch to an infinite canvas to see those marks again.
+Export PNG with paper, transparent PNG, or JPEG to share a finished image. Choose **Export editable backup** to save a `.blankcanvas.json` file, then choose **Open backup** from Sketchbooks to restore it as a new canvas. A smaller sheet can crop artwork outside its borders. Increase the dimensions or switch to an infinite canvas to see those marks again.
 
 ## Sound effects
 

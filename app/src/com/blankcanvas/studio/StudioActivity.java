@@ -63,8 +63,12 @@ public final class StudioActivity extends Activity {
                     FileChooserParams params) {
                 if (imagePicker != null) imagePicker.onReceiveValue(null);
                 imagePicker = callback;
+                String mime = "image/*";
+                for (String type : params.getAcceptTypes()) {
+                    if ("application/json".equals(type)) mime = "application/json";
+                }
                 Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT)
-                        .addCategory(Intent.CATEGORY_OPENABLE).setType("image/*");
+                        .addCategory(Intent.CATEGORY_OPENABLE).setType(mime);
                 try {
                     startActivityForResult(intent, OPEN_IMAGE);
                 } catch (ActivityNotFoundException unavailable) {
@@ -214,14 +218,22 @@ public final class StudioActivity extends Activity {
         }
 
         @JavascriptInterface
-        public void saveImage(String filename, String mime, String encoded) {
-            if ((!"image/png".equals(mime) && !"image/jpeg".equals(mime)) || encoded == null || encoded.length() > MAX_IMAGE_BASE64) {
+        public void saveFile(String filename, String mime, String encoded) {
+            final String suffix;
+            if ("image/png".equals(mime)) suffix = ".png";
+            else if ("image/jpeg".equals(mime)) suffix = ".jpg";
+            else if ("application/json".equals(mime)) suffix = ".json";
+            else {
+                reportExport(false);
+                return;
+            }
+            if (encoded == null || encoded.length() > MAX_IMAGE_BASE64) {
                 reportExport(false);
                 return;
             }
             File temporary = null;
             try {
-                temporary = File.createTempFile("canvas-", "image/jpeg".equals(mime) ? ".jpg" : ".png", getCacheDir());
+                temporary = File.createTempFile("canvas-", suffix, getCacheDir());
                 try (FileOutputStream output = new FileOutputStream(temporary)) {
                     output.write(Base64.decode(encoded, Base64.DEFAULT));
                 }

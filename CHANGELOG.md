@@ -1,5 +1,12 @@
 # BlankCanvas releases
 
+## 1.5.0
+
+- Redesigned Home as a sketchbook library with selectable covers, live artwork thumbnails, and a page view.
+- Gave the drawing canvas more room with floating tools, a quick-access brush and color tray, and collapsible studio panels.
+- Added offline editable backups that restore artwork, layers, reference images, and canvas settings into a new sketchbook.
+- Updated the in-app lessons and added screenshots of the library and drawing tools to GitHub.
+
 ## 1.4.1
 
 - Identified BlankCanvas as an official BlackGate app.

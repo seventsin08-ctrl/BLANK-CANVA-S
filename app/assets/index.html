@@ -33,7 +33,15 @@
     </div>
     <div id="brushDock">
       <div id="wheel" class="wheel float" hidden></div>
-      <button id="brushToggle" class="float brush-toggle" aria-expanded="false" aria-controls="wheel"><i id="brushDot"></i><span id="currentBrush">Graphite</span><span data-icon="chevron"></span></button>
+      <div class="brush-switch float">
+        <button id="trayToggle" class="brush-toggle" aria-expanded="false" aria-controls="brushTray"><i id="brushDot"></i><span id="currentBrush">Graphite</span><span data-icon="chevron"></span></button>
+        <button id="brushToggle" class="icon" data-icon="circle" aria-label="Brush wheel" aria-expanded="false" aria-controls="wheel"></button>
+      </div>
+      <section id="brushTray" class="brush-tray" aria-label="Brush tray" hidden>
+        <div class="tray-head"><strong>Brush tray</strong><button class="icon" data-icon="close" id="closeTray" aria-label="Close brush tray"></button></div>
+        <div id="trayColors" class="tray-colors" aria-label="Quick colors"></div>
+        <div id="trayBrushes" class="tray-brushes" aria-label="Brushes"></div>
+      </section>
     </div>
     <div class="dock float" aria-label="Drawing tools">
       <button class="icon selected" data-tool="brush" data-icon="pencil" aria-label="Brush"></button>
@@ -44,7 +52,7 @@
       <button class="icon optional" data-tool="text" data-icon="type" aria-label="Annotation"></button>
       <span class="divider"></span>
       <button class="icon" data-tool="pan" data-icon="hand" aria-label="Pan canvas"></button>
-      <button class="icon panel-toggle" data-icon="layers" id="panelToggle" aria-label="Studio panels" aria-expanded="false"></button>
+      <button class="icon panel-toggle" data-icon="layers" id="panelToggle" aria-label="Studio panels" aria-expanded="false" aria-controls="inspector"></button>
     </div>
     <div class="zoom float"><button class="icon" data-icon="minus" id="zoomOut" aria-label="Zoom out"></button><button id="zoomReadout" title="Fit canvas">100%</button><button class="icon" data-icon="plus" id="zoomIn" aria-label="Zoom in"></button></div>
   </section>
@@ -81,6 +89,7 @@
 </main>
 <footer id="footer"><span><i></i> Offline workspace</span><span id="statusLine" role="status"></span><span id="footerSurface">1400 × 1000 px</span></footer>
 <input type="file" accept="image/*" id="imageFile" hidden>
+<input type="file" accept="application/json" id="canvasFile" hidden>
 <dialog id="dialog"><div class="dialog-head"><h2 id="dialogTitle"></h2><button class="icon" id="closeDialog" aria-label="Close dialog" data-icon="close"></button></div><div id="dialogBody"></div></dialog>
 <div id="toast" role="status" hidden></div>
 </body>
