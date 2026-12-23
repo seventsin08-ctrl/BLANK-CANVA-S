@@ -154,3 +154,15 @@ dialog{width:min(420px,calc(100% - 28px));max-height:85dvh;padding:0;border:1px 
   .brush-tray,#focusDock{animation:none}
   #inspector,.panels-open #inspector{transition:none}
 }
+
+/* Color libraries and selection handles */
+.tray-palettes{color:inherit;margin:2px 4px 6px;border:1px solid #666}
+.tray-palettes:hover{background:#444}
+.transform-controls{position:absolute;top:10px;left:50%;transform:translateX(-50%);z-index:2;display:flex;gap:6px;
+  flex-wrap:wrap;justify-content:center;align-items:center;width:max-content;max-width:calc(100% - 20px);
+  padding:4px;border:1px solid var(--line);border-radius:14px;background:var(--surface);box-shadow:var(--shadow)}
+.transform-controls small{padding:0 8px;color:var(--muted);font-size:11px}
+.transform-controls .text-button{padding-inline:12px}
+.instrument.fineliner{--shaft:#9c9c9c;--shade:#161616}
+.instrument.flat{--shaft:#686868;--shade:#242424}
+.instrument.spray{--shaft:#d0d0d0;--shade:#555}

@@ -33,6 +33,7 @@ public final class StudioActivity extends Activity {
     private static final int MAX_IMAGE_BASE64 = 72_000_000;
     private static final String START_PAGE = "https://blankcanvas.invalid/studio/";
     private static final String ICON_CREDIT = "https://www.flaticon.com/uicons";
+    private static final String ARTIST_CREDIT = "https://www.tiktok.com/@rain_quill";
     private WebView studio;
     private ValueCallback<Uri[]> imagePicker;
     private File pendingExport;
@@ -56,7 +57,9 @@ public final class StudioActivity extends Activity {
         studio.setWebViewClient(new WebViewClient() {
             @Override
             public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
-                if (request.isForMainFrame() && request.hasGesture() && ICON_CREDIT.equals(request.getUrl().toString())) {
+                String url = request.getUrl().toString();
+                if (request.isForMainFrame() && request.hasGesture() &&
+                        (ICON_CREDIT.equals(url) || ARTIST_CREDIT.equals(url))) {
                     try {
                         startActivity(new Intent(Intent.ACTION_VIEW, request.getUrl()));
                     } catch (ActivityNotFoundException ignored) {
@@ -114,10 +117,12 @@ public final class StudioActivity extends Activity {
                     .replace("<script src=\"vendor/pipiu-0.1.1.js\" defer></script>", "")
                     .replace("<script src=\"sound.js\" defer></script>", "")
                     .replace("<script src=\"art.js\" defer></script>", "")
+                    .replace("<script src=\"drawing-tools.js\" defer></script>", "")
                     .replace("<script src=\"studio.js\" defer></script>", "")
                     .replace("</body>", "<script>" + readAsset("vendor/pipiu-0.1.1.js") + "</script><script>"
                             + readAsset("sound.js") + "</script><script>"
                             + readAsset("art.js") + "</script><script>"
+                            + readAsset("drawing-tools.js") + "</script><script>"
                             + readAsset("studio.js") + "</script><script>"
                             + readAsset("portal.js") + "</script></body>");
             studio.loadDataWithBaseURL(START_PAGE, page, "text/html", "UTF-8", START_PAGE);

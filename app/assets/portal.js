@@ -198,8 +198,9 @@
     appendActions('.library-views',covers,pages);
     changeView(activePref('galleryView')==='pages'?'pages':'covers');
     const token=renderToken;
-    studioReady.then(()=>Promise.all([readProjects(),readProjects(true)])).then(([list,deleted])=>{
+    studioReady.then(()=>readProjects(null)).then(records=>{
       if(token!==renderToken||screen!=='home')return;
+      const list=records.filter(item=>!item.deletedAt),deleted=records.filter(item=>item.deletedAt);
       if(!draftProject){
         const index=list.findIndex(item=>item.id===project.id);
         if(index>=0)list[index]=project;else list.unshift(project);
@@ -363,7 +364,7 @@
       '<button class="setting-row" id="settingsProfile"><span>Profile &amp; account</span>'+glyph('forward')+'</button>'+
       '<button class="setting-row" data-plan><span>Studio Plus example</span>'+glyph('forward')+'</button>'+
       '<button class="setting-row" id="settingsLegal"><span>About &amp; legal</span>'+glyph('forward')+'</button>'+
-      '<div class="setting-row"><span>Version</span><small>1.7.1</small></div></div>');
+      '<div class="setting-row"><span>Version</span><small>1.8.0</small></div></div>');
     $('portalDark').checked=document.documentElement.classList.contains('dark');
     $('portalDark').onchange=toggleTheme;
     $('fingerDrawing').checked=fingerDrawing;
@@ -450,8 +451,13 @@
   ];
   function legal(){
     portal.innerHTML=chrome('<div class="detail-back"></div>'+
-      heading('BLACKGATE OFFICIAL APPS','About &amp; legal','BlankCanvas 1.7.1 · Updated December 2026')+
-      '<div class="legal-content">'+legalSections.map(([title,sections])=>'<section><h2>'+title+'</h2>'+
+      heading('BLACKGATE OFFICIAL APPS','About &amp; legal','BlankCanvas 1.8.0 · Updated December 2026')+
+      '<div class="legal-content"><section><h2>Special thanks to Rain (雨)</h2>'+
+      '<p>Thank you for testing BlankCanvas and sharing five suggestions from your drawing workflow.</p>'+
+      '<ol><li>Saved color palettes and an eyedropper</li><li>More brush staples</li><li>A fill bucket</li>'+
+      '<li>Selection, movement, scaling, and skewing</li><li>Drawing, panning, and library performance</li></ol>'+
+      '<p><a href="https://www.tiktok.com/@rain_quill">@rain_quill on TikTok</a></p></section>'+
+      legalSections.map(([title,sections])=>'<section><h2>'+title+'</h2>'+
         sections.map(([heading,paragraphs])=>'<h3>'+heading+'</h3>'+paragraphs.map(p=>'<p>'+p+'</p>').join('')).join('')+'</section>').join('')+
       '<section><h2>Credits</h2><p>Uicons by <a href="https://www.flaticon.com/uicons">Flaticon</a></p></section></div>');
     appendActions('.detail-back',action('Back to settings',()=>navigate('settings'),'back','portal-button subtle'));

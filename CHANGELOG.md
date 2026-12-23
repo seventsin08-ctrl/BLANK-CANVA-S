@@ -1,5 +1,15 @@
 # BlankCanvas releases
 
+## 1.8.0
+
+Special thanks to Rain (雨) for testing BlankCanvas and sharing **five suggestions** from her drawing workflow. [@rain_quill on TikTok](https://www.tiktok.com/@rain_quill)
+
+1. **Color workflow** adds saved custom palettes and an eyedropper that samples the visible artwork.
+2. **Brushes** adds Fineliner, Flat Brush, and Spray.
+3. **Fill** adds a bucket that uses visible artwork as boundaries and writes the fill to the active layer.
+4. **Selection and transform** lets you move, resize, or skew a rectangular selection on the active layer. Applied edits can be undone.
+5. **Performance** reduces repeated work on textured strokes, reuses canvas renders while panning fixed paper, and caches library thumbnails.
+
 ## 1.7.1
 
 - Removed the default blue tap highlight in Android WebView. Buttons keep their pressed animation, and keyboard focus stays visible in both themes.
