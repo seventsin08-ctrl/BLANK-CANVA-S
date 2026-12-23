@@ -104,9 +104,12 @@ public final class StudioActivity extends Activity {
         try {
             String logo = "data:image/svg+xml;base64," + Base64.encodeToString(
                     readAsset("mark.svg").getBytes(StandardCharsets.UTF_8), Base64.NO_WRAP);
+            String artistPortrait = "data:image/webp;base64," + Base64.encodeToString(
+                    readAssetBytes("rain-avatar.webp"), Base64.NO_WRAP);
             String page = readAsset("index.html")
                     .replace("href=\"mark.svg\"", "href=\"" + logo + "\"")
                     .replace("src=\"mark.svg\"", "src=\"" + logo + "\"")
+                    .replace("src=\"rain-avatar.webp\"", "src=\"" + artistPortrait + "\"")
                     .replace("<link rel=\"stylesheet\" href=\"vendor/uicons-buttons.css\">",
                             "<style>" + readAsset("vendor/uicons-buttons.css") + "</style>")
                     .replace("<link rel=\"stylesheet\" href=\"studio.css\">",
@@ -133,12 +136,16 @@ public final class StudioActivity extends Activity {
     }
 
     private String readAsset(String name) throws IOException {
+        return new String(readAssetBytes(name), StandardCharsets.UTF_8);
+    }
+
+    private byte[] readAssetBytes(String name) throws IOException {
         try (InputStream input = getAssets().open(name);
                 ByteArrayOutputStream output = new ByteArrayOutputStream()) {
             byte[] buffer = new byte[8192];
             int read;
             while ((read = input.read(buffer)) != -1) output.write(buffer, 0, read);
-            return new String(output.toByteArray(), StandardCharsets.UTF_8);
+            return output.toByteArray();
         }
     }
 

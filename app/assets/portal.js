@@ -14,7 +14,8 @@
     {tag:'CANVAS OPTIONS',title:'Make the canvas yours.',body:'Pick the paper size, color, and grid for each canvas, or give your sketch an infinite surface.',art:'paper'},
     {tag:'YOUR WORKSPACE',title:'Keep your ideas together.',body:'Organize your canvases in Sketchbooks and export editable backups to reopen later.',art:'workspace'}
   ];
-  const artistProfile='<a href="https://www.tiktok.com/@rain_quill">@rain_quill on TikTok</a>';
+  const artistUrl='https://www.tiktok.com/@rain_quill';
+  const artistProfile='<a href="'+artistUrl+'">@rain_quill on TikTok</a>';
   const artistSuggestions='<ol><li>Saved color palettes and an eyedropper</li><li>More brush staples</li><li>A fill bucket</li>'+
     '<li>Selection, movement, scaling, and skewing</li><li>Drawing, panning, and library performance</li></ol>';
   const lessons = [
@@ -143,9 +144,11 @@
   function welcome(){
     const current=slides[slide];
     const thanks=slide===0?'<section class="welcome-thanks" aria-labelledby="welcome-thanks-title">'+
-      '<h2 id="welcome-thanks-title">Special thanks to Rain (雨)</h2>'+
-      '<p>Thank you for testing BlankCanvas and sharing five suggestions that shaped the drawing tools.</p>'+
-      artistProfile+'<details><summary>See Rain’s five suggestions'+glyph('chevron')+'</summary>'+artistSuggestions+'</details></section>':'';
+      $('welcomeArtistPortrait').innerHTML+
+      '<h2 id="welcome-thanks-title"><span aria-hidden="true">✨</span> Thank you, Rain (雨)! <span aria-hidden="true">✨</span></h2>'+
+      '<p>Your playtesting and five suggestions helped shape the drawing tools.</p>'+
+      '<a class="welcome-follow" href="'+artistUrl+'"><strong>Kindly follow her on TikTok!</strong><span>@rain_quill</span></a>'+
+      '<details><summary>See Rain’s five suggestions'+glyph('chevron')+'</summary>'+artistSuggestions+'</details></section>':'';
     portal.innerHTML='<div class="welcome-page"><div class="welcome-top">'+brand()+
       '<button class="portal-button subtle" id="skipWelcome">Skip intro</button></div>'+
       '<div class="welcome-main" data-step="'+slide+'" style="--welcome-direction:'+welcomeDirection+'"><div class="welcome-copy">'+heading(current.tag,current.title,current.body)+thanks+
@@ -371,7 +374,7 @@
       '<button class="setting-row" id="settingsProfile"><span>Profile &amp; account</span>'+glyph('forward')+'</button>'+
       '<button class="setting-row" data-plan><span>Studio Plus example</span>'+glyph('forward')+'</button>'+
       '<button class="setting-row" id="settingsLegal"><span>About &amp; legal</span>'+glyph('forward')+'</button>'+
-      '<div class="setting-row"><span>Version</span><small>1.8.1</small></div></div>');
+      '<div class="setting-row"><span>Version</span><small>1.8.2</small></div></div>');
     $('portalDark').checked=document.documentElement.classList.contains('dark');
     $('portalDark').onchange=toggleTheme;
     $('fingerDrawing').checked=fingerDrawing;
@@ -458,7 +461,7 @@
   ];
   function legal(){
     portal.innerHTML=chrome('<div class="detail-back"></div>'+
-      heading('BLACKGATE OFFICIAL APPS','About &amp; legal','BlankCanvas 1.8.1 · Updated December 2026')+
+      heading('BLACKGATE OFFICIAL APPS','About &amp; legal','BlankCanvas 1.8.2 · Updated December 2026')+
       '<div class="legal-content"><section><h2>Special thanks to Rain (雨)</h2>'+
       '<p>Thank you for testing BlankCanvas and sharing five suggestions from your drawing workflow.</p>'+
       artistSuggestions+'<p>'+artistProfile+'</p></section>'+

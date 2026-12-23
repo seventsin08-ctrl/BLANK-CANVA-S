@@ -1,5 +1,10 @@
 # BlankCanvas releases
 
+## 1.8.2
+
+- Added Rain’s illustrated profile picture above the sparkling thank-you on the first welcome screen.
+- Added a direct invitation to follow @rain_quill on TikTok.
+
 ## 1.8.1
 
 - Added a special thank-you to Rain (雨) on the first welcome screen, with a link to her TikTok and all five suggestions she shared.
