@@ -1,5 +1,12 @@
 # BlankCanvas releases
 
+## 1.4.0
+
+- Simplified BlankCanvas to a 2D sketchbook. Existing 2D strokes, references, and layers still open.
+- Added a canvas manager for creating, searching, renaming, duplicating, and customizing fixed or infinite canvases. Deleted canvases can be restored from Home.
+- Applied the 2D blueprint guidance with landscape side controls, handedness, finger-drawing settings, distraction-free drawing, three-finger redo, and smoother transitions that respect reduced motion.
+- Kept view state separate from artwork and added JPEG beside PNG export.
+
 ## 1.3.0
 
 - Added offline Pipiu sound effects for navigation, switching brushes and 3D tools, committing brush strokes, undo and redo, finishing lessons, and exporting PNGs.

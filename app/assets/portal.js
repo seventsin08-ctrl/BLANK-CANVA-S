@@ -18,29 +18,23 @@
     ['profile','Profile','user'], ['settings','Settings','sliders']
   ];
   const slides = [
-    {tag:'THE DIGITAL SKETCHBOOK',title:'Make room for ideas.',body:'Draw freely, then work out the details. Your sketchbook stays with you, even offline.',art:'pavilion'},
-    {tag:'SKETCH STUDIO',title:'Start with a single mark.',body:'Draw with graphite, watercolor, or Soft Pastel. Build your artwork in layers and tap with two fingers to undo.',art:'brush'},
-    {tag:'PRECISION STUDIO',title:'Give your drawing direction.',body:'Use perspective guides, snapping, and measurements to turn a rough sketch into something you can build on.',art:'precision'},
-    {tag:'SKETCH TO FORM',title:'Lift your drawing into 3D.',body:'Draw a solid brush stroke in space, orbit it, and brush color directly onto its surface.',art:'form'},
-    {tag:'YOUR WORKSPACE',title:'Make it yours.',body:'Keep your projects and practice together. Start with three quick lessons or head straight to your dashboard.',art:'workspace'}
+    {tag:'THE DIGITAL SKETCHBOOK',title:'Make room for ideas.',body:'A simple, offline drawing studio for whatever you want to make next.',art:'botanical'},
+    {tag:'BRUSHES',title:'Start with a single mark.',body:'Choose graphite, watercolor, or Soft Pastel. Build your artwork in layers and tap with two fingers to undo.',art:'brush'},
+    {tag:'PRECISION TOOLS',title:'Find your rhythm.',body:'Use flat grids, snapping, symmetry, and measurements to keep your marks where you want them.',art:'precision'},
+    {tag:'CANVAS OPTIONS',title:'Make the canvas yours.',body:'Pick the paper size, color, and grid for each canvas, or give your sketch an infinite surface.',art:'paper'},
+    {tag:'YOUR WORKSPACE',title:'Keep your ideas together.',body:'Create, rename, and organize your canvases on this device. Start with the lessons or head to your dashboard.',art:'workspace'}
   ];
   const lessons = [
-    {title:'Make your first sketch', art:'brush', minutes:2, text:'Try a brush stroke and undo it with a gesture.',
-      steps:[['Find the brush indicator','The brush name and color dot at the bottom show your current tool. Tap them to open the brush wheel.'],['Make a mark','Choose India Ink or Graphite and drag across the paper. Vary stylus pressure to change the stroke on supported devices.'],['Undo with two fingers','Tap the canvas with two fingers together and lift both. Your latest edit, including a brush color change, is undone. The arrow buttons let you undo or redo it.']]},
-    {title:'Read the precision indicators', art:'precision', minutes:3, text:'Use guide lines, active states, measurements, and zoom.',
-      steps:[['Choose a guide','Open Studio panels if they are collapsed. Under Precision, select Two point. The colored dots are vanishing points and the horizontal line is the horizon.'],['Check the Snap indicator','Tap Snap. A highlighted button means snapping is on. Draw a straight line to follow a vanishing point.'],['Read distance and angle','Tap Measure. Drag on the canvas to see distance in pixels and angle in degrees. Hold two fingers and spread or twist to zoom and rotate in 2D. Tap the view indicator to reset.']]},
-    {title:'Build layers, then add form', art:'form', minutes:3, text:'Learn layer visibility and use a 3D form as a sketch reference.',
-      steps:[['Read the layer list','The tinted row is the layer you’re editing. The eye icon shows whether it is visible. Add a layer to keep your next marks separate.'],['Place a form','Open 3D View, then choose 3D Shapes and add a cube. Adjust its width, height, or rotation in Studio panels.'],['Sketch over the result','Choose 3D View and switch to Paper to sketch on the angled canvas. Return to 2D for a flat view of the same project.']]},
-    {title:'Draw and paint in 3D', art:'form', minutes:4, text:'Draw a stroke with real depth, move around it, and add color to its surface.',
-      steps:[['Start with a 3D brush','Tap 3D View, then tap 3D Brush below the mode buttons. Choose Soft Pastel from the brush wheel.'],
-        ['Choose a drawing plane','Tap the ruler beside Paper to open 3D Canvas controls. Floor draws across the page. Front wall and Side wall let you draw upright. Close the panel before you draw.'],
-        ['Lift or lower your stroke','On Floor, use Height to place the entire stroke above or below the paper. Set Stroke lift to a positive value to make the stroke climb as you draw, or a negative value to make it descend.'],
-        ['Orbit your drawing','Select the hand tool and drag the canvas. Use the rotation and tilt controls for finer changes. Tap Brush to continue drawing.'],
-        ['Brush color onto a stroke','Choose Paint surface and a different color. Drag over an existing 3D stroke. The paint stays attached as you orbit. Use Eraser to remove a 3D stroke from its active layer.']]},
-    {title:'Save, reopen, and share', art:'workspace', minutes:2, text:'Keep your projects on the device and make a PNG of your current view.',
-      steps:[['Return to Home','Tap the logo to see your projects. Start a new sketch or reopen an existing one. The save indicator shows when edits are stored on this device.'],
-        ['Make an export','Choose the 2D or 3D view you want to share. Tap Export, then choose PNG with paper or Transparent PNG. Select where to save it on Android.'],
-        ['Find your practice history','Progress shows your sessions, completed lessons, and exports. Settings lets you change the theme or replay the welcome screens.']]}
+    {title:'Make your first sketch',art:'brush',minutes:2,text:'Try a brush stroke and undo it with a gesture.',
+      steps:[['Find the brush indicator','Tap the brush name to open the wheel and choose Soft Pastel or Graphite.'],['Make a mark','Drag across the paper. A compatible stylus can vary line thickness with pressure.'],['Undo with two fingers','Tap and lift two fingers together to undo. Tap three fingers together to redo. The arrows do the same thing.']]},
+    {title:'Use guides and gestures',art:'precision',minutes:3,text:'Try a grid, snapping, measurements, and canvas rotation.',
+      steps:[['Turn on a guide','Open Studio panels and choose Square grid under Precision.'],['Try snapping and measuring','Tap Snap to align shape endpoints to the grid, or tap Measure and drag to read distance and angle.'],['Move the view','Spread or twist two fingers to zoom or rotate. Tap the view indicator to fit the canvas again.']]},
+    {title:'Build with layers',art:'workspace',minutes:2,text:'Keep parts of a drawing separate so you can edit them independently.',
+      steps:[['Read the layer list','The tinted row is the layer you are editing. Tap its eye icon to show or hide it.'],['Add a layer','Tap the Layer button to create a new drawing layer. You can also import an image as a reference.'],['Organize your artwork','Use the layer menu to rename, reorder, adjust opacity, or delete the layer.']]},
+    {title:'Customize a canvas',art:'paper',minutes:2,text:'Choose a paper size, color, and grid for your own sketch.',
+      steps:[['Open Canvas options','Tap the sliders icon in the studio header. You can also open the options menu beside a canvas on Home.'],['Set the surface and color','Choose fixed paper or an infinite canvas, then select a size preset or enter dimensions. Pick a background color and an optional guide.'],['Apply and review','Save the canvas. If a smaller sheet crops artwork, use Undo or switch to a larger canvas to see it again.']]},
+    {title:'Save, reopen, and share',art:'workspace',minutes:2,text:'Manage your saved canvases and export the current artwork.',
+      steps:[['Return to Home','Tap the logo to start a new canvas or reopen a saved one. The studio saves edits automatically on the device.'],['Manage a canvas','Use the menu on its card to rename, customize, or delete it. To recover a deleted canvas, open Recently deleted.'],['Make an export','Tap Export and choose a PNG with paper or a transparent background.']]}
   ];
   function read(key, fallback){
     try{return JSON.parse(activePref(key))??fallback;}catch{return fallback;}
@@ -81,6 +75,7 @@
   async function openStudio(next){
     if(!loaded)await studioReady;
     if(next)switchProject(next);
+    else if(draftProject)return;
     closeDialog();toggleWheel(false);setPanel(false);
     screen='studio';portal.hidden=true;
     document.body.classList.remove('portal');
@@ -106,20 +101,19 @@
     if(screen!=='home'&&screen!=='welcome'){navigate('home');return true;}
     return false;
   }
-  window.studioShell={back,trackExport:()=>{
+  window.studioShell={back,home:()=>navigate('home'),trackExport:()=>{
     stats.exports++;store('usageStats',stats);
   }};
   $('projects').onclick=()=>{
     if(!$('lessonHint').hidden)hideHint();
-    navigate('home');
+    saveCanvasView();if(!draftProject)saveNow();navigate('home');
   };
 
   function art(kind, compact=false){
-    if(kind==='pavilion')return '<figure class="portal-art pavilion-art"><canvas width="1050" height="750" aria-label="Architectural sketch of a timber pavilion"></canvas></figure>';
+    if(kind==='botanical'||kind==='pavilion')return '<figure class="portal-art pavilion-art"><canvas width="1050" height="750" data-study="'+kind+'" aria-label="'+(kind==='botanical'?'Pastel olive branch drawing':'Pavilion sketch')+'"></canvas></figure>';
     const parts={
       brush:'<span class="art-pencil"></span><span class="sketch-strokes"></span><span class="art-wheel">'+['pencil','wash','ink','marker','eraser'].map(i=>'<i>'+glyph(i)+'</i>').join('')+'<b></b></span>',
       precision:'<div class="precision-art"><i></i><i></i><b></b><b></b><span>142 px · 28°</span></div>',
-      form:'<div class="form-art"><i></i><i></i><i></i><b></b></div>',
       workspace:'<div class="workspace-art"><i></i><i></i><i></i><b>'+glyph('check')+'</b></div>',
       paper:'<div class="paper-art"></div>'
     };
@@ -127,7 +121,7 @@
   }
   function fillPavilion(){
     for(const target of portal.querySelectorAll('.pavilion-art canvas')){
-      target.getContext('2d').drawImage(sampleCanvas,0,0,target.width,target.height);
+      target.getContext('2d').drawImage(target.dataset.study==='botanical'?botanicalCanvas:sampleCanvas,0,0,target.width,target.height);
     }
   }
   function appendActions(container,...buttons){portal.querySelector(container).append(...buttons);}
@@ -181,37 +175,64 @@
   }
   function home(){
     portal.innerHTML=chrome('<section class="home-hero"><div class="home-copy">'+
-      heading('YOUR SKETCHBOOK','Back to the drawing board.','Pick up a project or start with a clean sheet.')+
-      '<div class="hero-actions"></div></div>'+art('pavilion')+'</section>'+
-      '<section class="portal-section"><div class="section-title"><h2>Projects</h2><div id="allProjects"></div></div>'+
-      '<div class="project-grid" id="projectCards" aria-live="polite"><p>Loading projects…</p></div></section>'+
+      heading('YOUR SKETCHBOOK','Back to the drawing board.','Pick up a canvas or start with a clean sheet.')+
+      '<div class="hero-actions"></div></div>'+art('botanical')+'</section>'+
+      '<section class="portal-section"><div class="section-title"><h2>Canvases</h2><div id="allProjects"></div></div>'+
+      '<label class="canvas-search">Find a canvas<input type="search" id="searchCanvas" placeholder="Search by name"></label>'+
+      '<div class="project-grid" id="projectCards" aria-live="polite"><p>Loading canvases…</p></div>'+
+      '<details class="canvas-trash" id="canvasTrash" hidden><summary>Recently deleted</summary><div id="deletedCards"></div></details></section>'+
       '<section class="portal-section home-summary"><div><span class="portal-kicker">YOUR PRACTICE</span><h2>Keep the ideas moving.</h2>'+
       '<p>'+stats.sessions+' '+(stats.sessions===1?'session':'sessions')+' · '+stats.completed.length+' of '+lessons.length+
       ' lessons completed</p></div><div class="summary-actions"></div></section>');
-    appendActions('.hero-actions',action('New sketch',()=>openStudio(makeProject()),'plus','primary portal-button'),
-      action('Resume drawing',()=>openStudio(),'forward'));
-    appendActions('#allProjects',action('New pavilion study',()=>openStudio(makeProject(true)),'image','portal-button subtle'));
+    const redraw=()=>{if(screen==='home')render(false);};
+    appendActions('.hero-actions',action('New canvas',()=>{const blank=makeProject();canvasForm(blank,true,patch=>openStudio({...blank,...patch}));},'plus','primary portal-button'));
+    appendActions('#allProjects',action('New botanical study',()=>openStudio(makeProject(true)),'image','portal-button subtle'));
     appendActions('.summary-actions', action('View progress',()=>navigate('stats'),'chart'),
       action('Quick-start lessons',()=>navigate('learn'),'book'));
     const token=renderToken;
-    studioReady.then(readProjects).then(list=>{
+    studioReady.then(()=>Promise.all([readProjects(),readProjects(true)])).then(([list,deleted])=>{
       if(token!==renderToken||screen!=='home')return;
-      if(!list.some(item=>item.id===project.id))list.push(project);
+      if(!draftProject){
+        appendActions('.hero-actions',action('Resume drawing',()=>openStudio(),'forward'));
+        const index=list.findIndex(item=>item.id===project.id);
+        if(index>=0)list[index]=project;else list.unshift(project);
+      }
       const grid=$('projectCards');grid.replaceChildren();
-      for(const item of list.sort((a,b)=>b.revised-a.revised)){
+      if(!list.length)grid.textContent='No canvases yet. Create one to start drawing.';
+      for(const item of list){
+        const tile=document.createElement('article');tile.className='canvas-tile';tile.dataset.title=item.title.toLocaleLowerCase();
         const card=action('',()=>openStudio(item),null,'project-card');
-        card.innerHTML=art(item.layers.some(l=>l.sample)?'pavilion':'paper',true)+'<span class="project-info"><strong></strong><small></small></span>'+glyph('forward');
+        const study=item.layers.find(layer=>layer.sample)?.sample;
+        card.innerHTML=art(study==='botanical'?'botanical':study?'pavilion':'paper',true)+'<span class="project-info"><strong></strong><small></small></span>';
+        if(!study&&item.paper?.color&&item.paper.color!=='theme')card.querySelector('.paper-art div').style.backgroundColor=item.paper.color;
         card.querySelector('strong').textContent=item.title;
-        card.querySelector('small').textContent=item.id===project.id?'Current project':new Date(item.revised).toLocaleDateString(undefined,{month:'short',day:'numeric'});
-        grid.append(card);
+        card.querySelector('small').textContent=item.surface==='infinite'?'Infinite canvas':(item.paper?.width??PAPER.width)+' × '+(item.paper?.height??PAPER.height)+' px';
+        const options=iconButton('Options for '+item.title,'more',()=>canvasOptions(item,redraw));
+        options.classList.add('canvas-tile-menu');
+        tile.append(card,options);grid.append(tile);
+      }
+      $('searchCanvas').hidden=!list.length;
+      $('searchCanvas').oninput=event=>{
+        const query=event.target.value.trim().toLocaleLowerCase();
+        for(const tile of grid.querySelectorAll('.canvas-tile'))tile.hidden=!tile.dataset.title.includes(query);
+      };
+      $('canvasTrash').hidden=!deleted.length;
+      for(const item of deleted){
+        const record=document.createElement('div');record.className='setting-row';
+        const label=document.createElement('span');label.textContent=item.title;
+        record.append(label,action('Restore',async()=>{
+          try{await setCanvasDeleted(item,false);redraw();showToast('Canvas restored.');}
+          catch{showToast('Could not restore the canvas.');}
+        },'undo','portal-button'));
+        $('deletedCards').append(record);
       }
       fillPavilion();
     }).catch(()=>{
-      if(token===renderToken)$('projectCards').textContent='Saved projects could not be loaded.';
+      if(token===renderToken)$('projectCards').textContent='Saved canvases could not be loaded.';
     });
   }
   function learn(){
-    portal.innerHTML=chrome(heading('THE LEARNING STUDIO','Learn by drawing.','Start with the three basics, then practice 3D drawing and exporting your work.')+
+    portal.innerHTML=chrome(heading('THE LEARNING STUDIO','Learn by drawing.','Start with the drawing basics, then customize your canvas and export your work.')+
       '<div class="learning-grid">'+lessons.map((lesson,index)=>
         '<article class="learning-card">'+art(lesson.art,true)+'<div><span class="portal-kicker">LESSON '+(index+1)+' · '+lesson.minutes+' MIN</span>'+
         '<h2>'+lesson.title+'</h2><p>'+lesson.text+'</p><div class="lesson-action"></div></div></article>').join('')+'</div>');
@@ -259,8 +280,6 @@
   async function tryLesson(){
     const current=lessonIndex;
     await openStudio(makeProject());
-    if(current===3){setMode('3d');chooseBrush('pastel');}
-    else setMode('2d');
     hintLesson=current;hintStep=0;renderHint();
   }
   function progress(){
@@ -306,6 +325,8 @@
   function settings(){
     portal.innerHTML=chrome(heading('SETTINGS','Set up your workspace.','Choose how the app looks and review the controls.')+
       '<div class="settings-list"><label class="setting-row"><span>Dark mode</span><input type="checkbox" id="portalDark"></label>'+
+      '<label class="setting-row"><span>Draw with a finger</span><input type="checkbox" id="fingerDrawing"></label>'+
+      '<label class="setting-row"><span>Preferred hand</span><select id="dockHand" aria-label="Preferred hand"><option value="right">Right</option><option value="left">Left</option></select></label>'+
       '<label class="setting-row"><span>Sound effects</span><input type="checkbox" id="soundEnabled"></label>'+
       '<div class="setting-row sound-level"><label for="soundVolume">Sound volume <output id="soundValue"></output></label>'+
       '<input type="range" id="soundVolume" min="0" max="100" step="1"><button class="text-button" id="previewSound">Preview sound</button></div>'+
@@ -313,9 +334,13 @@
       '<button class="setting-row" id="settingsLessons"><span>Drawing controls and indicators</span>'+glyph('forward')+'</button>'+
       '<button class="setting-row" id="settingsProfile"><span>Profile &amp; account</span>'+glyph('forward')+'</button>'+
       '<button class="setting-row" data-plan><span>Studio Plus example</span>'+glyph('forward')+'</button>'+
-      '<div class="setting-row"><span>Version</span><small>1.3.0</small></div></div>');
+      '<div class="setting-row"><span>Version</span><small>1.4.0</small></div></div>');
     $('portalDark').checked=document.documentElement.classList.contains('dark');
     $('portalDark').onchange=toggleTheme;
+    $('fingerDrawing').checked=fingerDrawing;
+    $('fingerDrawing').onchange=event=>setFingerDrawing(event.target.checked);
+    $('dockHand').value=activePref('dockHand')??'right';
+    $('dockHand').onchange=event=>setHandedness(event.target.value);
     const enabled=$('soundEnabled'),volume=$('soundVolume'),preview=$('previewSound');
     const updateSound=()=>{
       enabled.checked=studioSound.enabled;volume.disabled=!studioSound.enabled;
@@ -334,7 +359,7 @@
     portal.innerHTML=chrome('<div class="plan-card"><div class="plan-emblem">'+glyph('cube')+'</div>'+
       heading('SAMPLE PAYWALL','Studio Plus.','An example of how a future paid plan could appear.')+
       '<div class="plan-price"><strong>$4.99</strong><span> / month</span></div>'+
-      '<ul><li>'+glyph('check')+' Extended brush collections</li><li>'+glyph('check')+' More reference tools</li><li>'+glyph('check')+' Advanced form controls</li></ul>'+
+      '<ul><li>'+glyph('check')+' Extended brush collections</li><li>'+glyph('check')+' More reference tools</li><li>'+glyph('check')+' More canvas presets</li></ul>'+
       '<div class="plan-actions"></div><p class="plan-note">Preview only. Payments and subscriptions are disabled.</p></div>');
     appendActions('.plan-actions',action('Preview checkout',()=>showToast('Sample checkout. No payment was taken.'),'forward','primary portal-button'),
       action('Continue free',()=>navigate(planFrom)));

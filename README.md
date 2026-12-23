@@ -8,31 +8,31 @@
   <p><strong><a href="https://github.com/seventsin08-ctrl/BLANK-CANVA-S/releases/latest/download/BlankCanvas.apk">Download APK</a></strong> · <a href="#screenshots">Screenshots</a> · <a href="#highlights">Highlights</a> · <a href="#gestures">Gestures</a> · <a href="#build-from-source">Build</a></p>
 </div>
 
-BlankCanvas is a digital sketchbook for Android. Move between freehand drawing, precision guides, and 3D forms in the same project. Artwork and projects are stored on the device.
+BlankCanvas is a digital sketchbook for Android. Draw with brushes, layers, and rulers on a personalized canvas. Your work saves on the device and stays available offline.
 
 ## Screenshots
 
 [![Latest BlankCanvas version in action](https://github.com/seventsin08-ctrl/BLANK-CANVA-S/releases/latest/download/Preview.jpg)](https://github.com/seventsin08-ctrl/BLANK-CANVA-S/releases/latest)
 
 <table>
-  <tr><th width="33%">Welcome</th><th width="33%">Dashboard</th><th width="33%">3D View</th></tr>
+  <tr><th width="33%">Welcome</th><th width="33%">Dashboard</th><th width="33%">Canvas settings</th></tr>
   <tr>
     <td align="center"><img src="docs/screenshots/welcome.jpg" width="225" alt="Welcome screen introducing the digital sketchbook" /></td>
     <td align="center"><img src="docs/screenshots/dashboard.jpg" width="225" alt="Home dashboard and recent sketch projects" /></td>
-    <td align="center"><img src="docs/screenshots/perspective-view.jpg" width="225" alt="Cube and cylinder over a tilted drawing surface" /></td>
+    <td align="center"><img src="docs/screenshots/canvas-options.jpg" width="225" alt="Canvas options for paper size, background color, and guides" /></td>
   </tr>
 </table>
 
 <details>
   <summary>See Sketch Studio at desktop width</summary>
-  <img src="docs/screenshots/sketch-studio.jpg" width="920" alt="Sketch Studio showing the pavilion study, brush controls, layers, and precision guides" />
+  <img src="docs/screenshots/sketch-studio.jpg" width="920" alt="Sketch Studio showing an olive branch drawing, brush controls, layers, and guides" />
 </details>
 
 ## Highlights
 
 - **Sketch Studio** for pressure-sensitive drawing, a circular brush selector, layers, reference images, and PNG export.
-- **Precision tools** for perspective and isometric guides, snapping, measurements, and annotations.
-- **3D Shapes** to place and edit primitives, and **3D View** to orbit the drawing surface and sketch directly on it.
+- **Precision tools** for grids, snapping, measurements, symmetry, and annotations.
+- **Canvas management** with presets, custom dimensions and paper color, search, rename, duplicate, and recovery from Recently deleted.
 - **Home and Learn** with an on-device profile, project shortcuts, usage stats, and three guided lessons.
 
 ## Download
@@ -49,12 +49,16 @@ Open the APK on your Android device. If Android asks for permission, allow your 
 | Gesture | Action |
 | --- | --- |
 | Two-finger tap | Undo the last edit, including a brush color change |
+| Three-finger tap | Redo the last undone edit |
 | Spread or pinch with two fingers | Zoom the canvas |
 | Twist with two fingers in 2D | Rotate the canvas |
 | Tap the view indicator | Reset zoom and rotation |
-| Drag with the hand tool in 3D View | Orbit the drawing surface |
-| Draw with 3D Brush | Create a volume stroke on the chosen drawing plane |
-| Draw with Paint surface | Apply color to an existing volume stroke |
+
+## Canvases and export
+
+From Home, create a canvas with fixed paper or an infinite surface. Set dimensions, paper color, and guides when you create it or through the canvas options. The options menu also lets you rename, duplicate, or move a canvas to Recently deleted.
+
+Export PNG with paper, transparent PNG, or JPEG. A smaller sheet can crop artwork outside its borders. Increase the dimensions or switch to an infinite canvas to see those marks again.
 
 ## Sound effects
 

@@ -29,8 +29,8 @@ import java.nio.file.Files;
 
 public final class StudioActivity extends Activity {
     private static final int OPEN_IMAGE = 10;
-    private static final int SAVE_PNG = 11;
-    private static final int MAX_PNG_BASE64 = 72_000_000;
+    private static final int SAVE_IMAGE = 11;
+    private static final int MAX_IMAGE_BASE64 = 72_000_000;
     private static final String START_PAGE = "https://blankcanvas.invalid/studio/";
     private WebView studio;
     private ValueCallback<Uri[]> imagePicker;
@@ -136,7 +136,7 @@ public final class StudioActivity extends Activity {
             imagePicker.onReceiveValue(image == null ? null : new Uri[]{image});
             imagePicker = null;
         }
-        if (request == SAVE_PNG && pendingExport != null) {
+        if (request == SAVE_IMAGE && pendingExport != null) {
             File temporary = pendingExport;
             pendingExport = null;
             Uri destination = result == RESULT_OK && data != null ? data.getData() : null;
@@ -144,7 +144,7 @@ public final class StudioActivity extends Activity {
                 temporary.delete();
                 return;
             }
-            new Thread(() -> writeExport(temporary, destination), "blankcanvas-png").start();
+            new Thread(() -> writeExport(temporary, destination), "blankcanvas-export").start();
         }
     }
 
@@ -214,14 +214,14 @@ public final class StudioActivity extends Activity {
         }
 
         @JavascriptInterface
-        public void savePng(String filename, String encoded) {
-            if (encoded == null || encoded.length() > MAX_PNG_BASE64) {
+        public void saveImage(String filename, String mime, String encoded) {
+            if ((!"image/png".equals(mime) && !"image/jpeg".equals(mime)) || encoded == null || encoded.length() > MAX_IMAGE_BASE64) {
                 reportExport(false);
                 return;
             }
             File temporary = null;
             try {
-                temporary = File.createTempFile("canvas-", ".png", getCacheDir());
+                temporary = File.createTempFile("canvas-", "image/jpeg".equals(mime) ? ".jpg" : ".png", getCacheDir());
                 try (FileOutputStream output = new FileOutputStream(temporary)) {
                     output.write(Base64.decode(encoded, Base64.DEFAULT));
                 }
@@ -239,10 +239,10 @@ public final class StudioActivity extends Activity {
                 }
                 pendingExport = ready;
                 Intent intent = new Intent(Intent.ACTION_CREATE_DOCUMENT)
-                        .addCategory(Intent.CATEGORY_OPENABLE).setType("image/png")
+                        .addCategory(Intent.CATEGORY_OPENABLE).setType(mime)
                         .putExtra(Intent.EXTRA_TITLE, filename);
                 try {
-                    startActivityForResult(intent, SAVE_PNG);
+                    startActivityForResult(intent, SAVE_IMAGE);
                 } catch (ActivityNotFoundException unavailable) {
                     pendingExport = null;
                     ready.delete();
