@@ -5,7 +5,7 @@ const workspacePreferenceValues={
   soundEnabled:['true','false'],galleryView:['covers','pages'],welcomeComplete:['yes','no']
 };
 const workspacePreferenceKeys=[...Object.keys(workspacePreferenceValues),
-  'soundVolume','usageStats','localProfile','customBrushes','swatchPalettes','brushSizes'];
+  'soundVolume','usageStats','localProfile','customBrushes','swatchPalettes','brushSizes','focusTools','focusPosition'];
 const validBackupId=value=>typeof value==='string'&&/^[a-z0-9:-]{1,140}$/i.test(value);
 const validCount=value=>Number.isSafeInteger(value)&&value>=0&&value<Number.MAX_SAFE_INTEGER;
 const validHex=value=>typeof value==='string'&&/^#[a-f0-9]{6}$/i.test(value);
@@ -37,6 +37,8 @@ function validateWorkspacePreferences(source){
           (brush.opacity===undefined||Number.isFinite(brush.opacity)&&brush.opacity>=0&&brush.opacity<=1)),
         swatchPalettes:()=>Array.isArray(value)&&value.every(palette=>plainRecord(palette)&&validBackupId(palette.id)&&
           typeof palette.name==='string'&&palette.name.length<=36&&Array.isArray(palette.colors)&&palette.colors.every(validHex)),
+        focusTools:()=>validFocusTools(value),
+        focusPosition:()=>validFocusPosition(value),
         brushSizes:()=>plainRecord(value)&&Object.entries(value).every(([id,size])=>validBackupId(id)&&Number.isFinite(size)&&size>=1&&size<=240)
       };
       if(!checks[key]())throw Error('Invalid preference');

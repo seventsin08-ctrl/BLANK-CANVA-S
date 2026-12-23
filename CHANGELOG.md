@@ -1,5 +1,11 @@
 # BlankCanvas releases
 
+## 1.9.1
+
+- Choose up to seven shortcuts in the focus circle, with an always-available eye to return to the studio.
+- Drag the focus circle to a comfortable position; quick placement and keyboard arrows also work. Position and shortcuts are saved and included in studio backups.
+- Keep the expanded circle within the workspace when rotating or resizing the device.
+
 ## 1.9.0
 
 - Added optional studio backup and restore for editable canvases, palettes, brushes, profiles, preferences, and progress.

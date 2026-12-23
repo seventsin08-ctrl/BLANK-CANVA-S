@@ -81,8 +81,8 @@ dialog{width:min(420px,calc(100% - 28px));max-height:85dvh;padding:0;border:1px 
 /* Distraction-free drawing */
 .focus #header,.focus #studioTools,.focus #footer,.focus #lessonHint{display:none}
 #focusControls{position:absolute;z-index:4;bottom:max(6px,env(safe-area-inset-bottom));left:50%;width:44px;height:44px;
-  transform:translateX(-50%);pointer-events:none}
-#focusDot{position:relative;width:44px;height:44px;border-radius:50%;pointer-events:auto;background:transparent;border:0}
+  transform:none;bottom:auto;pointer-events:none}
+#focusDot{position:relative;width:44px;height:44px;border-radius:50%;pointer-events:auto;background:transparent;border:0;touch-action:none;cursor:grab} #focusDot.dragging{cursor:grabbing} #focusDot.dragging::before{width:18px;height:18px}
 #focusDot:not(:disabled):hover{background:transparent}
 #focusDot::before{content:"";width:9px;height:9px;border-radius:50%;background:#666666b8;box-shadow:0 0 0 2px #f6f6f690;
   transition:width .18s ease,height .18s ease,background-color .18s ease}
@@ -92,19 +92,28 @@ dialog{width:min(420px,calc(100% - 28px));max-height:85dvh;padding:0;border:1px 
   background:linear-gradient(45deg,transparent 43%,var(--ink) 44% 56%,transparent 57%),
     linear-gradient(-45deg,transparent 43%,var(--ink) 44% 56%,transparent 57%)}
 #focusDock{position:absolute;bottom:46px;left:50%;width:clamp(184px,calc(100dvh - 76px),232px);aspect-ratio:1;
-  transform:translateX(-50%);border:1px solid var(--line);border-radius:50%;background:var(--surface);box-shadow:0 8px 28px #26262644;
-  animation:focus-dock-open .22s cubic-bezier(.2,.75,.3,1) both;transform-origin:50% calc(100% + 24px)}
+  transform:none;bottom:auto;border:1px solid var(--line);border-radius:50%;background:var(--surface);box-shadow:0 8px 28px #26262644;
+  animation:focus-dock-open .22s cubic-bezier(.2,.75,.3,1) both;transform-origin:50% 50%}
 #focusDock::before{content:"";position:absolute;inset:15%;border:1px dashed var(--line);border-radius:50%}
 #focusDock .icon{position:absolute;left:var(--x);top:var(--y);transform:translate(-50%,-50%);width:44px;min-width:44px;
   height:44px;padding:0;border:1px solid var(--line);border-radius:50%;color:var(--ink);background:var(--card);pointer-events:auto}
 #focusDock .icon:not(:disabled):hover,#focusDock .icon:focus-visible{background:var(--accent-bg);color:var(--accent)}
 #focusDock .icon:disabled{border-color:transparent}
 #focusDock .icon .ui-icon{--icon-size:19px}
-.focus-current{position:absolute;inset:35%;display:grid;place-content:center;justify-items:center;gap:5px;text-align:center;
+.focus-current{position:absolute;inset:34%;display:grid;place-content:center;justify-items:center;gap:3px;text-align:center;pointer-events:auto;border-radius:50%;border:1px solid var(--line);background:var(--card);padding:2px;
   color:var(--muted);font-size:10px;font-weight:700;overflow:hidden}
 .focus-current i{width:19px;height:19px;border-radius:50%;border:1px solid #909090}
 .focus-current span{max-width:80px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-@keyframes focus-dock-open{from{opacity:0;transform:translateX(-50%) scale(.8)}to{opacity:1;transform:translateX(-50%) scale(1)}}
+ .focus-current:hover,.focus-current:focus-visible{background:var(--accent-bg)}
+.focus-current small{font-size:10px;text-decoration:underline}
+.focus-choice-list{display:grid;gap:5px;max-height:36dvh;overflow:auto;overscroll-behavior:contain;padding:2px}
+.focus-choice{justify-content:flex-start}.focus-choice small{margin-left:auto;font-weight:650}
+.focus-choice.active{border-color:var(--accent);background:var(--accent-bg)}
+.focus-choice-count{font-weight:700}
+.focus-position-options{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
+.focus-position-options button{justify-content:center;padding:6px}
+.focus-editor-actions{display:flex;gap:6px;flex-wrap:wrap}.focus-editor-actions button{flex:1}
+@keyframes focus-dock-open{from{opacity:0;transform:scale(.8)}to{opacity:1;transform:scale(1)}}
 #dialogBody .focus-palette{display:grid;grid-template-columns:repeat(auto-fit,minmax(44px,1fr));gap:6px}
 #dialogBody .focus-palette :is(button,label){min-width:44px;height:44px;background:var(--card);border:1px solid var(--line);border-radius:9px}
 #dialogBody .focus-palette input[type=color]{width:32px;height:28px;min-height:0;padding:0;border:0;background:none}

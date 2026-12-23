@@ -86,7 +86,7 @@ Open the APK on your Android device. If Android asks for permission, allow your 
 | Tap the view indicator | Reset zoom and rotation |
 | Tap the eye, then the bottom dot | Hide the toolbar and open the focus dock |
 
-Tap the eye inside the focus dock to return to the full studio. Tap the canvas outside the dock to close it and resume drawing.
+Tap the eye inside the focus dock to return to the full studio. Tap the canvas outside the dock to close it and resume drawing. Drag the small focus circle anywhere on the workspace, or use the Edit tools button in the center of the open circle to choose up to seven shortcuts and quickly reposition it. Your layout is saved on the device and included in studio backups.
 
 ## Canvases and export
 

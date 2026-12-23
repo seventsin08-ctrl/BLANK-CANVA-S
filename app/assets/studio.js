@@ -1367,16 +1367,18 @@ function setFingerDrawing(enabled){
 }
 function toggleFocusDock(open=$('focusDock').hidden){
   $('focusDock').hidden=!open;
+  if(open)layoutFocusDock();
   $('focusDot').setAttribute('aria-expanded',String(open));
   const label=open?'Close focus dock':'Open focus dock';
   $('focusDot').setAttribute('aria-label',label);
-  $('focusDot').title=label;
+  $('focusDot').title=label+' · Drag to move';
   if(open)setPanel(false);
 }
 function toggleFocus(){
   const focused=document.body.classList.toggle('focus');
   toggleFocusDock(false);toggleTray(false);toggleWheel(false);setPanel(false);
   $('focusControls').hidden=!focused;
+  if(focused)layoutFocusDock();
   if(window.AndroidStudio)window.AndroidStudio.setFocus(focused);
   (focused?$('focusDot'):$('focus')).focus({preventScroll:true});
 }
@@ -1435,23 +1437,162 @@ all('[data-icon]').forEach(node=>{
   if(node.tagName==='BUTTON'&&node.getAttribute('aria-label')&&!node.title)node.title=node.getAttribute('aria-label');
 });
 const focusCommands=[
-  ['Choose brush','pencil',gallery],
-  ['Choose color','palette',showFocusColors],
-  ['Drawing tools','ruler',showFocusTools],
-  ['Layers and guides','layers',()=>{setPanel(true);$('closePanel').focus({preventScroll:true});}],
-  ['Show drawing controls','eye',toggleFocus],
-  ['Export canvas','export',showExport],
-  ['Undo','undo',()=>restoreHistory(undo,redo),'focusUndo'],
-  ['Redo','redo',()=>restoreHistory(redo,undo),'focusRedo']
+  ['brush','Choose brush','pencil',gallery],
+  ['color','Choose color','palette',showFocusColors],
+  ['tools','Drawing tools','ruler',showFocusTools],
+  ['layers','Layers and guides','layers',()=>{setPanel(true);$('closePanel').focus({preventScroll:true});}],
+  ['eye','Show drawing controls','eye',toggleFocus],
+  ['export','Export canvas','export',showExport],
+  ['undo','Undo','undo',()=>restoreHistory(undo,redo),'focusUndo'],
+  ['redo','Redo','redo',()=>restoreHistory(redo,undo),'focusRedo'],
+  ['eraser','Eraser','eraser',()=>chooseTool('eraser')],
+  ['fill','Fill bucket','fill',()=>chooseTool('fill')],
+  ['drop','Eyedropper','drop',()=>chooseTool('drop')],
+  ['line','Line','line',()=>chooseTool('line')],
+  ['rect','Rectangle','square',()=>chooseTool('rect')],
+  ['ellipse','Ellipse','circle',()=>chooseTool('ellipse')],
+  ['select','Select & transform','expand',()=>chooseTool('select')],
+  ['lasso','Lasso Duplicate','lasso',()=>chooseTool('lasso')],
+  ['pan','Pan canvas','hand',()=>chooseTool('pan')],
+  ['text','Annotation','type',()=>chooseTool('text')],
+  ['fit','Fit canvas','expand',()=>resetView(true)]
 ];
-for(const [index,[label,icon,run,key]] of focusCommands.entries()){
-  const angle=(index-2)*Math.PI/4;
-  const control=iconButton(label,icon,()=>focusAction(run));
-  control.style.setProperty('--x',(50+Math.cos(angle)*35)+'%');
-  control.style.setProperty('--y',(50+Math.sin(angle)*35)+'%');
-  if(key)control.id=key;
-  $('focusDock').append(control);
+const defaultFocusTools=['brush','color','tools','layers','export','undo','redo'];
+const focusToolKeys=new Set(focusCommands.filter(([key])=>key!=='eye').map(([key])=>key));
+const focusButtons=new Map();
+function validFocusTools(value){
+  return Array.isArray(value)&&value.length<=7&&new Set(value).size===value.length&&value.every(key=>focusToolKeys.has(key));
 }
+function validFocusPosition(value){
+  return !!value&&[value.x,value.y].every(n=>typeof n==='number'&&Number.isFinite(n)&&n>=0&&n<=1);
+}
+function readFocusPref(key,validate,fallback){
+  try{const value=JSON.parse(activePref(key));return validate(value)?value:fallback;}catch{return fallback;}
+}
+let focusTools=readFocusPref('focusTools',validFocusTools,[...defaultFocusTools]);
+let focusPosition=readFocusPref('focusPosition',validFocusPosition,{x:.5,y:1});
+function drawFocusTools(){
+  const visible=[...focusTools];
+  visible.splice(Math.min(4,visible.length),0,'eye');
+  for(const [key,control] of focusButtons){
+    const index=visible.indexOf(key);
+    control.hidden=index===-1;
+    if(index<0)continue;
+    const angle=index*2*Math.PI/visible.length-Math.PI/2;
+    control.style.setProperty('--x',(50+Math.cos(angle)*35)+'%');
+    control.style.setProperty('--y',(50+Math.sin(angle)*35)+'%');
+  }
+}
+for(const [key,label,icon,run,id] of focusCommands){
+  const control=iconButton(label,icon,()=>focusAction(run));
+  if(id)control.id=id;
+  focusButtons.set(key,control);$('focusDock').append(control);
+}
+drawFocusTools();
+function setFocusPosition(value,save=true){
+  focusPosition={x:clamp(value.x,0,1),y:clamp(value.y,0,1)};
+  if(save)activePref('focusPosition',JSON.stringify(focusPosition));
+  layoutFocusDock();
+}
+function layoutFocusDock(){
+  if($('focusControls').hidden)return;
+  const {width:w,height:h}=$('workspace').getBoundingClientRect();
+  if(!w||!h)return;
+  const pad=6, travelX=Math.max(0,w-44-pad*2),travelY=Math.max(0,h-44-pad*2);
+  const x=pad+focusPosition.x*travelX,y=pad+focusPosition.y*travelY;
+  const controls=$('focusControls');
+  controls.style.left=x+'px';controls.style.top=y+'px';
+  const cx=x+22,cy=y+22;
+  const size=Math.max(0,Math.min(232,w-2*pad,h-2*pad));
+  const dock=$('focusDock');
+  dock.style.width=size+'px';
+  const candidates=[
+    [cx-size/2, y-size-6],[cx-size/2,y+44+6],
+    [x-size-6,cy-size/2],[x+44+6,cy-size/2]
+  ];
+  const clampBox=([left,top])=>[clamp(left,pad,Math.max(pad,w-size-pad)),clamp(top,pad,Math.max(pad,h-size-pad))];
+  const score=([left,top])=>Math.max(0,Math.min(left+size,x+44)-Math.max(left,x))*Math.max(0,Math.min(top+size,y+44)-Math.max(top,y))*1000+
+    Math.hypot(left+size/2-cx,top+size/2-cy);
+  const [left,top]=candidates.map(clampBox).sort((a,b)=>score(a)-score(b))[0];
+  dock.style.left=(left-x)+'px';dock.style.top=(top-y)+'px';
+}
+function reloadFocusPreferences(){
+  focusTools=readFocusPref('focusTools',validFocusTools,[...defaultFocusTools]);
+  focusPosition=readFocusPref('focusPosition',validFocusPosition,{x:.5,y:1});
+  drawFocusTools();layoutFocusDock();
+}
+function showFocusCustomize(){
+  const chosen=[...focusTools];
+  const description=document.createElement('p');description.textContent='Choose up to seven shortcuts. The eye always stays so you can return to the studio. Drag the small circle anywhere on the canvas.';
+  const count=document.createElement('p');count.setAttribute('aria-live','polite');count.className='focus-choice-count';
+  const list=document.createElement('div');list.className='focus-choice-list';
+  const choices=[];
+  function sync(){
+    count.textContent=chosen.length+' / 7 shortcuts selected';
+    for(const [key,control] of choices){
+      setPressed(control,chosen.includes(key));
+      control.disabled=!chosen.includes(key)&&chosen.length>=7;
+      control.querySelector('small').textContent=chosen.includes(key)?'Selected':'';
+    }
+  }
+  for(const [key,label,icon] of focusCommands){
+    if(key==='eye')continue;
+    const control=button(label,()=>{
+      const index=chosen.indexOf(key);
+      if(index>=0)chosen.splice(index,1);else if(chosen.length<7)chosen.push(key);
+      sync();
+    },icon,'dialog-action focus-choice');
+    const badge=document.createElement('small');control.append(badge);
+    choices.push([key,control]);list.append(control);
+  }
+  const positions=document.createElement('div');positions.className='focus-position-options';
+  for(const [label,x,y] of [['Left',0,.5],['Right',1,.5],['Top',.5,0],['Bottom',.5,1]]){
+    positions.append(button(label,()=>{setFocusPosition({x,y});showToast('Focus circle moved.');},null,'dialog-action'));
+  }
+  const positionLabel=document.createElement('p');positionLabel.textContent='Quick position';
+  const actions=document.createElement('div');actions.className='focus-editor-actions';
+  actions.append(button('Reset tools',()=>{chosen.splice(0,chosen.length,...defaultFocusTools);sync();},null,'dialog-action'),
+    button('Save shortcuts',()=>{
+      focusTools=[...chosen];activePref('focusTools',JSON.stringify(focusTools));drawFocusTools();closeDialog();
+      showToast('Focus dock customized.');
+    },null,'primary'));
+  sync();dialog('Customize focus dock',[description,count,list,positionLabel,positions,actions]);
+}
+$('focusCustomize').onclick=()=>focusAction(showFocusCustomize);
+let focusDrag=null,suppressFocusClick=false;
+const focusDot=$('focusDot');
+focusDot.addEventListener('pointerdown',event=>{
+  if(event.button!==0||focusDrag)return;
+  const box=$('focusControls').getBoundingClientRect();
+  focusDrag={id:event.pointerId,startX:event.clientX,startY:event.clientY,offsetX:event.clientX-box.left,offsetY:event.clientY-box.top,moved:false};
+  focusDot.setPointerCapture(event.pointerId);
+});
+focusDot.addEventListener('pointermove',event=>{
+  if(!focusDrag||focusDrag.id!==event.pointerId)return;
+  if(!focusDrag.moved&&Math.hypot(event.clientX-focusDrag.startX,event.clientY-focusDrag.startY)<6)return;
+  focusDrag.moved=true;focusDot.classList.add('dragging');
+  const rect=$('workspace').getBoundingClientRect();
+  setFocusPosition({x:(event.clientX-rect.left-focusDrag.offsetX-6)/Math.max(1,rect.width-56),
+    y:(event.clientY-rect.top-focusDrag.offsetY-6)/Math.max(1,rect.height-56)},false);
+});
+function finishFocusDrag(event){
+  if(!focusDrag||focusDrag.id!==event.pointerId)return;
+  suppressFocusClick=true;
+  if(focusDrag.moved)activePref('focusPosition',JSON.stringify(focusPosition));
+  else if(event.type==='pointerup')toggleFocusDock();
+  focusDrag=null;focusDot.classList.remove('dragging');
+  if(focusDot.hasPointerCapture(event.pointerId))focusDot.releasePointerCapture(event.pointerId);
+  setTimeout(()=>{suppressFocusClick=false;},250);
+}
+focusDot.addEventListener('pointerup',finishFocusDrag);
+focusDot.addEventListener('pointercancel',finishFocusDrag);
+focusDot.addEventListener('lostpointercapture',finishFocusDrag);
+focusDot.addEventListener('keydown',event=>{
+  const shift={ArrowLeft:[-.08,0],ArrowRight:[.08,0],ArrowUp:[0,-.08],ArrowDown:[0,.08]}[event.key];
+  if(!shift)return;
+  event.preventDefault();event.stopPropagation();setFocusPosition({x:focusPosition.x+shift[0],y:focusPosition.y+shift[1]});
+});
+new ResizeObserver(layoutFocusDock).observe($('workspace'));
 const wheelBrushes=Object.entries(brushes).filter(([,profile])=>!profile.extra);
 for(const [i,[key,profile]] of wheelBrushes.entries()){
   const angle=(i/wheelBrushes.length)*2*Math.PI-Math.PI/2;
@@ -1516,6 +1657,7 @@ $('trayGallery').onclick=gallery;
 $('theme').onclick=toggleTheme;
 $('focus').onclick=toggleFocus;
 $('focusDot').onclick=event=>{
+  if(suppressFocusClick&&event.detail!==0){suppressFocusClick=false;return;}
   toggleFocusDock();
   if(event.detail===0&&!$('focusDock').hidden)$('focusDock').querySelector('button').focus();
 };
