@@ -1,6 +1,7 @@
 /* Color belongs to the artwork. Both interface themes use neutral surfaces. */
 :root{
   color-scheme:light;
+  -webkit-tap-highlight-color:transparent;
   --surface:#ffffff;--card:#fafafa;--desk:#eeeeee;--line:#d4d4d4;--ink:#151515;--muted:#595959;
   --accent:#242424;--accent-bg:#e8e8e8;--paper:#ffffff;--shadow:0 8px 26px #0002;
   --button:#f3f3f3;--button-hover:#e4e4e4;--solid:#171717;--solid-hover:#333333;--on-solid:#ffffff;

@@ -1,5 +1,9 @@
 # BlankCanvas releases
 
+## 1.7.1
+
+- Removed the default blue tap highlight in Android WebView. Buttons keep their pressed animation, and keyboard focus stays visible in both themes.
+
 ## 1.7.0
 
 - Redesigned the buttons with Flaticon UIcons, clearer selection states, and rounded touch targets.
