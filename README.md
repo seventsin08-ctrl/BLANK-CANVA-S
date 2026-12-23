@@ -23,7 +23,18 @@ BlankCanvas is an Android sketchbook by [BlackGate](https://blackgateofficialweb
   </tr>
 </table>
 
-<img src="docs/screenshots/sketch-studio.jpg" width="920" alt="Tablet studio with a pavilion sketch, floating drawing tools, and the layers and precision panel" />
+<img src="docs/screenshots/sketch-studio.jpg" width="920" alt="Tablet studio with a pavilion sketch, the edge toolbar, and the layers and precision panel" />
+
+### Drawing in focus mode
+
+<table>
+  <tr><th width="33%">Studio toolbar</th><th width="33%">Canvas with the dot</th><th width="33%">Circular dock</th></tr>
+  <tr>
+    <td align="center"><img src="docs/screenshots/studio-toolbar.jpg" width="250" alt="The eye button in the top corner and drawing tools below the canvas" /></td>
+    <td align="center"><img src="docs/screenshots/focus-canvas.jpg" width="250" alt="Distraction-free canvas with a small dot at the bottom" /></td>
+    <td align="center"><img src="docs/screenshots/focus-dock.jpg" width="250" alt="Expanded circular dock with brush, color, layers, history, and export controls" /></td>
+  </tr>
+</table>
 
 <details>
   <summary>See welcome and canvas settings</summary>
@@ -33,7 +44,7 @@ BlankCanvas is an Android sketchbook by [BlackGate](https://blackgateofficialweb
 
 ## Highlights
 
-- **Sketch Studio** with pressure-sensitive drawing, a brush and color tray, a circular brush selector, and collapsible layers and precision panels.
+- **Sketch Studio** with pressure-sensitive drawing, a brush and color tray, layers, and precision guides. The eye button opens focus mode, where a small dot gives you access to a circular dock.
 - **Precision tools** for grids, snapping, measurements, symmetry, and annotations.
 - **Sketchbook library** with customizable covers, artwork previews, search, rename, duplicate, and recovery from Recently deleted.
 - **Editable backups** keep layers, reference images, and canvas settings in one offline file.
@@ -57,6 +68,9 @@ Open the APK on your Android device. If Android asks for permission, allow your 
 | Spread or pinch with two fingers | Zoom the canvas |
 | Twist with two fingers in 2D | Rotate the canvas |
 | Tap the view indicator | Reset zoom and rotation |
+| Tap the eye, then the bottom dot | Hide the toolbar and open the focus dock |
+
+Tap the eye inside the focus dock to return to the full studio. Tap the canvas outside the dock to close it and resume drawing.
 
 ## Canvases and export
 

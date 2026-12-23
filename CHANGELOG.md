@@ -1,5 +1,12 @@
 # BlankCanvas releases
 
+## 1.6.0
+
+- Moved the regular studio controls outside the drawing area.
+- Added an eye button that hides the controls in focus mode. The small dot opens a circular dock for brushes, color, layers, guides, undo, redo, and export.
+- Brush and tool selections close the focus dock so you can return to drawing straight away.
+- Updated the drawing lesson and GitHub screenshots to show how to use focus mode.
+
 ## 1.5.0
 
 - Redesigned Home as a sketchbook library with selectable covers, live artwork thumbnails, and a page view.

@@ -26,7 +26,7 @@
   ];
   const lessons = [
     {title:'Make your first sketch',art:'brush',minutes:2,text:'Try a brush stroke and undo it with a gesture.',
-      steps:[['Open the brush tray','Tap the brush name to open the tray. Pick a tool and a color, then tap Close brush tray to give yourself more space. The circle button opens the brush wheel.'],['Make a mark','Drag across the paper. A compatible stylus can vary line thickness with pressure.'],['Undo with two fingers','Tap and lift two fingers together to undo. Tap three fingers together to redo. The arrows do the same thing.']]},
+      steps:[['Open the brush tray','Tap the brush name to open the tray. Pick a tool and a color, then tap Close brush tray to give yourself more space. The circle button opens the brush wheel.'],['Make a mark','Drag across the paper. A compatible stylus can vary line thickness with pressure.'],['Undo with two fingers','Tap and lift two fingers together to undo. Tap three fingers together to redo. The arrows do the same thing.'],['Clear the canvas view','Tap the eye in the top corner. Tap the dot near the bottom to open the circular dock. Choose the eye in the dock to bring back the full toolbar.']]},
     {title:'Use guides and gestures',art:'precision',minutes:3,text:'Try a grid, snapping, measurements, and canvas rotation.',
       steps:[['Turn on a guide','Open Studio panels and choose Square grid under Precision.'],['Try snapping and measuring','Tap Snap to align shape endpoints to the grid, or tap Measure and drag to read distance and angle.'],['Move the view','Spread or twist two fingers to zoom or rotate. Tap the view indicator to fit the canvas again.']]},
     {title:'Build with layers',art:'workspace',minutes:2,text:'Keep parts of a drawing separate so you can edit them independently.',
@@ -67,6 +67,7 @@
   });
 
   function navigate(next, moveFocus=true){
+    if(document.body.classList.contains('focus'))toggleFocus();
     screen=next;
     if(nav.some(([key])=>key===next))lastSection=next;
     portal.hidden=false;
@@ -93,8 +94,7 @@
   }
   function back(){
     if(screen==='studio'){
-      if(!$('wheel').hidden||$('studio').classList.contains('panels-open'))return false;
-      navigate('home');return true;
+      $('projects').click();return true;
     }
     if(screen==='welcome'&&slide>0){changeSlide(slide-1);return true;}
     if(screen==='plan'){navigate(planFrom);return true;}
@@ -373,7 +373,7 @@
       '<button class="setting-row" id="settingsProfile"><span>Profile &amp; account</span>'+glyph('forward')+'</button>'+
       '<button class="setting-row" data-plan><span>Studio Plus example</span>'+glyph('forward')+'</button>'+
       '<button class="setting-row" id="settingsLegal"><span>About &amp; legal</span>'+glyph('forward')+'</button>'+
-      '<div class="setting-row"><span>Version</span><small>1.5.0</small></div></div>');
+      '<div class="setting-row"><span>Version</span><small>1.6.0</small></div></div>');
     $('portalDark').checked=document.documentElement.classList.contains('dark');
     $('portalDark').onchange=toggleTheme;
     $('fingerDrawing').checked=fingerDrawing;
@@ -460,7 +460,7 @@
   ];
   function legal(){
     portal.innerHTML=chrome('<div class="detail-back"></div>'+
-      heading('BLACKGATE OFFICIAL APPS','About &amp; legal','BlankCanvas 1.5.0 · Updated December 2026')+
+      heading('BLACKGATE OFFICIAL APPS','About &amp; legal','BlankCanvas 1.6.0 · Updated December 2026')+
       '<div class="legal-content">'+legalSections.map(([title,sections])=>'<section><h2>'+title+'</h2>'+
         sections.map(([heading,paragraphs])=>'<h3>'+heading+'</h3>'+paragraphs.map(p=>'<p>'+p+'</p>').join('')).join('')+'</section>').join('')+'</div>');
     appendActions('.detail-back',action('Back to settings',()=>navigate('settings'),'back','portal-button subtle'));

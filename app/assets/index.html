@@ -20,17 +20,50 @@
   <button class="brand icon" id="projects" aria-label="Home" title="Home"><img src="mark.svg" alt=""></button>
   <span class="divider"></span>
   <div class="document"><button id="title" title="Rename canvas">Pavilion Study</button><span><i></i><span id="saveStatus">On this device</span></span></div>
-  <div class="top-actions"><button class="icon" data-icon="sliders" id="canvasOptions" aria-label="Canvas options"></button><button class="icon" data-icon="moon" id="theme" aria-label="Toggle dark mode"></button><button class="icon" data-icon="expand" id="focus" aria-label="Toggle distraction-free mode"></button><button class="primary" id="export" aria-label="Export" title="Export"><span data-icon="export"></span><span>Export</span></button></div>
+  <div class="top-actions"><button class="icon" data-icon="sliders" id="canvasOptions" aria-label="Canvas options"></button><button class="icon" data-icon="moon" id="theme" aria-label="Toggle dark mode"></button><button class="primary" id="export" aria-label="Export" title="Export"><span data-icon="export"></span><span>Export</span></button><button class="icon" data-icon="eye" id="focus" aria-label="Hide drawing controls" aria-controls="focusControls"></button></div>
 </header>
 <main id="studio">
   <section id="workspace" aria-label="Drawing workspace">
     <canvas id="canvas" aria-label="Drawing canvas" tabindex="0"></canvas>
     <div id="lessonHint" class="float" hidden></div>
-    <div class="canvas-caption"><span></span><span id="surfaceLabel">FIXED PAPER</span></div>
-    <div class="history float">
-      <button class="icon" data-icon="undo" id="undo" aria-label="Undo"></button>
-      <button class="icon" data-icon="redo" id="redo" aria-label="Redo"></button>
+    <div id="focusControls" hidden>
+      <div id="focusDock" role="group" aria-label="Focus dock" hidden>
+        <span class="focus-current" aria-hidden="true"><i id="focusColor"></i><span id="focusBrush"></span></span>
+      </div>
+      <button class="icon" id="focusDot" aria-label="Open focus dock" aria-expanded="false" aria-controls="focusDock"></button>
     </div>
+    <aside id="inspector" aria-label="Studio panels">
+      <div class="inspector-head"><span data-icon="sliders"></span><strong>Studio</strong><button class="icon" data-icon="close" id="closePanel" aria-label="Close studio panels"></button></div>
+      <div id="sketchPanels">
+        <details open>
+          <summary><span data-icon="pencil"></span> Brush <span class="chevron" data-icon="chevron"></span></summary>
+          <div class="section-body">
+            <div class="brush-card"><div id="brushPreview" class="instrument graphite"></div><div><strong id="brushName">Graphite</strong><small id="brushDescription">Grainy pencil</small></div><button class="icon" data-icon="grid" id="galleryBtn" aria-label="Brush gallery"></button></div>
+            <label class="range-label" for="size">Size <output id="sizeValue">6 px</output></label><input type="range" id="size" min="1" max="90" value="6">
+            <label class="range-label" for="opacity">Opacity <output id="opacityValue">100%</output></label><input type="range" id="opacity" min="5" max="100" value="100">
+            <div id="palette" class="palette" aria-label="Brush colors"></div>
+            <button class="text-button mobile-tools" id="mobileTools">Ellipse · Annotation</button>
+          </div>
+        </details>
+        <details open>
+          <summary><span data-icon="layers"></span> Layers <span class="chevron" data-icon="chevron"></span></summary>
+          <div class="section-body">
+            <div id="layers"></div>
+            <div class="layer-actions"><button class="text-button" id="newLayer"><span data-icon="plus"></span> Layer</button><button class="icon" id="import" data-icon="image" aria-label="Import reference image"></button><button class="icon" id="layerOptions" data-icon="more" aria-label="Layer options"></button></div>
+          </div>
+        </details>
+        <details id="precisionPanel" open>
+          <summary><span data-icon="ruler"></span> Precision <span class="chevron" data-icon="chevron"></span></summary>
+          <div class="section-body precision">
+            <label class="field">Guides<select id="guide" aria-label="Guides"><option value="off">Off</option><option value="dots">Dot grid</option><option value="grid">Square grid</option></select></label>
+            <div class="chips"><button id="snap">Snap</button><button id="symmetry">Mirror</button><button id="measure">Measure</button></div>
+            <label class="field">Surface<select id="surface" aria-label="Surface"><option value="fixed">Fixed paper</option><option value="infinite">Infinite canvas</option></select></label>
+          </div>
+        </details>
+      </div>
+    </aside>
+  </section>
+  <div id="studioTools" role="group" aria-label="Studio tools">
     <div id="brushDock">
       <div id="wheel" class="wheel float" hidden></div>
       <div class="brush-switch float">
@@ -43,7 +76,7 @@
         <div id="trayBrushes" class="tray-brushes" aria-label="Brushes"></div>
       </section>
     </div>
-    <div class="dock float" aria-label="Drawing tools">
+    <div class="dock" role="group" aria-label="Drawing tools">
       <button class="icon selected" data-tool="brush" data-icon="pencil" aria-label="Brush"></button>
       <button class="icon" data-tool="eraser" data-icon="eraser" aria-label="Eraser"></button>
       <button class="icon" data-tool="line" data-icon="line" aria-label="Line"></button>
@@ -52,40 +85,14 @@
       <button class="icon optional" data-tool="text" data-icon="type" aria-label="Annotation"></button>
       <span class="divider"></span>
       <button class="icon" data-tool="pan" data-icon="hand" aria-label="Pan canvas"></button>
-      <button class="icon panel-toggle" data-icon="layers" id="panelToggle" aria-label="Studio panels" aria-expanded="false" aria-controls="inspector"></button>
+      <button class="icon" data-icon="layers" id="panelToggle" aria-label="Studio panels" aria-expanded="false" aria-controls="inspector"></button>
     </div>
-    <div class="zoom float"><button class="icon" data-icon="minus" id="zoomOut" aria-label="Zoom out"></button><button id="zoomReadout" title="Fit canvas">100%</button><button class="icon" data-icon="plus" id="zoomIn" aria-label="Zoom in"></button></div>
-  </section>
-  <aside id="inspector" aria-label="Studio panels">
-    <div class="inspector-head"><span data-icon="sliders"></span><strong>Studio</strong><button class="icon" data-icon="close" id="closePanel" aria-label="Close studio panels"></button></div>
-    <div id="sketchPanels">
-      <details open>
-        <summary><span data-icon="pencil"></span> Brush <span class="chevron" data-icon="chevron"></span></summary>
-        <div class="section-body">
-          <div class="brush-card"><div id="brushPreview" class="instrument graphite"></div><div><strong id="brushName">Graphite</strong><small id="brushDescription">Grainy pencil</small></div><button class="icon" data-icon="grid" id="galleryBtn" aria-label="Brush gallery"></button></div>
-          <label class="range-label" for="size">Size <output id="sizeValue">6 px</output></label><input type="range" id="size" min="1" max="90" value="6">
-          <label class="range-label" for="opacity">Opacity <output id="opacityValue">100%</output></label><input type="range" id="opacity" min="5" max="100" value="100">
-          <div id="palette" class="palette" aria-label="Brush colors"></div>
-          <button class="text-button mobile-tools" id="mobileTools">Ellipse · Annotation</button>
-        </div>
-      </details>
-      <details open>
-        <summary><span data-icon="layers"></span> Layers <span class="chevron" data-icon="chevron"></span></summary>
-        <div class="section-body">
-          <div id="layers"></div>
-          <div class="layer-actions"><button class="text-button" id="newLayer"><span data-icon="plus"></span> Layer</button><button class="icon" id="import" data-icon="image" aria-label="Import reference image"></button><button class="icon" id="layerOptions" data-icon="more" aria-label="Layer options"></button></div>
-        </div>
-      </details>
-      <details id="precisionPanel" open>
-        <summary><span data-icon="ruler"></span> Precision <span class="chevron" data-icon="chevron"></span></summary>
-        <div class="section-body precision">
-          <label class="field">Guides<select id="guide" aria-label="Guides"><option value="off">Off</option><option value="dots">Dot grid</option><option value="grid">Square grid</option></select></label>
-          <div class="chips"><button id="snap">Snap</button><button id="symmetry">Mirror</button><button id="measure">Measure</button></div>
-          <label class="field">Surface<select id="surface" aria-label="Surface"><option value="fixed">Fixed paper</option><option value="infinite">Infinite canvas</option></select></label>
-        </div>
-      </details>
+    <div class="history" role="group" aria-label="History">
+      <button class="icon" data-icon="undo" id="undo" aria-label="Undo"></button>
+      <button class="icon" data-icon="redo" id="redo" aria-label="Redo"></button>
     </div>
-  </aside>
+    <div class="zoom" role="group" aria-label="Canvas view"><button class="icon" data-icon="minus" id="zoomOut" aria-label="Zoom out"></button><button id="zoomReadout" title="Fit canvas">100%</button><button class="icon" data-icon="plus" id="zoomIn" aria-label="Zoom in"></button></div>
+  </div>
 </main>
 <footer id="footer"><span><i></i> Offline workspace</span><span id="statusLine" role="status"></span><span id="footerSurface">1400 × 1000 px</span></footer>
 <input type="file" accept="image/*" id="imageFile" hidden>
