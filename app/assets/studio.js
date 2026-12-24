@@ -571,6 +571,7 @@ function makeBuffer(w=PAPER.width,h=PAPER.height){
 }
 const lowerStack=makeBuffer(), upperStack=makeBuffer(), paperDraft=makeBuffer();
 const screenDraft=makeBuffer(1,1), overflowBuffer=makeBuffer(1,1);
+const liveTipBuffer=makeBuffer(1,1);
 function sameSignature(a,b){
   return a?.length===b.length&&b.every((value,i)=>value===a[i]);
 }
@@ -601,7 +602,12 @@ function layerImage(layer,raster,signature,configure,w,h,draft,pending){
   if(!pending)return buffer;
   if(draft.width!==w||draft.height!==h){draft.width=w;draft.height=h;}
   const g=draft.getContext('2d');
-  const textured=pending.type==='stroke'&&(pending.tip||pending.rough>0||texturedBrushes.includes(pending.brush));
+  const live=pending===preview&&gesture?.realtime;
+  const fade=live&&gesture.stabilizer.fade&&(gesture.stabilizer.startFade||gesture.stabilizer.endFade);
+  const tail=live?realtimeStrokeTail(pending.points,live.raw,live.viewScale):[];
+  const textured=!fade&&pending.type==='stroke'&&(pending.tip||pending.rough>0||texturedBrushes.includes(pending.brush));
+  const display=fade||tail.length?{...pending,points:pending.points.concat(tail)}:pending;
+  if(fade)display.points=fadeFinishedStroke(display.points,gesture.stabilizer);
   if(!textured||draft.pending!==pending||draft.base!==buffer||draft.baseSignature!==buffer.signature||draft.baseOps!==buffer.ops){
     resetContext(g,w,h);g.drawImage(buffer,0,0);
     draft.pending=textured?pending:null;
@@ -611,9 +617,19 @@ function layerImage(layer,raster,signature,configure,w,h,draft,pending){
       copies:(pending.copies??[]).map(()=>({first:0,random:randomSource(pending.seed)}))
     }:null;
   }
-  configure(g);drawOp(g,pending,draft.texture);
+  configure(g);drawOp(g,textured?pending:display,draft.texture);
   if(textured)for(const sample of [draft.texture.normal,draft.texture.mirror,...draft.texture.copies])
     sample.first=pending.points.length;
+  if(textured&&tail.length){
+    // Keep the moving tip out of the cached stroke and continue the same texture sequence.
+    if(liveTipBuffer.width!==w||liveTipBuffer.height!==h){liveTipBuffer.width=w;liveTipBuffer.height=h;}
+    const tip=liveTipBuffer.getContext('2d');
+    resetContext(tip,w,h);tip.drawImage(draft,0,0);configure(tip);
+    const clone=sample=>({first:sample.first,random:sample.random.clone()});
+    const {normal,mirror,copies}=draft.texture;
+    drawOp(tip,display,{normal:clone(normal),mirror:clone(mirror),copies:copies.map(clone)});
+    return liveTipBuffer;
+  }
   return draft;
 }
 function stackImage(stack,layers,raster){
@@ -892,10 +908,14 @@ function trackTouch(event){
 function appendStrokeSample(event,rect){
   const raw=toPaper(localPoint(event,rect));
   let point=preview.type==='effect-guide'?raw:freehandPoint(raw,gesture.rawStart);
-  const last=preview.points.at(-1),settings=gesture.stabilizer;
-  if(gesture.realtime)point=sampleRealtimeStroke(gesture.realtime,point,event.timeStamp);
+  const settings=gesture.stabilizer;
+  if(gesture.realtime){
+    point=sampleRealtimeStroke(gesture.realtime,point,event.timeStamp);
+    if(gesture.realtime.corner)preview.points.push(gesture.realtime.corner);
+  }
   else if(settings?.strength&&settings.method==='realtime'&&project.precision.ruler==='off')
-    point=stabilizedPoint(last,point,settings,gesture.strokeViewScale);
+    point=stabilizedPoint(preview.points.at(-1),point,settings,gesture.strokeViewScale);
+  const last=preview.points.at(-1);
   const threshold=gesture.realtime ? .24/gesture.strokeViewScale : .3;
   if(Math.hypot(point.x-last.x,point.y-last.y)>threshold)preview.points.push(point);
 }
@@ -1009,7 +1029,12 @@ function finishPointer(event,canceled=false) {
       if(preview.type==='stroke'||preview.type==='special'){
         const last=preview.points.at(-1);
         const end=freehandPoint(endpoint,gesture.rawStart);
-        if(gesture.realtime)finishRealtimeStroke(preview.points,end,gesture.strokeViewScale);
+        if(gesture.realtime){
+          const {raw,viewScale}=gesture.realtime;
+          // Ignore small pointer-up coordinate noise and keep the point shown under the pen.
+          const finalTip=Math.hypot(end.x-raw.x,end.y-raw.y)*viewScale>.5?end:raw;
+          preview.points.push(...realtimeStrokeTail(preview.points,finalTip,viewScale));
+        }
         else if(Math.hypot(end.x-last.x,end.y-last.y)>.3)preview.points.push({...end,p:last.p});
         const settings=gesture.stabilizer;
         if(settings?.strength&&settings.method==='after'&&project.precision.ruler==='off')

@@ -1,5 +1,10 @@
 # BlankCanvas releases
 
+## 1.15.10
+
+- Real Time stabilization preserves deliberate corners at high strength and shows the stroke tip while the pen is down.
+- Force Fade previews both tapered ends during a stabilized Real Time stroke, so the tip keeps its shape when you lift the pen.
+
 ## 1.15.9
 
 - Refined the Real Time stabilizer to steady slow strokes and follow faster pen movement more closely across different stylus sampling rates.

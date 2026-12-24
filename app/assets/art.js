@@ -16,10 +16,12 @@ function segment(ctx, x, y, a, b, color, width = 1) {
 }
 
 function randomSource(seed) {
-  return () => {
+  const random = () => {
     seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
     return seed / 4294967296;
   };
+  random.clone = () => randomSource(seed);
+  return random;
 }
 
 function pavilion(ctx) {
