@@ -187,49 +187,6 @@ function botanical(ctx) {
   ctx.restore();
 }
 
-function drawOpeningCover(g,w,h,artwork){
-  const side=Math.min(w,h),inset=side*.073;
-  const navy=g.createLinearGradient(0,0,w,h);
-  navy.addColorStop(0,'#1c3046');
-  navy.addColorStop(1,'#0e1727');
-  g.fillStyle=navy;g.fillRect(0,0,w,h);
-  g.fillStyle='#0b122454';g.fillRect(0,0,side*.026,h);
-  g.strokeStyle='#c9bc8c59';
-  g.lineWidth=1;g.strokeRect(inset*.58,inset*.58,w-inset*1.16,h-inset*1.16);
-
-  g.textAlign='center';
-  g.textBaseline='middle';
-  g.fillStyle='#efd79a';
-  g.font='600 '+Math.round(Math.max(12,side*.035))+'px sans-serif';
-  g.fillText('BlackGate',w/2,h*.15,w-2*inset);
-  g.fillStyle='#fff8e9';
-  g.font=Math.round(side*.147)+'px Georgia, serif';
-  g.fillText('BlankCanvas',w/2,h*.25,w-2*inset);
-
-  const aspect=artwork?artwork.naturalWidth/artwork.naturalHeight:1.6;
-  const pictureWidth=Math.min(w-2*inset,h*.45*aspect);
-  const pictureHeight=pictureWidth/aspect;
-  const x=(w-pictureWidth)/2,y=h*.55-pictureHeight/2;
-  if(artwork){
-    g.save();
-    g.shadowColor='#070c19a0';
-    g.shadowBlur=side*.051;
-    g.shadowOffsetY=side*.018;
-    g.fillStyle='#0a1423';
-    g.fillRect(x,y,pictureWidth,pictureHeight);
-    g.restore();
-    g.drawImage(artwork,x,y,pictureWidth,pictureHeight);
-    g.strokeStyle='#e8d5a597';
-    g.strokeRect(x-.5,y-.5,pictureWidth+1,pictureHeight+1);
-    g.fillStyle='#fff8e9';
-    g.font='italic '+Math.round(Math.max(13,side*.045))+'px Georgia, serif';
-    g.fillText('The Starry Night',w/2,Math.min(h*.82,y+pictureHeight+side*.071),w-2*inset);
-    g.fillStyle='#ebd5a6';
-    g.font=Math.round(Math.max(10,side*.028))+'px sans-serif';
-    g.fillText('Vincent van Gogh · 1889',w/2,Math.min(h*.87,y+pictureHeight+side*.127),w-2*inset);
-  }
-}
-
 function drawRuledPage(g,w,h,gap,first,margin){
   g.fillStyle='#fff';
   g.fillRect(0,0,w,h);
@@ -239,6 +196,16 @@ function drawRuledPage(g,w,h,gap,first,margin){
   g.strokeStyle='#d8d8d8';
   g.lineWidth=1;
   g.stroke();
+
+  const baseline=first+Math.max(0,Math.round((h*.46-first)/gap))*gap;
+  const lettering=Math.round(Math.min(w*.156,h*.17,108));
+  g.save();
+  g.font='italic '+lettering+'px Georgia, serif';
+  g.textAlign='center';
+  g.textBaseline='alphabetic';
+  g.fillStyle='#26323b';
+  g.fillText('BlankCanvas',w*.52,baseline-2,w*.84);
+  g.restore();
 }
 
 // Lift the lower edge first. The rolled underside stays attached to that moving edge.

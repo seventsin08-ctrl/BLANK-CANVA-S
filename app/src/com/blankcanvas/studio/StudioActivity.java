@@ -217,13 +217,12 @@ public final class StudioActivity extends Activity {
         try {
             String logo = "data:image/svg+xml;base64," + Base64.encodeToString(
                     readAsset("mark.svg").getBytes(StandardCharsets.UTF_8), Base64.NO_WRAP);
-            String artistPortrait = webpAsset("rain-avatar.webp");
-            String launchArtwork = webpAsset("starry-night-cover.webp");
+            String artistPortrait = "data:image/webp;base64," + Base64.encodeToString(
+                    readAssetBytes("rain-avatar.webp"), Base64.NO_WRAP);
             String page = readAsset("index.html")
                     .replace("href=\"mark.svg\"", "href=\"" + logo + "\"")
                     .replace("src=\"mark.svg\"", "src=\"" + logo + "\"")
                     .replace("src=\"rain-avatar.webp\"", "src=\"" + artistPortrait + "\"")
-                    .replace("src=\"starry-night-cover.webp\"", "src=\"" + launchArtwork + "\"")
                     .replace("<link rel=\"stylesheet\" href=\"vendor/uicons-buttons.css\">",
                             "<style>" + readAsset("vendor/uicons-buttons.css") + "</style>")
                     .replace("<link rel=\"stylesheet\" href=\"studio.css\">",
@@ -255,10 +254,6 @@ public final class StudioActivity extends Activity {
         int end = html.lastIndexOf("</body>");
         if (end < 0 || scripts.length() == 0) throw new IOException("Missing studio entry point");
         return html.insert(end, scripts).toString();
-    }
-
-    private String webpAsset(String name) throws IOException {
-        return "data:image/webp;base64," + Base64.encodeToString(readAssetBytes(name), Base64.NO_WRAP);
     }
 
     private String readAsset(String name) throws IOException {

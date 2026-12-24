@@ -307,35 +307,15 @@ dialog:not([open]),dialog:not([open])::backdrop{pointer-events:none}
   *,*::before,*::after{animation:none!important;transition:none!important}
 }
 
-/* A rigid cover lifts on its top hinge above the separate paper layer. */
+/* The opening page reveals the dashboard as it turns. */
 #launchMotion{
   position:fixed;inset:0;margin:0;width:100%;height:100%;max-width:none;max-height:none;
   overflow:hidden;border:0;padding:0;display:grid;place-items:center;z-index:30;
-  background:#152436;pointer-events:none;perspective:145vmax;perspective-origin:50% 0;
+  background:#fff;pointer-events:none;
 }
 #launchMotion::backdrop{background:none;pointer-events:none}
 #launchMotion.turning{background:transparent}
-#launchCurl,#launchBoard,#launchCover{position:absolute;inset:0;width:100%;height:100%}
-#launchBoard{transform-origin:50% 0;transform-style:preserve-3d}
-#launchCover{backface-visibility:hidden;box-shadow:0 9px 22px #1118}
-#launchBoard::after{
-  content:'';position:absolute;bottom:0;left:0;right:0;height:6px;
-  transform:translateZ(1px);backface-visibility:hidden;
-  background:linear-gradient(#5a3620,#b1845b 55%,#795033);
-}
-.launch-board-back,.launch-board-edge{
-  position:absolute;left:0;right:0;backface-visibility:hidden;
-  background-color:#94643d;
-}
-.launch-board-back{
-  inset:0;transform:translateZ(-5px) rotateY(180deg);
-  background-image:repeating-linear-gradient(0deg,#0000 0 2px,#48270e26 3px 4px,#0000 5px 11px),
-    linear-gradient(100deg,#6f462b,#b88a5b 48%,#805437);
-}
-.launch-board-edge{
-  bottom:0;height:5px;transform-origin:50% 100%;transform:rotateX(90deg);
-  background:linear-gradient(#5a3620,#b1845b 55%,#795033);
-}
+#launchCurl{position:absolute;inset:0;width:100%;height:100%}
 
 /* Motion on mounted controls is limited to short entrance and state changes. */
 body:not(.focus):not(.portal) :is(.top-actions,.dock,.history,.zoom) button:not(#theme) .ui-icon,

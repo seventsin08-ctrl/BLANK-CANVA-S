@@ -1,5 +1,9 @@
 # BlankCanvas releases
 
+## 1.15.7
+
+- The opening starts directly on one lined sheet with “BlankCanvas” written on it. The sheet curls upward to reveal Sketchbooks.
+
 ## 1.15.6
 
 - The Van Gogh cover is now a rigid wooden board that rotates upward on its top hinge, with a visible edge and flat artwork.

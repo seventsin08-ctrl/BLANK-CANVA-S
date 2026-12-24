@@ -45,30 +45,18 @@
   let libraryObserver;
   const dateKey = date => [date.getFullYear(),date.getMonth()+1,date.getDate()].join('-');
   const action = (label, handler, icon, cls='portal-button') => button(label,handler,icon,cls);
-  const launchMotion=$('launchMotion'),launchArtwork=$('launchArtwork');
+  const launchMotion=$('launchMotion');
   const curlCanvas=$('launchCurl'),curlContext=curlCanvas.getContext('2d');
-  const launchBoard=$('launchBoard'),coverCanvas=$('launchCover'),coverContext=coverCanvas.getContext('2d');
-  const coverHold=420,coverDuration=980,paperHold=125,pageDuration=1480;
-  const coverEnd=coverHold+coverDuration,pageStart=coverEnd+paperHold;
-  let launchTimer,curlFrame,coverHasArtwork=null;
-  function prepareCover(w,h){
-    const available=launchArtwork.complete&&launchArtwork.naturalWidth>0;
-    if(coverCanvas.width!==w||coverCanvas.height!==h||coverHasArtwork!==available){
-      coverCanvas.width=w;
-      coverCanvas.height=h;
-      coverHasArtwork=available;
-      drawOpeningCover(coverContext,w,h,available?launchArtwork:null);
-    }
-  }
+  const pageHold=260,pageDuration=1480;
+  let launchTimer,curlFrame;
   function animateOpening(){
-    let lastFrame=performance.now(),elapsed=0,soundedStage;
+    let lastFrame=performance.now(),elapsed=0,playedTurn=false;
     function renderFrame(now){
       if(launchMotion.hidden)return;
       // Keep a continuous movement when the WebView misses a frame.
       elapsed+=Math.min(Math.max(0,now-lastFrame),60);
       lastFrame=now;
-      const isCover=elapsed<coverEnd;
-      const progress=Math.max(0,isCover?(elapsed-coverHold)/coverDuration:(elapsed-pageStart)/pageDuration);
+      const progress=Math.max(0,(elapsed-pageHold)/pageDuration);
       if(progress>=1){
         stopSketchpadOpening();
         studioSound.play('pageReveal');
@@ -80,18 +68,11 @@
         const w=Math.max(1,Math.round(width*scale)),h=Math.max(1,Math.round(height*scale));
         if(curlCanvas.width!==w)curlCanvas.width=w;
         if(curlCanvas.height!==h)curlCanvas.height=h;
-        if(launchBoard.hidden===isCover)launchBoard.hidden=!isCover;
-        if(isCover){
-          prepareCover(w,h);
-          const hinge=progress*progress*(3-2*progress);
-          launchBoard.style.transform='rotateX('+(-116*hinge)+'deg)';
-        }
-        drawPaperCurl(curlContext,w,h,isCover?0:progress);
+        drawPaperCurl(curlContext,w,h,progress);
         if(!launchMotion.classList.contains('turning'))launchMotion.classList.add('turning');
-        const stage=isCover?'cover':'page';
-        if(soundedStage!==stage&&progress>=.16){
+        if(!playedTurn&&progress>=.16){
           studioSound.play('pageTurn');
-          soundedStage=stage;
+          playedTurn=true;
         }
       }
       curlFrame=requestAnimationFrame(renderFrame);
@@ -103,15 +84,14 @@
     clearTimeout(launchTimer);
     cancelAnimationFrame(curlFrame);
     launchMotion.hidden=true;
-    launchBoard.hidden=true;
     launchMotion.classList.remove('turning');
     launchMotion.hidePopover?.();
     curlContext?.clearRect(0,0,curlCanvas.width,curlCanvas.height);
   }
   function playSketchpadOpening(){
-    if(!curlContext||!coverContext||screen!=='home'||portal.hidden||!launchMotion.hidden||reduceMotion.matches)return;
+    if(!curlContext||screen!=='home'||portal.hidden||!launchMotion.hidden||reduceMotion.matches)return;
     // Start the fallback even if the WebView never paints the animation.
-    launchTimer=setTimeout(stopSketchpadOpening,pageStart+pageDuration+1900);
+    launchTimer=setTimeout(stopSketchpadOpening,pageHold+pageDuration+1900);
     launchMotion.hidden=false;
     launchMotion.showPopover?.();
     animateOpening();
@@ -515,7 +495,7 @@
       '<button class="setting-row" id="settingsProfile"><span>Profile &amp; account</span>'+glyph('forward')+'</button>'+
       '<button class="setting-row" data-plan><span>Studio Plus example</span>'+glyph('forward')+'</button>'+
       '<button class="setting-row" id="settingsLegal"><span>About &amp; legal</span>'+glyph('forward')+'</button>'+
-      '<div class="setting-row"><span>Version</span><small>1.15.6</small></div></div>');
+      '<div class="setting-row"><span>Version</span><small>1.15.7</small></div></div>');
     $('settingsBackup').onclick=()=>{backupFrom='settings';navigate('backup');};
     $('settingsShortcuts').onclick=()=>navigate('shortcutSettings');
     $('settingsFiles').onclick=showFileLocations;
@@ -734,13 +714,13 @@
   ];
   function legal(){
     portal.innerHTML=chrome('<div class="detail-back"></div>'+
-      heading('BLACKGATE OFFICIAL APPS','About &amp; legal','BlankCanvas 1.15.6 · Updated December 2026')+
+      heading('BLACKGATE OFFICIAL APPS','About &amp; legal','BlankCanvas 1.15.7 · Updated December 2026')+
       '<div class="legal-content"><section><h2>Special thanks to Rain (雨)</h2>'+
       '<p>Thank you for testing BlankCanvas and sharing five suggestions from your drawing workflow.</p>'+
       artistSuggestions+'<p>'+artistProfile+'</p></section>'+
       legalSections.map(([title,sections])=>'<section><h2>'+title+'</h2>'+
         sections.map(([heading,paragraphs])=>'<h3>'+heading+'</h3>'+paragraphs.map(p=>'<p>'+p+'</p>').join('')).join('')+'</section>').join('')+
-      '<section><h2>Credits</h2><p>Opening cover artwork: <cite>The Starry Night</cite> (1889) by Vincent van Gogh. Public domain.</p><p>Uicons by <a href="https://www.flaticon.com/uicons">Flaticon</a></p></section></div>');
+      '<section><h2>Credits</h2><p>Uicons by <a href="https://www.flaticon.com/uicons">Flaticon</a></p></section></div>');
     appendActions('.detail-back',action('Back to settings',()=>navigate('settings'),'back','portal-button subtle'));
   }
   function plan(){

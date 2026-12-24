@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    package="com.blankcanvas.studio" android:versionCode="29" android:versionName="1.15.6">
+    package="com.blankcanvas.studio" android:versionCode="30" android:versionName="1.15.7">
     <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="34" />
     <application android:label="BlankCanvas" android:icon="@drawable/launcher"
         android:theme="@android:style/Theme.Material.Light.NoActionBar"
