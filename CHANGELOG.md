@@ -1,5 +1,11 @@
 # BlankCanvas releases
 
+## 1.12.1
+
+- Added a smooth, staggered spin when the circular focus dock and brush wheel open.
+- Applied consistent entrances and exits to menus, brush controls, selection actions, and panels, with coordinated transitions for sketchbooks, settings, and onboarding.
+- Preserved direct canvas gestures and respected the system reduced-motion preference.
+
 ## 1.12.0
 
 - Added Magic Wand, layer filters, Smudge, Blur, three Special Pens, editable vector nodes, frame dividers, and text formatting in a redesigned tool picker.

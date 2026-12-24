@@ -128,7 +128,7 @@ body.portal #header,body.portal #studio,body.portal #footer{display:none}
 .sound-level input{grid-column:1;grid-row:2;width:100%}
 .sound-level button{grid-column:2;grid-row:1 / span 2}
 
-.canvas-tile{position:relative;min-width:0;animation:canvas-reveal .28s cubic-bezier(.2,.75,.3,1) both}
+.canvas-tile{position:relative;min-width:0;animation:canvas-reveal var(--motion-in) var(--motion-ease) both}
 .canvas-tile:nth-child(2){animation-delay:.035s}
 .canvas-tile:nth-child(3){animation-delay:.07s}
 .canvas-tile .project-card{width:100%;transition:border-color .18s ease,transform .18s ease,box-shadow .18s ease}
@@ -148,7 +148,7 @@ body.portal #header,body.portal #studio,body.portal #footer{display:none}
 .canvas-form-actions{display:flex;justify-content:flex-end;gap:8px}
 #dialogBody .canvas-form-error{color:var(--accent);min-height:0;margin:0}
 .canvas-form-error:empty{display:none}
-.portal-page,.welcome-page{animation:canvas-reveal .27s cubic-bezier(.2,.75,.3,1) both}
+.portal-page,.welcome-page{animation:canvas-reveal var(--motion-in) var(--motion-ease) both}
 @keyframes canvas-reveal{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:translateY(0)}}
 .canvas-search{display:grid;max-width:330px;gap:5px;margin-bottom:13px;color:var(--muted);font-size:12px;font-weight:700}
 .canvas-search input,.setting-row select{width:100%;min-height:39px;border-radius:8px;padding:0 8px;border:1px solid var(--line);background:var(--surface);color:var(--ink)}
@@ -251,3 +251,7 @@ body.portal #header,body.portal #studio,body.portal #footer{display:none}
 .gallery-selection button{min-height:38px;font-size:12px}
 .project-card[aria-pressed=true]{outline:2px solid var(--ink);outline-offset:2px}
 .canvas-trash .setting-row button{flex:0 1 auto;font-size:12px}
+
+.portal-rail [aria-current="page"] .ui-icon,.welcome-actions .ui-icon,.detail-back .ui-icon{
+  animation:icon-arrive 310ms var(--motion-ease) both
+}

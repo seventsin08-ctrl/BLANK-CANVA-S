@@ -1001,11 +1001,21 @@ function iconButton(label,symbol,action) {
 function setPressed(node,value){node.setAttribute('aria-pressed',String(Boolean(value)));node.classList.toggle('active',Boolean(value));}
 function selection(node,selected){node.classList.toggle('selected',selected);node.setAttribute('aria-pressed',String(selected));}
 function dialog(title,content){
+  const body=$('dialogBody');
   $('dialogTitle').textContent=title;
-  $('dialogBody').replaceChildren(...content);
+  body.replaceChildren(...content);
+  body.querySelectorAll('button').forEach((control,index)=>setMotionOrder(control,index));
   if(!$('dialog').open)$('dialog').showModal();
 }
 function closeDialog(){if($('dialog').open)$('dialog').close();}
+function setPopupVisibility(id,open){
+  const popup=$(id);
+  popup.hidden=!open;
+  popup.inert=!open;
+}
+function setMotionOrder(control,index){
+  control.style.setProperty('--motion-order',Math.min(index,7));
+}
 function askText(title,initial,onSave,label='Save'){
   const input=document.createElement('input');input.value=initial;input.maxLength=140;input.setAttribute('aria-label',title);
   const done=()=>{const value=input.value.trim();if(!value){input.focus();return;}closeDialog();onSave(value);};
@@ -1140,16 +1150,18 @@ function chooseTool(next){
 }
 function toggleWheel(open=$('wheel').hidden){
   if(open)toggleTray(false);
-  $('wheel').hidden=!open;$('brushToggle').setAttribute('aria-expanded',String(open));
+  setPopupVisibility('wheel',open);
+  $('brushToggle').setAttribute('aria-expanded',String(open));
 }
 function toggleTray(open=$('brushTray').hidden){
   if(open){toggleWheel(false);setPanel(false);}
-  $('brushTray').hidden=!open;
+  setPopupVisibility('brushTray',open);
   $('trayToggle').setAttribute('aria-expanded',String(open));
   if(open){$('trayBrushes').scrollLeft=0;updateSizeControls();}
 }
 function setPanel(open){
   if(open){toggleTray(false);toggleWheel(false);}
+  $('inspector').inert=!open;
   $('studio').classList.toggle('panels-open',open);
   $('panelToggle').setAttribute('aria-expanded',String(open));
 }
@@ -1522,7 +1534,7 @@ function setFingerDrawing(enabled){
   fingerDrawing=enabled;activePref('fingerDrawing',enabled?'yes':'no');
 }
 function toggleFocusDock(open=$('focusDock').hidden){
-  $('focusDock').hidden=!open;
+  setPopupVisibility('focusDock',open);
   $('focusDot').setAttribute('aria-expanded',String(open));
   const label=open?'Close focus dock':'Open focus dock';
   $('focusDot').setAttribute('aria-label',label);
@@ -1532,7 +1544,7 @@ function toggleFocusDock(open=$('focusDock').hidden){
 function toggleFocus(){
   const focused=document.body.classList.toggle('focus');
   toggleFocusDock(false);toggleTray(false);toggleWheel(false);setPanel(false);
-  $('focusControls').hidden=!focused;
+  setPopupVisibility('focusControls',focused);
   if(focused)positionFocusDock();
   if(window.AndroidStudio)window.AndroidStudio.setFocus(focused);
   (focused?$('focusDot'):$('focus')).focus({preventScroll:true});
@@ -1760,11 +1772,12 @@ function refreshShortcutLayouts(){
   const tray=shortcutCatalog('tray'),favorites=shortcutOrder('tray',tray);
   const options=new Map(tray.map(item=>[item.id,item]));
   const order=[...favorites,...tray.filter(item=>item.brush&&!favorites.includes(item.id)).map(item=>item.id)];
-  $('trayBrushes').replaceChildren(...order.map(id=>{
+  $('trayBrushes').replaceChildren(...order.map((id,index)=>{
     const item=options.get(id);
     const control=button(item.label,()=>{
       item.run();if(item.tool)toggleTray(false);
     },item.icon,'tray-brush');
+    setMotionOrder(control,index);
     markShortcut(control,item);
     if(favorites.includes(id))control.classList.add('tray-favorite');
     return control;
@@ -1778,6 +1791,7 @@ function refreshShortcutLayouts(){
   function appendCommand(item,index){
     const angle=(index-2)*Math.PI/4;
     const control=iconButton(item.label,item.icon,()=>focusAction(item.run));
+    setMotionOrder(control,index);
     control.style.setProperty('--x',(50+Math.cos(angle)*35)+'%');
     control.style.setProperty('--y',(50+Math.sin(angle)*35)+'%');
     if(item.elementId)control.id=item.elementId;
@@ -1791,6 +1805,7 @@ const wheelBrushes=Object.entries(brushes).filter(([,profile])=>!profile.extra);
 for(const [i,[key,profile]] of wheelBrushes.entries()){
   const angle=(i/wheelBrushes.length)*2*Math.PI-Math.PI/2;
   const b=iconButton(profile.name,profile.icon,()=>chooseBrush(key));
+  setMotionOrder(b,i);
   b.style.setProperty('--x',Math.round(Math.cos(angle)*75)+'px');
   b.style.setProperty('--y',Math.round(Math.sin(angle)*75)+'px');
   b.dataset.brush=key;$('wheel').append(b);
