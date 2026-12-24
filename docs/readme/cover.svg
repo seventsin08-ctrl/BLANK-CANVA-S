@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 292" width="1120" height="292" role="img" aria-labelledby="title desc">
+<title id="title">BlankCanvas by BlackGate</title><desc id="desc">Red, black and cream editorial cover with a blueprint and a sweeping pencil stroke. Where creativity meets precision.</desc>
+<defs><pattern id="grid" width="24" height="24" patternUnits="userSpaceOnUse"><path d="M24 0H0V24" fill="none" stroke="#f4f1e9" stroke-opacity=".13" /></pattern><clipPath id="clip"><rect x="14" y="14" width="1092" height="264"/></clipPath></defs>
+<rect width="1120" height="292" fill="#111214"/><rect x="14" y="14" width="1092" height="264" fill="none" stroke="#f4f1e9" stroke-width="1.5"/>
+<g clip-path="url(#clip)"><path d="M14 14H760L642 278H14Z" fill="#ce2627"/><path d="M758 14H1106V278H642Z" fill="url(#grid)"/>
+<path d="M792 52L1033 52L1067 86L1067 240H792Z" fill="#ece6d9" stroke="#141517" stroke-width="5" transform="rotate(8 925 150)"/>
+<path d="M815 75H1012V232H815Z" fill="none" stroke="#222" stroke-width="1.5" stroke-dasharray="4 6" transform="rotate(8 925 150)"/>
+<g transform="translate(836 75) rotate(8 90 75)"><path d="M18 81V12H152V146H18V111" fill="none" stroke="#17181a" stroke-width="6" stroke-linejoin="round"/><path d="M0 108C28 15 79 145 109 72L155 26" fill="none" stroke="#ce2627" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/><path d="M102 76L155 26L149 45Z" fill="#ce2627"/></g>
+<path d="M710 247L1069 76" stroke="#111214" stroke-width="16" stroke-linecap="round"/><path d="M710 247L1069 76" stroke="#f4f1e9" stroke-width="10" stroke-linecap="round"/><path d="M701 251L731 237L724 231Z" fill="#f4f1e9"/>
+<rect x="47" y="44" width="164" height="26" fill="#111214"/><text x="58" y="62" fill="#fff" font-family="Arial, sans-serif" font-size="12" font-weight="700" letter-spacing="2.2">BLACKGATE / 01</text>
+<text x="45" y="138" fill="#111214" font-family="Arial Black, Arial, sans-serif" font-weight="900" font-size="79" letter-spacing="-5">BLANK</text><text x="47" y="218" fill="#f4f1e9" font-family="Arial Black, Arial, sans-serif" font-weight="900" font-size="92" letter-spacing="-6">CANVAS</text>
+<path d="M48 238H591" stroke="#111214" stroke-width="2"/><text x="48" y="260" fill="#fff" font-family="Arial, sans-serif" font-weight="700" font-size="17" letter-spacing=".5">WHERE CREATIVITY MEETS PRECISION.</text>
+<text x="1080" y="266" fill="#f4f1e9" font-family="Arial, sans-serif" font-size="12" font-weight="700" text-anchor="end" letter-spacing="1.2">ANDROID / SKETCH STUDIO</text></g></svg>

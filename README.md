@@ -1,17 +1,37 @@
 <div align="center">
-  <img src="docs/screenshots/previews/1.15.21/banner.jpg" width="920" alt="BlankCanvas v1.15.21 preview: tablet workspace with a reference viewer and dark-mode phone drawing canvas" />
-  <p><strong>Where creativity meets precision.</strong></p>
-  <p>An offline drawing studio for artists, architecture students, and anyone with an idea.</p>
+  <img src="docs/readme/cover.svg" alt="BlankCanvas by BlackGate — Where creativity meets precision" width="100%" />
   <p>
-    <a href="https://github.com/seventsin08-ctrl/BLANK-CANVA-S/releases/latest"><img src="https://img.shields.io/github/v/release/seventsin08-ctrl/BLANK-CANVA-S?style=flat-square&amp;color=30343B&amp;label=stable" alt="Latest stable release" /></a>
-    <img src="https://img.shields.io/badge/Android-8.0%2B-30343B?style=flat-square" alt="Android 8.0 or newer" />
-    <img src="https://img.shields.io/badge/Workspace-Offline-30343B?style=flat-square" alt="Offline workspace" />
+    <a href="https://github.com/seventsin08-ctrl/BLANK-CANVA-S/stargazers"><img src="https://img.shields.io/github/stars/seventsin08-ctrl/BLANK-CANVA-S?style=for-the-badge&amp;label=Stars&amp;color=CE2627&amp;labelColor=16171A" alt="Repository stars" /></a>
+    <a href="https://github.com/seventsin08-ctrl/BLANK-CANVA-S/forks"><img src="https://img.shields.io/github/forks/seventsin08-ctrl/BLANK-CANVA-S?style=for-the-badge&amp;label=Forks&amp;color=CE2627&amp;labelColor=16171A" alt="Repository forks" /></a>
+    <a href="https://github.com/seventsin08-ctrl/BLANK-CANVA-S/releases/latest"><img src="https://img.shields.io/github/v/release/seventsin08-ctrl/BLANK-CANVA-S?style=for-the-badge&amp;label=Stable&amp;color=CE2627&amp;labelColor=16171A" alt="Stable release" /></a>
   </p>
-  <p><a href="#download"><img src="https://img.shields.io/badge/GET_BlankCanvas-Download_APK-1769AA?style=for-the-badge&amp;logo=android&amp;logoColor=white" alt="Get BlankCanvas downloads" /></a></p>
-  <p><a href="#whats-new">What's new</a> · <a href="#screenshots">Screenshots</a> · <a href="#highlights">Features</a> · <a href="#gestures">Gestures</a> · <a href="#build-from-source">Build</a></p>
+  <p><strong>Make the first mark.</strong> An offline sketchbook for artists, architecture students, and anyone with an idea.</p>
+  <p><a href="#download">Download</a> &nbsp; / &nbsp; <a href="#whats-new">What's new</a> &nbsp; / &nbsp; <a href="#screenshots">Gallery</a> &nbsp; / &nbsp; <a href="#highlights">Tools</a> &nbsp; / &nbsp; <a href="#build-from-source">Build</a></p>
 </div>
 
-BlankCanvas is an Android sketchbook by [BlackGate](https://blackgateofficialwebsite.onrender.com/#official-apps). Make art with brushes, layers, rulers, and reference images. Your work saves on your device and stays available offline.
+<img src="docs/readme/about.svg" alt="01 — The studio" width="100%" />
+
+## About BlankCanvas
+
+<table>
+  <tr>
+    <td width="43%" align="center"><img src="docs/screenshots/previews/1.15.21/studio.jpg" width="270" alt="BlankCanvas drawing studio" /></td>
+    <td width="57%" valign="middle">
+      <h3>Every idea starts with a blank canvas.</h3>
+      <p>BlankCanvas is an Android sketchbook by <a href="https://blackgateofficialwebsite.onrender.com/#official-apps">BlackGate</a>. A personal workspace for drawing, planning, and experimenting with form.</p>
+      <p>Make art with brushes, layers, rulers, and reference images. Your work saves on your device and stays available offline.</p>
+      <p><strong>29 brush options</strong> · 2D and precision guides · custom focus dock · editable backups</p>
+      <p><a href="#screenshots">See the studio in action →</a></p>
+    </td>
+  </tr>
+</table>
+
+<p align="center">
+  <a href="#download"><img src="https://img.shields.io/badge/GET_BlankCanvas-Android_APK-CE2627?style=for-the-badge&amp;logo=android&amp;logoColor=white&amp;labelColor=16171A" alt="Get BlankCanvas" /></a>
+  <a href="https://github.com/seventsin08-ctrl/BLANK-CANVA-S/releases"><img src="https://img.shields.io/badge/RELEASES-View_history-41454B?style=for-the-badge&amp;logo=github&amp;logoColor=white&amp;labelColor=16171A" alt="Release history" /></a>
+</p>
+
+<img src="docs/readme/downloads.svg" alt="02 — Get BlankCanvas" width="100%" />
 
 ## Download
 
@@ -35,9 +55,13 @@ Both APKs target Android 8.0 or newer. Open the APK on Android. If prompted, all
 
 [Full preview notes and checksum](https://github.com/seventsin08-ctrl/BLANK-CANVA-S/releases/tag/v1.15.21-preview)
 
+<img src="docs/readme/gallery.svg" alt="03 — In the studio" width="100%" />
+
 ## Screenshots
 
 The images below are captured from the **v1.15.21 APK's bundled interface** using simulated phone and tablet browser viewports. They show the actual preview UI, not an AI mockup. Native Android installation and physical-device performance have not been verified.
+
+<img src="docs/screenshots/previews/1.15.21/banner.jpg" width="100%" alt="BlankCanvas preview showcase: actual tablet and phone interface" />
 
 ### Tablet studio
 
@@ -117,6 +141,8 @@ The images below are captured from the **v1.15.21 APK's bundled interface** usin
 
 </details>
 
+<img src="docs/readme/tools.svg" alt="04 — Tools and technique" width="100%" />
+
 ## Highlights
 
 - **Sketch Studio** with pressure-sensitive drawing, a brush and color tray, layers, and precision guides. The eye button opens focus mode, where a small dot gives you access to a circular dock.
@@ -159,6 +185,18 @@ Export PNG with paper, transparent PNG, or JPEG to share a finished image. Choos
 Open **Settings → Backup & restore → Download studio backup** before uninstalling if you want to keep your studio. Save the file to Downloads or another folder you can access after reinstalling. Restore it through Settings or the first welcome screen. Restore keeps existing canvases and applies the settings and progress in the backup. The studio backup limit is 48 MB. Larger libraries can export canvases individually from Sketchbooks.
 
 Select the **Fill Bucket**, then tap the artwork to fill the connected region with the selected color. A gap in an outline lets the fill spread to the next boundary. Choose **More drawing tools → Lasso**, draw an outline, and tap **Copy**, **Delete**, **Move**, **Resize**, **Rotate**, or **Fill**. Copy, Delete, Move, Resize, and Rotate follow connected marks on the active layer. Copy puts them on a new layer. To move them, drag and tap **Place**. Drag a corner to resize proportionally, or use **Size** for a percentage. Rotate with a drag around the center, the angle slider, or the 90° buttons, then tap **Place**. The same rotation controls are available with **Magic Wand** and **Select & transform**. Fill colors just the inside of your outline, including empty paper.
+
+<img src="docs/readme/development.svg" alt="05 — Behind the build" width="100%" />
+
+## Project activity
+
+<table>
+<tr><th width="50%">Development</th><th width="50%">Release channels</th></tr>
+<tr><td valign="top"><p><img src="https://img.shields.io/badge/Android-SDK_35-41454B?style=flat-square&amp;logo=android&amp;logoColor=white" alt="Android compile SDK 35" /> <img src="https://img.shields.io/badge/HTML5-41454B?style=flat-square&amp;logo=html5&amp;logoColor=white" alt="HTML5" /> <img src="https://img.shields.io/badge/CSS-41454B?style=flat-square&amp;logo=css&amp;logoColor=white" alt="CSS" /> <img src="https://img.shields.io/badge/JavaScript-41454B?style=flat-square&amp;logo=javascript&amp;logoColor=white" alt="JavaScript" /></p><p><a href="https://github.com/seventsin08-ctrl/BLANK-CANVA-S/commits/main"><img src="https://img.shields.io/github/last-commit/seventsin08-ctrl/BLANK-CANVA-S/main?style=flat-square&amp;label=Last_update&amp;color=CE2627" alt="Last repository update" /></a></p><p><a href="https://github.com/seventsin08-ctrl/BLANK-CANVA-S/commits/main">Commit history →</a><br/><a href="https://github.com/seventsin08-ctrl/BLANK-CANVA-S/issues">Issues &amp; feedback →</a></p></td><td valign="top"><p><strong>Latest stable</strong><br/>Recommended for existing users.</p><p><strong>Preview · 1.15.21</strong><br/>Different signing key; read the warning above.</p><a href="https://github.com/seventsin08-ctrl/BLANK-CANVA-S/releases">View all builds →</a></td></tr>
+</table>
+
+> [!NOTE]
+> BlankCanvas is still evolving. Each release is a chance to make the creative workspace better.
 
 ## Credits
 
