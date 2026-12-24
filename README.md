@@ -18,13 +18,17 @@
     <td width="43%" align="center"><img src="docs/screenshots/previews/1.15.21/studio.jpg" width="270" alt="BlankCanvas drawing studio" /></td>
     <td width="57%" valign="middle">
       <h3>Every idea starts with a blank canvas.</h3>
-      <p>BlankCanvas is an Android sketchbook by <a href="https://blackgateofficialwebsite.onrender.com/#official-apps">BlackGate</a>. A personal workspace for drawing, planning, and experimenting with form.</p>
+      <p>BlankCanvas is an Android sketchbook by <a href="https://blackgate-p6k1.onrender.com/">BlackGate</a>. A personal workspace for drawing, planning, and experimenting with form.</p>
       <p>Make art with brushes, layers, rulers, and reference images. Your work saves on your device and stays available offline.</p>
       <p><strong>29 brush options</strong> · 2D and precision guides · custom focus dock · editable backups</p>
-      <p><a href="#screenshots">See the studio in action →</a></p>
+      <p><a href="#screenshots">See the studio in action →</a> · <a href="https://blackgate-p6k1.onrender.com/">Visit BlackGate →</a></p>
     </td>
   </tr>
 </table>
+
+> Some of BlankCanvas’s features were inspired by other amazing drawing apps, especially **[ibisPaint](https://ibispaint.com/)**. What an amazing app! I highly recommend trying it and exploring other drawing apps, too. They inspire creativity and remind me how much there is to learn.
+>
+> — John, creator of BlankCanvas
 
 <p align="center">
   <a href="#download"><img src="https://img.shields.io/badge/GET_BlankCanvas-Android_APK-096DD0?style=for-the-badge&amp;logo=android&amp;logoColor=white&amp;labelColor=1C1C1E" alt="Get BlankCanvas" /></a>
@@ -202,7 +206,7 @@ Select the **Fill Bucket**, then tap the artwork to fill the connected region wi
 
 Special thanks to Rain (雨) for testing BlankCanvas. Her **five suggestions** helped guide the 1.8.0 update on color palettes, brushes, fill, selection and transform, and performance. Her credit appears on the first welcome screen. [@rain_quill on TikTok](https://www.tiktok.com/@rain_quill)
 
-**Drawing tool inspiration.** ibisPaint inspired how BlankCanvas approaches bucket fills, lasso selections, and drawing time-lapses. If you’re curious about those workflows, give ibisPaint X a try. [Official ibisPaint site](https://ibispaint.com/) · [Download ibisPaint X for Android](https://play.google.com/store/apps/details?id=jp.ne.ibis.ibispaintx.app)
+**Drawing tool inspiration.** Some of BlankCanvas’s features take inspiration from other creative apps, especially ibisPaint, including bucket fills, lasso selections, and drawing time-lapses. I highly recommend trying ibisPaint X for yourself. BlankCanvas is an independent project and is not affiliated with ibisPaint. [Official ibisPaint site](https://ibispaint.com/) · [Download ibisPaint X for Android](https://play.google.com/store/apps/details?id=jp.ne.ibis.ibispaintx.app)
 
 ## Sound effects
 
@@ -237,5 +241,5 @@ Uicons by [Flaticon](https://www.flaticon.com/uicons). The bundled subset uses t
 The preview APK includes its own bundled license notices for beUI sounds and Uicons.
 
 <div align="center">
-  <a href="https://blackgateofficialwebsite.onrender.com/#official-apps">BlackGate Official Apps</a> · <a href="https://github.com/seventsin08-ctrl/BLANK-CANVA-S/releases">Release history</a>
+  <a href="https://blackgate-p6k1.onrender.com/">BlackGate Official Apps</a> · <a href="https://github.com/seventsin08-ctrl/BLANK-CANVA-S/releases">Release history</a>
 </div>
