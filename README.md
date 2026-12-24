@@ -59,14 +59,14 @@ Special thanks to Rain (雨) for testing BlankCanvas. Her **five suggestions** h
 **Drawing tool inspiration.** ibisPaint inspired how BlankCanvas approaches bucket fills, lasso selections, and drawing time-lapses. If you’re curious about those workflows, give ibisPaint X a try. [Official ibisPaint site](https://ibispaint.com/) · [Download ibisPaint X for Android](https://play.google.com/store/apps/details?id=jp.ne.ibis.ibispaintx.app)
 
 - **Sketch Studio** with pressure-sensitive drawing, a brush and color tray, layers, and precision guides. The eye button opens focus mode, where a small dot gives you access to a circular dock.
-- **Precision tools** for grids, snapping, measurements, symmetry, and annotations.
+- **Precision tools** with live symmetry, adjustable rulers, isometric and perspective guides, manuscript margins, and snapping. Use Smart Shape or draw geometric shapes and wireframe construction forms.
 - **Sketchbook library** with customizable covers, artwork previews, search, rename, duplicate, and recovery from Recently deleted.
 - **Editable backups** keep layers, reference images, and canvas settings in one offline file.
 - **Studio backups** preserve editable canvases, brush presets, palettes, the local profile, and lesson and usage progress before uninstalling.
 - **Brush gallery** includes 29 built-in tools with stroke previews. Adjust size in the tray or create a custom brush with roughness and an original pixel tip.
-- **Color and selection tools** let you save custom palettes, sample a color, fill an area, and move, resize, or skew selected artwork. Open **More drawing tools** in the bottom toolbar or **Drawing tools** in the focus dock.
+- **Color and selection tools** let you save custom palettes, sample a color, adjust HEX, RGB, HSB, and opacity, and fill an area. Move, resize, rotate, skew, or flip selected artwork. Open **More drawing tools** in the bottom toolbar or **Drawing tools** in the focus dock.
 - **Light and dark themes** use neutral tones throughout the interface. Brush colors and custom paper are available in both.
-- **Home and Learn** with an on-device profile, project shortcuts, usage stats, and three guided lessons.
+- **Home and Learn** with an on-device profile, project shortcuts, usage stats, and guided drawing lessons.
 
 ## Download
 

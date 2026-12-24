@@ -22,7 +22,9 @@
     {title:'Make your first sketch',art:'brush',minutes:2,text:'Try a brush stroke and undo it with a gesture.',
       steps:[['Open the brush tray','Tap the brush name to open the tray. Pick a tool and a color, then tap Close brush tray to give yourself more space. The circle button opens the brush wheel.'],['Make a mark','Drag across the paper. A compatible stylus can vary line thickness with pressure.'],['Undo with two fingers','Tap and lift two fingers together to undo. Tap three fingers together to redo. The arrows do the same thing.'],['Clear the canvas view','Tap the eye in the top corner. Tap the dot near the bottom to open the circular dock. Drag the dot or the center of the dock to move it. Choose the eye in the dock to bring back the full toolbar. You can reorder the tray and dock shortcuts in Settings.']]},
     {title:'Use guides and gestures',art:'precision',minutes:3,text:'Try a grid, snapping, measurements, and canvas rotation.',
-      steps:[['Turn on a guide','Open Studio panels and choose Square grid under Precision.'],['Try snapping and measuring','Tap Snap to align shape endpoints to the grid, or tap Measure and drag to read distance and angle.'],['Move the view','Spread or twist two fingers to zoom or rotate. Tap the view indicator to fit the canvas again.']]},
+      steps:[['Turn on a guide','Open More drawing tools and tap Rulers and guides. Choose square, isometric, or one-, two-, or three-point perspective. Set the center and turn on snapping for aligned line endpoints.'],['Mirror your drawing','Select Left / right under Symmetry ruler. Draw on either side of the guide and watch the other side appear as you draw. Try Four-way mirror or Kaleidoscope for repeated patterns.'],['Move the view','Spread or twist two fingers to zoom or rotate. Tap the view indicator to fit the canvas again.']]},
+    {title:'Draw shapes and forms',art:'precision',minutes:3,text:'Construct clean outlines, sketch with symmetry, and flip selected artwork.',
+      steps:[['Pick a shape','Open More drawing tools → Shapes & forms. Choose a shape and drag across the page. Isometric box, Cylinder, and Cone draw flat outlines that you can use as construction guides.'],['Clean up a freehand shape','Turn on Smart Shape in Shapes & forms. Draw a rough line, rectangle, or ellipse with the freehand brush.'],['Flip a selection','Use Lasso, then tap Rotate or Move. Tap Flip left/right or Flip up/down and tap Place. Select & transform has both flip controls too.']]},
     {title:'Build with layers',art:'workspace',minutes:2,text:'Keep parts of a drawing separate so you can edit them independently.',
       steps:[['Read the layer list','The tinted row is the layer you are editing. Tap its eye icon to show or hide it.'],['Add a layer','Tap the Layer button to create a new drawing layer. You can also import an image as a reference.'],['Organize your artwork','Use the layer menu to rename, reorder, adjust opacity, or delete the layer.'],['Select and fill with the lasso','Open More drawing tools and choose Lasso. Draw an outline, then tap Copy, Delete, Move, Rotate, or Fill. To rotate connected artwork, drag around its center or use the angle slider. Tap Place to finish. Fill uses the current color inside the outline, even on empty paper.']]},
     {title:'Customize a canvas',art:'paper',minutes:2,text:'Choose a paper size, color, and grid for your own sketch.',
@@ -44,6 +46,18 @@
   const dateKey = date => [date.getFullYear(),date.getMonth()+1,date.getDate()].join('-');
   const action = (label, handler, icon, cls='portal-button') => button(label,handler,icon,cls);
   const launchMotion=$('launchMotion');
+  const leaves=$('launchLeaves');
+  let lastPage=180;
+  for(let i=0;i<20;i++){
+    const turn=Math.round(84+268*(1-i/19)**1.65);
+    const page=document.createElement('i');page.className='launch-leaf';
+    page.style.setProperty('--page-start',lastPage+'ms');
+    page.style.setProperty('--page-duration',turn+'ms');
+    leaves.append(page);lastPage+=turn;
+  }
+  const revealTime=lastPage+145,launchDuration=revealTime+610;
+  launchMotion.style.setProperty('--launch-duration',launchDuration+'ms');
+  portal.style.setProperty('--launch-reveal-delay',revealTime+235+'ms');
   let launchFrame,launchTimer;
   function stopSketchpadOpening(){
     if(launchMotion.hidden)return;
@@ -51,15 +65,16 @@
     clearTimeout(launchTimer);
     launchMotion.hidePopover?.();
     launchMotion.hidden=true;
+    portal.classList.remove('launch-reveal');
   }
   function playSketchpadOpening(){
     if(!launchMotion.hidden||reduceMotion.matches)return;
     // A native return can arrive before the WebView has painted its first foreground frame.
     launchMotion.hidden=false;
+    if(!portal.hidden)portal.classList.add('launch-reveal');
     launchMotion.showPopover?.();
     launchFrame=requestAnimationFrame(()=>{
-      const duration=Number(getComputedStyle(launchMotion).getPropertyValue('--launch-duration-ms'));
-      launchTimer=setTimeout(stopSketchpadOpening,(duration||2000)+500);
+      launchTimer=setTimeout(stopSketchpadOpening,launchDuration+500);
     });
   }
   window.blankCanvasLaunch=playSketchpadOpening;
@@ -463,7 +478,7 @@
       '<button class="setting-row" id="settingsProfile"><span>Profile &amp; account</span>'+glyph('forward')+'</button>'+
       '<button class="setting-row" data-plan><span>Studio Plus example</span>'+glyph('forward')+'</button>'+
       '<button class="setting-row" id="settingsLegal"><span>About &amp; legal</span>'+glyph('forward')+'</button>'+
-      '<div class="setting-row"><span>Version</span><small>1.14.0</small></div></div>');
+      '<div class="setting-row"><span>Version</span><small>1.15.0</small></div></div>');
     $('settingsBackup').onclick=()=>{backupFrom='settings';navigate('backup');};
     $('settingsShortcuts').onclick=()=>navigate('shortcutSettings');
     $('settingsFiles').onclick=showFileLocations;
@@ -682,7 +697,7 @@
   ];
   function legal(){
     portal.innerHTML=chrome('<div class="detail-back"></div>'+
-      heading('BLACKGATE OFFICIAL APPS','About &amp; legal','BlankCanvas 1.14.0 · Updated December 2026')+
+      heading('BLACKGATE OFFICIAL APPS','About &amp; legal','BlankCanvas 1.15.0 · Updated December 2026')+
       '<div class="legal-content"><section><h2>Special thanks to Rain (雨)</h2>'+
       '<p>Thank you for testing BlankCanvas and sharing five suggestions from your drawing workflow.</p>'+
       artistSuggestions+'<p>'+artistProfile+'</p></section>'+

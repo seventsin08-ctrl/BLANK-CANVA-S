@@ -307,79 +307,47 @@ dialog:not([open]),dialog:not([open])::backdrop{pointer-events:none}
   *,*::before,*::after{animation:none!important;transition:none!important}
 }
 
-/* The launch cover is a decorative layer above the ready workspace. */
+/* Ruled pages turn across the whole display before the app comes into view. */
 #launchMotion{
-  --launch-duration-ms:2000;
-  --launch-swing:1230ms;
-  --launch-pause:180ms;
-  --launch-ease:cubic-bezier(.44,.05,.52,.96);
   position:fixed;inset:0;margin:0;width:100%;height:100%;max-width:none;max-height:none;
   overflow:hidden;border:0;padding:0;display:grid;place-items:center;z-index:30;
-  background:var(--surface);color:var(--ink);pointer-events:none;
+  background:#fff;color:#1c1c1c;pointer-events:none;
 }
 #launchMotion::backdrop{background:none;pointer-events:none}
-#launchMotion:not([hidden]){animation:sketchpad-launch calc(var(--launch-duration-ms) * 1ms) ease-in-out both}
-.launch-pad{
-  width:min(38vw,42vh,228px);aspect-ratio:.81;perspective:850px;
-  animation:sketchpad-place var(--launch-swing) var(--launch-ease) var(--launch-pause) both;
+#launchMotion:not([hidden]){animation:sketchpad-launch var(--launch-duration) linear both}
+.launch-pages{
+  position:absolute;inset:0;perspective:125vmax;
+  animation:sketchpad-zoom var(--launch-duration) cubic-bezier(.35,.05,.38,1) both;
 }
-.launch-book{
-  position:relative;width:100%;height:100%;transform-style:preserve-3d;
-  transform:rotateX(11deg) rotateZ(-7deg);
+.launch-paper,#launchLeaves,.launch-leaf{position:absolute;inset:0}
+.launch-paper,.launch-leaf{
+  --rule-gap:clamp(22px,4.2vh,38px);
+  background-color:#fff;
+  background-image:linear-gradient(90deg,transparent 8%,#e5e5e5 8%,#e5e5e5 calc(8% + 1px),transparent calc(8% + 1px)),
+    repeating-linear-gradient(transparent 0 calc(var(--rule-gap) - 1px),#e5e5e5 calc(var(--rule-gap) - 1px) var(--rule-gap));
+  background-position:0 5vh;
 }
-.launch-stack,.launch-paper,.launch-cover,.launch-cover-front,.launch-cover-back{
-  position:absolute;inset:0;border-radius:3px 11px 11px 3px;
+#launchLeaves{transform-style:preserve-3d}
+.launch-leaf{
+  transform-origin:0 50%;opacity:0;
+  border-right:1px solid #a9a9a9;box-shadow:9px 0 24px #0004,inset -16px 0 22px #0001;
+  animation:sketchpad-leaf var(--page-duration) cubic-bezier(.4,.04,.46,1) var(--page-start) forwards;
 }
-.launch-stack{
-  inset:1% -1.7% -2.8% 0;background:repeating-linear-gradient(0deg,#b5b1a4 0 1px,#e2ddd2 1px 2px);
-  border:1px solid #6b686261;box-shadow:6px 14px 30px #0005;
+@keyframes sketchpad-launch{0%,91%{opacity:1}100%{opacity:0}}
+@keyframes sketchpad-leaf{
+  0%{opacity:1;transform:translateZ(2px) rotateY(0)}
+  48%{opacity:1;transform:translateZ(12px) rotateY(-52deg)}
+  82%{opacity:.95}
+  100%{opacity:0;transform:translateZ(2px) rotateY(-110deg)}
 }
-.launch-paper{
-  inset:1.1% 1.2% -.9% 1.1%;transform:translateZ(1px);background-color:#faf8f0;
-  background-image:linear-gradient(#95959236 1px,transparent 1px),linear-gradient(90deg,#95959236 1px,transparent 1px),
-    linear-gradient(90deg,#bdb8a94d 0,transparent 12%);
-  background-size:9px 9px,9px 9px,100% 100%;border:1px solid #c3bfb3;
+@keyframes sketchpad-zoom{
+  0%,86%{transform:scale(1)}
+  100%{transform:scale(1.85)}
 }
-.launch-paper::after{
-  content:"";position:absolute;inset:auto 0 0 auto;width:15%;aspect-ratio:1;
-  border-radius:2px 0 8px 0;background:linear-gradient(135deg,transparent 49%,#d9d4c7 50%,#fdfbf6 85%);
-}
-.launch-cover{
-  transform-origin:1% 50%;transform-style:preserve-3d;
-  animation:sketchpad-hinge var(--launch-swing) var(--launch-ease) var(--launch-pause) both;
-}
-.launch-cover-front,.launch-cover-back{backface-visibility:hidden}
-.launch-cover-front{
-  display:grid;place-items:center;border:1px solid #8b8a7e;background:linear-gradient(90deg,#cecabd 0 5%,transparent 6%),
-    linear-gradient(120deg,#e8e5da,#c7c4b8);
-  box-shadow:inset 0 0 0 3px #ffffff37,inset -5px 0 11px #605b4b14;
-}
-.launch-cover-front img{width:29%;height:auto;opacity:.8}
-.launch-cover-back{
-  transform:rotateY(180deg);border:1px solid #878573;
-  background:linear-gradient(90deg,#d8d4c9,#e8e5db 86%,#b9b5a5);
-  box-shadow:inset 0 0 0 3px #fff4,0 9px 19px #0002;
-}
-.launch-binding{
-  position:absolute;inset:7% auto 7% -5.5%;width:11%;transform:translateZ(4px);
-  display:flex;flex-direction:column;justify-content:space-between;
-}
-.launch-binding i{
-  height:5%;border-radius:6px;border:1px solid #63615b;
-  background:linear-gradient(#d8d5c8,#757269 65%,#a6a398);
-  box-shadow:1px 1px 3px #0006;
-}
-@keyframes sketchpad-launch{
-  0%,84%{opacity:1}
-  100%{opacity:0}
-}
-@keyframes sketchpad-place{
-  from{transform:translate3d(0,0,0)}
-  to{transform:translate3d(46%,0,0)}
-}
-@keyframes sketchpad-hinge{
-  from{transform:translateZ(3px) rotateY(0)}
-  to{transform:translateZ(3px) rotateY(-154deg)}
+#appPortal.launch-reveal{animation:sketchpad-dashboard 375ms var(--motion-ease) var(--launch-reveal-delay) both}
+@keyframes sketchpad-dashboard{
+  from{transform:scale(.944);opacity:.7}
+  to{transform:scale(1);opacity:1}
 }
 
 /* Motion on mounted controls is limited to short entrance and state changes. */
@@ -403,4 +371,41 @@ body:not(.focus):not(.portal) :is(.top-actions,.dock) button:nth-child(even) .ui
 
 @media(prefers-reduced-motion:reduce){
   #launchMotion{display:none!important}
+  #appPortal.launch-reveal{animation:none}
 }
+
+/* Precision controls use the studio's monochrome surfaces. */
+.selection-flips{display:flex;justify-content:center;gap:6px;flex:1 0 100%}
+#lassoControls.placing .selection-flips{display:flex}
+.selection-flips button{min-width:105px;border:1px solid var(--line);background:var(--card)}
+.precision-settings{display:grid;gap:8px}
+.precision-settings .field{min-height:36px}
+.precision-slider{display:grid;grid-template-columns:1fr auto;align-items:center;gap:1px 12px;font-size:12px;color:var(--muted)}
+.precision-slider input[type=range]{grid-column:1/-1;width:100%;min-height:29px;padding:0;border:0;background:none;accent-color:var(--solid)}
+.precision-slider output{font-variant-numeric:tabular-nums;color:var(--ink)}
+.shape-choices{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+.shape-choice{display:grid;place-items:center;align-content:center;gap:4px;min-height:75px;padding:5px 3px;
+  background:var(--card);border:1px solid var(--line);border-radius:10px;font-size:11px;font-weight:650}
+.shape-choice[aria-pressed=true]{border-color:var(--ink);background:var(--accent-bg)}
+.shape-choice canvas{width:52px;height:37px;animation:icon-arrive var(--motion-in) var(--motion-ease) both}
+#referenceWindow{position:absolute;top:9px;left:9px;z-index:1;width:min(204px,45%);padding:5px;
+  border:1px solid var(--line);border-radius:12px;background:var(--surface);box-shadow:var(--shadow);
+  animation:motion-rise var(--motion-in) var(--motion-ease) both}
+#referenceWindow header{display:flex;align-items:center;justify-content:flex-end;gap:2px;font-size:11px}
+#referenceWindow strong{margin-right:auto;padding-inline:5px}
+#referenceWindow .icon{width:34px;min-width:34px;height:34px;min-height:34px}
+#referenceCanvas{display:block;width:auto;max-width:100%;height:auto;max-height:132px;border-radius:5px;margin:auto}
+.focus #referenceWindow{display:none}
+.color-picker{display:grid;gap:8px}
+.hue-wheel{width:min(100%,226px);aspect-ratio:1;position:relative;margin:1px auto 9px;border-radius:50%;
+  background:conic-gradient(red,#ff0,#0f0,#0ff,#00f,#f0f,red);touch-action:none}
+.hue-wheel::before{content:'';position:absolute;inset:12%;border-radius:50%;background:var(--surface);pointer-events:none}
+.color-surface{position:absolute;inset:24%;touch-action:none;border-radius:3px;
+  background:linear-gradient(to top,#000,transparent),linear-gradient(to right,#fff,hsl(var(--hue) 100% 50%))}
+.hue-dot,.sv-dot{position:absolute;width:16px;height:16px;border:2px solid #fff;border-radius:50%;box-shadow:0 0 0 1px #1a1a1a,0 1px 6px #0008;pointer-events:none}
+.hue-dot,.sv-dot{transform:translate(-50%,-50%)}
+.color-value{display:grid;grid-template-columns:54px 1fr;gap:8px}
+.color-proof{border-radius:7px;overflow:hidden;border:1px solid var(--line);min-height:38px;
+  background:repeating-conic-gradient(#cdcdcd 0% 25%,#f1f1f1 0% 50%) 50%/12px 12px}
+.color-proof i{display:block;width:100%;height:100%}
+.color-picker>.primary{justify-content:center;min-height:44px}

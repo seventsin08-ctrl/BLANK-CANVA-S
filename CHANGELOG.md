@@ -1,5 +1,14 @@
 # BlankCanvas releases
 
+## 1.15.0
+
+- Flip Lasso, Magic Wand, and rectangular selections left/right or up/down, with a live preview and undo.
+- Mirror brushes, erasers, and shape strokes as you draw. Choose left/right, top/bottom, four-way, radial, or kaleidoscope symmetry and reposition the center.
+- Draw geometric shapes, speech bubbles, and isometric wireframe forms. Smart Shape refines freehand lines, rectangles, and ellipses.
+- Added straight, circle, ellipse, and radial rulers, adjustable grid spacing, isometric and perspective guides, manuscript margins, a reference window, and pixelated zoom.
+- Added a color wheel with HEX, RGB, HSB, opacity, and saved palettes.
+- The full-screen white intro turns 20 lined pages, speeding up one by one, and zooms through the final page into the app.
+
 ## 1.14.0
 
 - Added Rotate to Lasso and Magic Wand selections. Turn connected artwork around its center, preview the result, and tap Place.

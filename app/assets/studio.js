@@ -125,8 +125,8 @@ const coverColors = {
 const coverFor=item=>Object.hasOwn(coverColors,item.cover)?item.cover:
   item.layers.some(layer=>layer.sample==='botanical')?'ochre':'blue';
 const artworkTypes=['stroke','line','rect','ellipse','text','image','transform','shape-fill','erase-mask',
-  'raster-replace','vector','special','frame','frame-cut'];
-const artworkPaths=['stroke','line','rect','ellipse','text','shape-fill','vector','special','frame','frame-cut'];
+  'raster-replace','vector','special','frame','frame-cut','shape'];
+const artworkPaths=['stroke','line','rect','ellipse','text','shape-fill','vector','special','frame','frame-cut','shape'];
 const texturedBrushes=['graphite','charcoal','watercolor','pastel','spray'];
 const validBrushTip=tip=>typeof tip==='string'&&/^[01]{256}$/.test(tip)&&tip.includes('1');
 const brushStamps=new Map();
@@ -135,7 +135,7 @@ const makeLayer = (name,extra={}) => ({id:id(),name,visible:true,opacity:1,blend
 function makeProject(sample=false) {
   const layers = [makeLayer('Drawing')];
   if (sample) layers.unshift(makeLayer('Botanical reference',{sample:'botanical'}));
-  return {id:id(),title:sample?'Botanical Study':'Untitled sketch',layers,active:layers.at(-1).id,guide:'off',surface:'fixed',snap:false,symmetry:false,paper:{...PAPER,color:'theme'},revised:Date.now()};
+  return {id:id(),title:sample?'Botanical Study':'Untitled sketch',layers,active:layers.at(-1).id,guide:'off',surface:'fixed',snap:false,precision:precisionOptions(),paper:{...PAPER,color:'theme'},revised:Date.now()};
 }
 
 const cv = $('canvas'), ctx = cv.getContext('2d', {alpha:true});
@@ -343,7 +343,8 @@ function loadCanvasView(){
   }catch{}
 }
 function normalizeCanvas(item){
-  return {...item,guide:['off','dots','grid'].includes(item.guide)?item.guide:'dots',
+  const precision=precisionOptions(item.precision??{symmetry:item.symmetry?'vertical':'off'});
+  return {...item,guide:guideModes.includes(item.guide)?item.guide:'dots',precision,
     paper:{...PAPER,color:'theme',...item.paper}};
 }
 async function initialize(){
@@ -425,6 +426,8 @@ function strokeShape(g,op,points,texture) {
   if(op.type==='text'){
     g.font=(op.fontWeight==='bold'?'bold ':'')+Math.max(12,op.fontSize??Math.max(18,op.size*3))+'px '+(op.fontFamily??'sans-serif');
     op.text.split('\n').forEach((line,i)=>g.fillText(line,start.x,start.y+i*(op.fontSize??Math.max(18,op.size*3))*1.22,900));
+  }else if(op.type==='shape'){
+    shapeOutline(g,op.shape,start,end);
   }else if(op.type==='line'||op.type==='frame-cut'){
     segment(g,start.x,start.y,end.x,end.y,op.color,op.size);
   }else if(op.type==='rect'||op.type==='frame'){
@@ -516,7 +519,6 @@ function drawOp(g,op,texture){
     g.save();g.fillStyle=op.color;polygonPath(g,op.points);g.fill();g.restore();return;
   }
   if(op.type==='vector'){drawVector(g,op);return;}
-  if(op.type==='special'){drawSpecialPen(g,op);return;}
   if(op.type==='image'||op.type==='erase-mask'||op.type==='raster-replace'){
     const im=getBitmap(op.src);
     if(im.complete&&im.naturalWidth){
@@ -537,31 +539,18 @@ function drawOp(g,op,texture){
     g.transform(...op.matrix);g.drawImage(pixels,0,0,op.w,op.h);g.restore();
     return;
   }
-  strokeShape(g,op,op.points,texture?.normal);
-  if(op.mirror&&op.type!=='text')strokeShape(g,op,op.points.map(p=>({...p,x:(op.mirrorWidth??PAPER.width)-p.x})),texture?.mirror);
+  const drawPath=sample=>op.type==='special'?drawSpecialPen(g,op):strokeShape(g,op,op.points,sample);
+  drawPath(texture?.normal);
+  if(op.mirror&&op.type!=='text'&&op.type!=='special')
+    strokeShape(g,op,op.points.map(p=>({...p,x:(op.mirrorWidth??PAPER.width)-p.x})),texture?.mirror);
+  op.copies?.forEach((matrix,i)=>{
+    g.save();g.transform(...matrix);drawPath(texture?.copies[i]);g.restore();
+  });
 }
 function renderLayer(g, layer, pending){
   if(layer.sample)g.drawImage(layer.sample==='botanical'?botanicalCanvas:sampleCanvas,0,0);
   for(const op of layer.ops)drawOp(g,op);
   if(pending)drawOp(g,pending);
-}
-function guideLines(g, mode, rect, mirror){
-  const [left,top,right,bottom]=rect;
-  const center=canvasPaper().width/2;
-  g.save();
-  if(mode==='dots'){
-    g.fillStyle='#66666659';
-    for(let x=Math.floor(left/50)*50;x<=right;x+=50)for(let y=Math.floor(top/50)*50;y<=bottom;y+=50){
-      g.beginPath();g.arc(x,y,1.9,0,Math.PI*2);g.fill();
-    }
-  }else if(mode==='grid'){
-    for(let x=Math.floor(left/50)*50;x<=right;x+=50)segment(g,x,top,x,bottom,'#66666640');
-    for(let y=Math.floor(top/50)*50;y<=bottom;y+=50)segment(g,left,y,right,y,'#66666640');
-  }
-  if(mirror){
-    g.setLineDash([8,7]);segment(g,center,top,center,bottom,'#55555595',1.6);
-  }
-  g.restore();
 }
 function invalidate(){
   if(drawPending)return;
@@ -613,11 +602,13 @@ function layerImage(layer,raster,signature,configure,w,h,draft,pending){
     draft.pending=textured?pending:null;
     draft.base=buffer;draft.baseSignature=buffer.signature;draft.baseOps=buffer.ops;
     draft.texture=textured?{
-      normal:{first:0,random:randomSource(pending.seed)},mirror:{first:0,random:randomSource(pending.seed)}
+      normal:{first:0,random:randomSource(pending.seed)},mirror:{first:0,random:randomSource(pending.seed)},
+      copies:(pending.copies??[]).map(()=>({first:0,random:randomSource(pending.seed)}))
     }:null;
   }
   configure(g);drawOp(g,pending,draft.texture);
-  if(textured)draft.texture.normal.first=draft.texture.mirror.first=pending.points.length;
+  if(textured)for(const sample of [draft.texture.normal,draft.texture.mirror,...draft.texture.copies])
+    sample.first=pending.points.length;
   return draft;
 }
 function stackImage(stack,layers,raster){
@@ -682,20 +673,31 @@ function paint(){
   }else{
     ctx.fillRect(rect[0],rect[1],rect[2]-rect[0],rect[3]-rect[1]);
   }
-  guideLines(ctx,project.guide,rect,project.symmetry);
-  if(fixed&&(gesture?.type==='pinch'||gesture?.type==='pan'||canvasPaper().width*canvasPaper().height<=2300000&&zoom<=2)){
+  drawPrecisionGuides(ctx,rect);
+  const pixelated=project.precision.pixels&&pos.scale*dpr>1;
+  ctx.imageSmoothingEnabled=!pixelated;
+  if(fixed&&!pixelated&&(gesture?.type==='pinch'||gesture?.type==='pan'||canvasPaper().width*canvasPaper().height<=2300000&&zoom<=2)){
     drawPaperLayers(ctx);
   }else{
     ctx.setTransform(1,0,0,1,0,0);
     const live=new Set(project.layers.filter(layer=>layer.visible).map(layer=>layer.id));
     for(const key of views.keys())if(!live.has(key))views.delete(key);
-    const configure=g=>transform(g,dpr,pos);
+    const pixelBounds=viewport.reduce((bounds,p)=>[
+      Math.min(bounds[0],Math.floor(p.x)),Math.min(bounds[1],Math.floor(p.y)),
+      Math.max(bounds[2],Math.ceil(p.x)),Math.max(bounds[3],Math.ceil(p.y))
+    ],[Infinity,Infinity,-Infinity,-Infinity]);
+    const [left,top,right,bottom]=pixelBounds;
+    const paperPixels=pixelated&&(right-left)*(bottom-top)<=2300000;
+    const rasterWidth=paperPixels?right-left:cv.width,rasterHeight=paperPixels?bottom-top:cv.height;
+    const configure=paperPixels?g=>g.setTransform(1,0,0,1,-left,-top):g=>transform(g,dpr,pos);
+    const viewSignature=paperPixels?pixelBounds:[cv.width,cv.height,pos.scale,pos.x,pos.y,pos.angle];
+    if(paperPixels)transform(ctx,dpr,pos);
     for(const layer of project.layers){
       if(!layer.visible)continue;
-      const signature=[cv.width,cv.height,pos.scale,pos.x,pos.y,pos.angle,layer.sample,imageRevision,canvasPaper().width,canvasPaper().height];
+      const signature=[paperPixels,...viewSignature,layer.sample,imageRevision,canvasPaper().width,canvasPaper().height];
       ctx.globalAlpha=layer.opacity;ctx.globalCompositeOperation=layer.blend;
-      ctx.drawImage(layerImage(layer,views,signature,configure,cv.width,cv.height,screenDraft,
-        preview?.layerId===layer.id?preview:null),0,0);
+      ctx.drawImage(layerImage(layer,views,signature,configure,rasterWidth,rasterHeight,screenDraft,
+        preview?.layerId===layer.id?preview:null),paperPixels?left:0,paperPixels?top:0);
     }
     ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over';
   }
@@ -703,6 +705,7 @@ function paint(){
   ctx.restore();
   paintRegion(ctx);
   paintVector(ctx);
+  refreshReference();
 }
 function paintMeasure(a,b){
   const start=toScreen(a),end=toScreen(b);
@@ -718,13 +721,18 @@ function paintMeasure(a,b){
 function localPoint(event,rect=cv.getBoundingClientRect()) {
   return {x:event.clientX-rect.left,y:event.clientY-rect.top,p:event.pointerType==='pen'?clamp(event.pressure||.25,.08,1):.58};
 }
-function snapAt(p) {
-  if(!project.snap)return p;
-  return {...p,x:Math.round(p.x/50)*50,y:Math.round(p.y/50)*50};
+function snapAt(point,start){
+  return rulerPoint(point,start);
+}
+function freehandPoint(point,start){
+  return project.precision.ruler==='off'?point:rulerPoint(point,start);
 }
 function newOp(type,p){
   const profile=configBrush(brush);
-  const op={type,brush:tool==='eraser'?'eraser':(profile.base??brush),color,size:inkSize,opacity,mirror:project.symmetry,mirrorWidth:canvasPaper().width,seed:Math.floor(Math.random()*1000000000),points:[p],layerId:selectedLayer().id};
+  const op={type,brush:tool==='eraser'?'eraser':(profile.base??brush),color,size:inkSize,opacity,seed:Math.floor(Math.random()*1000000000),points:[p],layerId:selectedLayer().id};
+  if(['stroke','line','rect','ellipse','shape','special'].includes(type))
+    op.copies=strokeCopies(project.precision,drawingCenter());
+  if(type==='shape')op.shape=activeShape;
   if(type==='stroke'&&tool!=='eraser'){
     if(validBrushTip(profile.tip))op.tip=profile.tip;
     if(profile.rough>0)op.rough=clamp(profile.rough,0,100);
@@ -807,7 +815,7 @@ cv.addEventListener('pointerdown',event=>{
     &&(point.x<0||point.y<0||point.x>canvasPaper().width||point.y>canvasPaper().height))return;
   if(!$('wheel').hidden)toggleWheel(false);
   cv.setPointerCapture(event.pointerId);
-  const begin={id:event.pointerId,pointerType:event.pointerType,start:snapAt(point),local};
+  const begin={id:event.pointerId,pointerType:event.pointerType,start:snapAt(point),rawStart:point,local};
   if(navigating)gesture={...begin,type:'pan',last:local};
   else if(tool==='drop')gesture={...begin,type:'drop',start:point};
   else if(!selectedLayer().visible){showToast('Show this layer before drawing.');}
@@ -836,7 +844,7 @@ cv.addEventListener('pointerdown',event=>{
     else annotate(begin.start);
   }else{
     const type=tool==='brush'||tool==='eraser'?'stroke':tool;
-    preview=type==='frame'?newFrame(begin.start):newOp(type,type==='stroke'?point:begin.start);
+    preview=type==='frame'?newFrame(begin.start):newOp(type,['stroke','special'].includes(type)?freehandPoint(point):begin.start);
     if(type==='special')preview.style=specialPen;
     if(preview.type==='frame-cut')frameGuide(point,begin.start);
     if(event.button===5){preview.brush='eraser';delete preview.tip;delete preview.rough;}
@@ -901,12 +909,13 @@ cv.addEventListener('pointermove',event=>{
     if(['stroke','special','effect-guide'].includes(preview.type)){
       const events=event.getCoalescedEvents?.()??[];
       for(const input of events.length?events:[event]){
-        const p=toPaper(localPoint(input,rect)),last=preview.points.at(-1);
+        const raw=toPaper(localPoint(input,rect));
+        const p=preview.type==='effect-guide'?raw:freehandPoint(raw,gesture.rawStart),last=preview.points.at(-1);
         if(Math.hypot(p.x-last.x,p.y-last.y)>.3)preview.points.push(p);
       }
     }else if(preview.type==='frame-cut')frameGuide(point,gesture.start);
     else{
-      preview.points[1]=snapAt(point,preview.type==='line'?gesture.start:undefined);
+      preview.points[1]=snapAt(point,(preview.type==='line'||preview.type==='shape'&&preview.shape==='line')?gesture.start:undefined);
     }
   }
   invalidate();
@@ -977,9 +986,11 @@ function finishPointer(event,canceled=false) {
       const endpoint=toPaper(localPoint(event));
       if(preview.type==='stroke'||preview.type==='special'){
         const last=preview.points.at(-1);
-        if(Math.hypot(endpoint.x-last.x,endpoint.y-last.y)>.3)preview.points.push({...endpoint,p:last.p});
+        const end=freehandPoint(endpoint,gesture.rawStart);
+        if(Math.hypot(end.x-last.x,end.y-last.y)>.3)preview.points.push({...end,p:last.p});
+        if(preview.type==='stroke'&&smartShapes&&project.precision.ruler==='off')preview=recognizeShape(preview);
       }else if(preview.type==='frame-cut')frameGuide(endpoint,gesture.start);
-      else preview.points[1]=snapAt(endpoint,preview.type==='line'?gesture.start:undefined);
+      else preview.points[1]=snapAt(endpoint,(preview.type==='line'||preview.type==='shape'&&preview.shape==='line')?gesture.start:undefined);
       if((preview.type==='frame'||preview.type==='frame-cut')&&
         Math.hypot(endpoint.x-gesture.start.x,endpoint.y-gesture.start.y)*position().scale<6){
         gesture=null;preview=null;invalidate();return;
@@ -1108,7 +1119,7 @@ function updateBrush(){
   for(const b of all('[data-color]'))selection(b,b.dataset.color===color);
   for(const b of all('[data-tool]'))selection(b,b.dataset.tool===tool);
   for(const b of all('[data-shortcut-tool]'))selection(b,b.dataset.shortcutTool===tool);
-  selection($('mobileTools'),['drop','select','lasso','wand','special','smudge','blur','vector','frame'].includes(tool));
+  selection($('mobileTools'),['drop','select','lasso','wand','special','smudge','blur','vector','frame','shape'].includes(tool));
   for(const b of all('[data-brush]'))selection(b,b.dataset.brush===real);
   for(const input of all('.palette input[type=color]'))input.value=color;
   if(document.querySelector('.wheel-center'))document.querySelector('.wheel-center').textContent=profile.name;
@@ -1150,6 +1161,7 @@ function chooseTool(next){
   if(next==='fill')showToast('Tap an area to fill it with the current color.');
   if(next==='lasso')showToast('Draw around artwork to copy, delete, move, rotate, or fill.');
   if(next==='wand')showToast('Tap a connected color on the active layer to select it.');
+  if(next==='shape')showToast('Drag on the canvas to draw a '+shapeNames[activeShape].toLowerCase()+'.');
   if(next==='vector')showToast('Tap to add nodes. Tap a saved node to edit its path.');
   if(next==='frame')showToast('Drag to draw a frame. Drag inside a frame to divide it.');
   if(next==='smudge'||next==='blur')showToast('Drag over artwork on the active layer. Brush size controls the area.');
@@ -1184,14 +1196,14 @@ function refreshUI(){
   $('title').textContent=project.title;document.title=project.title+' · BlankCanvas';
   $('guide').value=project.guide;$('surface').value=project.surface;
   $('footerSurface').textContent=project.surface==='fixed'?canvasPaper().width+' × '+canvasPaper().height+' px':'Infinite canvas';
-  setPressed($('snap'),project.snap);setPressed($('symmetry'),project.symmetry);
+  setPressed($('snap'),project.snap);syncPrecision();
   setPressed($('measure'),measure);
   refreshLayers();updateHistory();updateBrush();updateViewIndicator();invalidate();
 }
 
 function activateCanvas(next,draft=false){
   saveCanvasView();
-  cancelGesture();views.clear();paperLayers.clear();activePaperLayer.clear();imageCache.clear();imageRevision++;
+  cancelGesture();showReference(false);views.clear();paperLayers.clear();activePaperLayer.clear();imageCache.clear();imageRevision++;
   project=normalizeCanvas(next);draftProject=draft;color=project.inkColor??palette[0];
   activePref('projectId',draft?'':project.id);undo=[];redo=[];measure=false;
   resetView();if(!draft)loadCanvasView();refreshUI();onCanvasResize();
@@ -1207,7 +1219,7 @@ function canvasForm(item,isNew,onSave){
   const form=document.createElement('form');form.className='canvas-form';
   form.innerHTML=`<label>Canvas name<input name="title" maxlength="140" required></label>
     <div class="canvas-two"><label>Surface<select name="surface" aria-label="Surface"><option value="fixed">Fixed paper</option><option value="infinite">Infinite canvas</option></select></label>
-    <label>Guide<select name="guide" aria-label="Guide"><option value="off">None</option><option value="dots">Dots</option><option value="grid">Square grid</option></select></label></div>
+    <label>Guide<select name="guide" aria-label="Guide"><option value="off">None</option><option value="dots">Dots</option><option value="grid">Square grid</option><option value="iso">Isometric</option><option value="one">One-point perspective</option><option value="two">Two-point perspective</option><option value="three">Three-point perspective</option></select></label></div>
     <fieldset><legend>Paper size</legend><label class="canvas-preset">Preset<select name="preset" aria-label="Preset"><option value="custom">Custom</option><option value="1400x1000">Illustration · 1400 × 1000</option><option value="1000x1400">Portrait · 1000 × 1400</option><option value="1200x1200">Square · 1200 × 1200</option><option value="1920x1080">Wide · 1920 × 1080</option><option value="1600x1200">Floor plan · 1600 × 1200</option></select></label>
     <div class="canvas-two"><label>Width (px)<input name="width" type="number" inputmode="numeric" min="256" max="4096" required></label><label>Height (px)<input name="height" type="number" inputmode="numeric" min="256" max="4096" required></label></div></fieldset>
     <div class="canvas-two"><label>Paper color<select name="background" aria-label="Paper color"><option value="theme">White paper</option><option value="custom">Custom color</option></select></label><label>Custom paper color<input name="color" type="color"></label></div>
@@ -1368,7 +1380,16 @@ function exportBounds(item){
       }
       if(op.type==='image'||op.type==='raster-replace'){extend(op.x,op.y,op.w,op.h);continue;}
       if(!op.points||!artworkPaths.includes(op.type))continue;
-      const pad=(op.size??0)*2;
+      const pad=Math.max((op.size??0)*2,op.shape==='arrow'?40:0);
+      const [a,z]=[op.points[0],op.points.at(-1)];
+      const copyBounds=op.type==='shape'||op.type==='rect'||op.type==='ellipse'?
+        [a,z,{x:a.x,y:z.y},{x:z.x,y:a.y}]:op.points;
+      if(op.copies)for(const matrix of op.copies){
+        for(const point of copyBounds){
+          const p=regionPoint({matrix},point.x,point.y);
+          extend(p.x-pad,p.y-pad,pad*2,pad*2);
+        }
+      }
       for(const point of op.points){
         extend(point.x-pad,point.y-pad,pad*2,pad*2);
         if(op.type==='text'){
@@ -1425,11 +1446,13 @@ function downloadFile(blob,name){
 }
 const MAX_BACKUP_BYTES=48*1024*1024;
 function canvasBackupData(item){
-  const {title,layers,active,guide,surface,snap,symmetry,paper,inkColor}=normalizeCanvas(item);
+  const {title,layers,active,guide,surface,snap,precision,paper,inkColor}=normalizeCanvas(item);
   const editableLayers=layers.map(layer=>({...layer,ops:layer.ops.filter(op=>artworkTypes.includes(op.type))}));
-  const canvas={title,layers:editableLayers,active,guide,surface,snap,symmetry,paper,inkColor,cover:coverFor(item)};
+  const canvas={title,layers:editableLayers,active,guide,surface,snap,precision,paper,inkColor,cover:coverFor(item)};
   const ops=editableLayers.flatMap(layer=>layer.ops);
-  const version=ops.some(op=>op.type==='image'&&op.matrix)?5:
+  const customGuides=!['off','dots','grid'].includes(guide)||Object.keys(precisionDefaults).some(key=>precision[key]!==precisionDefaults[key]);
+  const version=customGuides||ops.some(op=>op.type==='shape'||op.copies?.length)?6:
+    ops.some(op=>op.type==='image'&&op.matrix)?5:
     ops.some(op=>op.seq||op.fontSize||['raster-replace','vector','special','frame','frame-cut'].includes(op.type))?4:
     ops.some(op=>op.type==='shape-fill'||op.type==='erase-mask')?3:
     ops.some(op=>op.type==='transform'||brushes[op.brush]?.extra||op.size>90||op.tip||op.rough)?2:1;
@@ -1454,8 +1477,8 @@ function readBackup(data){
   const requireValid=(test)=>{if(!test)throw new Error('Invalid BlankCanvas backup');};
   const between=(value,min,max)=>Number.isFinite(value)&&value>=min&&value<=max;
   const hex=value=>typeof value==='string'&&/^#[0-9a-f]{6}$/i.test(value);
-  requireValid(data?.format==='BlankCanvas'&&[1,2,3,4,5].includes(data.version)&&data.canvas);
-  const {title,layers,active,guide,surface,snap,symmetry,paper,inkColor,cover}=data.canvas;
+  requireValid(data?.format==='BlankCanvas'&&[1,2,3,4,5,6].includes(data.version)&&data.canvas);
+  const {title,layers,active,guide,surface,snap,symmetry,precision,paper,inkColor,cover}=data.canvas;
   requireValid(typeof title==='string'&&title.trim()&&title.length<=140);
   requireValid(paper&&Number.isInteger(paper.width)&&Number.isInteger(paper.height)&&
     between(paper.width,256,4096)&&between(paper.height,256,4096)&&paper.width*paper.height<=10000000&&
@@ -1486,11 +1509,15 @@ function readBackup(data){
       for(const point of op.points)requireValid(point&&between(point.x,-1000000,1000000)&&
         between(point.y,-1000000,1000000)&&between(point.p,0,1));
       if(op.type==='text')requireValid(typeof op.text==='string');
+      if(op.type==='shape')requireValid(data.version>=6&&Object.hasOwn(shapeNames,op.shape)&&op.points.length===2);
+      const copies=data.version>=6?op.copies:undefined;
+      requireValid(copies===undefined||Array.isArray(copies)&&copies.length<=23&&copies.every(matrix=>
+        Array.isArray(matrix)&&matrix.length===6&&matrix.every((n,i)=>i<4?between(n,-1,1):between(n,-16000,16000))));
       requireValid((op.tip===undefined||validBrushTip(op.tip))&&(op.rough===undefined||between(op.rough,0,100)));
       return {type:op.type,brush:Object.hasOwn(brushes,op.brush)?op.brush:'graphite',size:op.size,
         opacity:op.opacity,color:op.color,points:op.points,seed:Number.isFinite(op.seed)?op.seed:1,text:op.text,
         mirror:Boolean(op.mirror),mirrorWidth:between(op.mirrorWidth,256,4096)?op.mirrorWidth:paper.width,
-        tip:op.tip,rough:op.rough,seq,closed:op.type==='vector'&&op.closed===true,
+        tip:op.tip,rough:op.rough,copies,shape:op.type==='shape'?op.shape:undefined,seq,closed:op.type==='vector'&&op.closed===true,
         style:Object.hasOwn(specialPens,op.style)?op.style:undefined,
         fontSize:between(op.fontSize,12,240)?op.fontSize:undefined,
         fontFamily:['sans-serif','serif','monospace'].includes(op.fontFamily)?op.fontFamily:undefined,
@@ -1502,7 +1529,7 @@ function readBackup(data){
   const selected=Math.max(0,layers.findIndex(layer=>layer.id===active));
   return normalizeCanvas({
     id:id(),title:title.trim(),layers:checked,active:checked[selected].id,guide,
-    surface:surface==='infinite'?'infinite':'fixed',snap:Boolean(snap),symmetry:Boolean(symmetry),
+    surface:surface==='infinite'?'infinite':'fixed',snap:Boolean(snap),symmetry:Boolean(symmetry),precision:data.version>=6?precision:undefined,
     inkColor:hex(inkColor)?inkColor:palette[0],cover:Object.hasOwn(coverColors,cover)?cover:undefined,
     paper:{width:paper.width,height:paper.height,color:paper.color},revised:Date.now()
   });
@@ -1650,7 +1677,7 @@ const drawingShortcuts=[['Fill bucket','fill','fill'],['Eyedropper','drop','drop
 const toolActions=[
   ['Filter','filters','filter',showLayerFilters],['Canvas','canvas','sliders',()=>canvasOptions()],
   ['Import image','reference','image',()=>{closeDialog();$('imageFile').click();}],
-  ['Rulers and guides','guides','ruler',()=>{closeDialog();setPanel(true);}]
+  ['Rulers and guides','guides','ruler',showGuideSettings],['Shapes & forms','shapes','square',showShapeTools]
 ];
 function openDrawingTool(key){
   if(key==='special')showSpecialPens();else chooseTool(key);
@@ -1659,7 +1686,7 @@ function showFocusTools(){
   const grid=document.createElement('div');grid.className='drawing-tool-grid';
   const groups=[
     ['Draw',['brush','eraser','special','smudge','blur','fill','drop','text']],
-    ['Select and construct',['select','wand','lasso','vector','frame','line','rect','ellipse']],
+    ['Select and construct',['select','wand','lasso','vector','frame','line','rect','ellipse','shapes']],
     ['Workspace',['pan','filters','guides','reference','canvas','fit','books']]
   ];
   const commands=new Map([
@@ -1849,8 +1876,21 @@ function addCustomColor(target){
 function showFocusColors(){
   const colors=document.createElement('div');colors.className='palette focus-palette';
   addSwatches(colors,closeDialog);addCustomColor(colors);
-  dialog('Brush color',[colors,button('Saved palettes',showPalettes,'palette')]);
+  dialog('Brush color',[colors,button('Color wheel',showColorPicker,'palette'),button('Saved palettes',showPalettes,'palette')]);
 }
+smartShapes=activePref('smartShapes')==='yes';
+$('guideSettings').onclick=showGuideSettings;
+$('precisionShapes').onclick=showShapeTools;
+$('trayColorPicker').onclick=showColorPicker;
+$('referenceImageButton').onclick=()=>$('referenceFile').click();
+$('referenceClose').onclick=()=>showReference(false);
+$('referenceFile').onchange=event=>{loadReference(event.target.files[0]);event.target.value='';};
+$('referenceArtwork').onclick=()=>{
+  referenceRequest++;referenceBitmap?.close();referenceBitmap=null;
+  $('referenceArtwork').hidden=true;showReference(true);
+};
+for(const control of all('[data-region-flip]'))bindSelectionTap(control,()=>flipRegion(control.dataset.regionFlip));
+for(const control of all('[data-lasso-flip]'))bindSelectionTap(control,()=>flipLasso(control.dataset.lassoFlip));
 addSwatches($('trayColors'));addSwatches($('palette'));addCustomColor($('palette'));
 all('[data-tool]').forEach(b=>b.addEventListener('click',()=>chooseTool(b.dataset.tool)));
 for(const input of [$('size'),$('traySize')]){
@@ -1907,7 +1947,7 @@ $('zoomReadout').onclick=()=>resetView(true);
 $('guide').onchange=()=>{history();project.guide=$('guide').value;changed();};
 $('surface').onchange=()=>{clearRegion();history();project.surface=$('surface').value;changed();refreshUI();};
 $('snap').onclick=()=>{history();project.snap=!project.snap;setPressed($('snap'),project.snap);changed();};
-$('symmetry').onclick=()=>{history();project.symmetry=!project.symmetry;setPressed($('symmetry'),project.symmetry);changed();};
+$('symmetry').onclick=()=>{setPrecision('symmetry',project.precision.symmetry==='off'?'vertical':'off');};
 $('measure').onclick=()=>{measure=!measure;if(measure)tool='line';setPressed($('measure'),measure);updateBrush();if(!measure)$('statusLine').textContent='';setPanel(false);};
 $('mobileTools').onclick=showFocusTools;
 document.addEventListener('keydown',event=>{
