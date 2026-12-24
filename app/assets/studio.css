@@ -300,15 +300,19 @@ dialog:not([open]),dialog:not([open])::backdrop{pointer-events:none}
 
 /* The launch cover is a decorative layer above the ready workspace. */
 #launchMotion{
+  --launch-duration-ms:2000;
+  --launch-swing:1230ms;
+  --launch-pause:180ms;
+  --launch-ease:cubic-bezier(.44,.05,.52,.96);
   position:fixed;inset:0;margin:0;width:100%;height:100%;max-width:none;max-height:none;
   overflow:hidden;border:0;padding:0;display:grid;place-items:center;z-index:30;
   background:var(--surface);color:var(--ink);pointer-events:none;
 }
 #launchMotion::backdrop{background:none;pointer-events:none}
-#launchMotion:not([hidden]){animation:sketchpad-launch 920ms linear both}
+#launchMotion:not([hidden]){animation:sketchpad-launch calc(var(--launch-duration-ms) * 1ms) ease-in-out both}
 .launch-pad{
   width:min(38vw,42vh,228px);aspect-ratio:.81;perspective:850px;
-  animation:sketchpad-place 860ms var(--motion-ease) both;
+  animation:sketchpad-place var(--launch-swing) var(--launch-ease) var(--launch-pause) both;
 }
 .launch-book{
   position:relative;width:100%;height:100%;transform-style:preserve-3d;
@@ -333,7 +337,7 @@ dialog:not([open]),dialog:not([open])::backdrop{pointer-events:none}
 }
 .launch-cover{
   transform-origin:1% 50%;transform-style:preserve-3d;
-  animation:sketchpad-hinge 660ms var(--motion-ease) 70ms both;
+  animation:sketchpad-hinge var(--launch-swing) var(--launch-ease) var(--launch-pause) both;
 }
 .launch-cover-front,.launch-cover-back{backface-visibility:hidden}
 .launch-cover-front{
@@ -357,19 +361,16 @@ dialog:not([open]),dialog:not([open])::backdrop{pointer-events:none}
   box-shadow:1px 1px 3px #0006;
 }
 @keyframes sketchpad-launch{
-  0%,74%{opacity:1}
+  0%,84%{opacity:1}
   100%{opacity:0}
 }
 @keyframes sketchpad-place{
-  0%{transform:translate3d(0,6px,0) scale(.95)}
-  14%{transform:translate3d(0,0,0) scale(1)}
-  37%{transform:translate3d(40%,0,0) scale(1)}
-  76%,100%{transform:translate3d(46%,0,0) scale(1)}
+  from{transform:translate3d(0,0,0)}
+  to{transform:translate3d(46%,0,0)}
 }
 @keyframes sketchpad-hinge{
-  0%{transform:translateZ(3px) rotateY(0)}
-  79%{transform:translateZ(3px) rotateY(-160deg)}
-  100%{transform:translateZ(3px) rotateY(-154deg)}
+  from{transform:translateZ(3px) rotateY(0)}
+  to{transform:translateZ(3px) rotateY(-154deg)}
 }
 
 /* Motion on mounted controls is limited to short entrance and state changes. */

@@ -1,5 +1,10 @@
 # BlankCanvas releases
 
+## 1.13.1
+
+- Slowed the sketchpad opening to two seconds, with a continuous cover turn, a pause on the open page, and a separate fade.
+- Synchronized the cover and sketchpad movement to preserve framing in portrait and landscape.
+
 ## 1.13.0
 
 - Added a sketchpad cover that flips open when BlankCanvas starts and when you return to the app.

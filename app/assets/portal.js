@@ -44,20 +44,23 @@
   const dateKey = date => [date.getFullYear(),date.getMonth()+1,date.getDate()].join('-');
   const action = (label, handler, icon, cls='portal-button') => button(label,handler,icon,cls);
   const launchMotion=$('launchMotion');
-  let launchTimer;
+  let launchFrame,launchTimer;
   function stopSketchpadOpening(){
     if(launchMotion.hidden)return;
+    cancelAnimationFrame(launchFrame);
     clearTimeout(launchTimer);
     launchMotion.hidePopover?.();
     launchMotion.hidden=true;
   }
   function playSketchpadOpening(){
-    stopSketchpadOpening();
-    if(reduceMotion.matches)return;
+    if(!launchMotion.hidden||reduceMotion.matches)return;
     // A native return can arrive before the WebView has painted its first foreground frame.
     launchMotion.hidden=false;
     launchMotion.showPopover?.();
-    launchTimer=setTimeout(stopSketchpadOpening,1250);
+    launchFrame=requestAnimationFrame(()=>{
+      const duration=Number(getComputedStyle(launchMotion).getPropertyValue('--launch-duration-ms'));
+      launchTimer=setTimeout(stopSketchpadOpening,(duration||2000)+500);
+    });
   }
   window.blankCanvasLaunch=playSketchpadOpening;
   launchMotion.addEventListener('animationend',event=>{
@@ -460,7 +463,7 @@
       '<button class="setting-row" id="settingsProfile"><span>Profile &amp; account</span>'+glyph('forward')+'</button>'+
       '<button class="setting-row" data-plan><span>Studio Plus example</span>'+glyph('forward')+'</button>'+
       '<button class="setting-row" id="settingsLegal"><span>About &amp; legal</span>'+glyph('forward')+'</button>'+
-      '<div class="setting-row"><span>Version</span><small>1.13.0</small></div></div>');
+      '<div class="setting-row"><span>Version</span><small>1.13.1</small></div></div>');
     $('settingsBackup').onclick=()=>{backupFrom='settings';navigate('backup');};
     $('settingsShortcuts').onclick=()=>navigate('shortcutSettings');
     $('settingsFiles').onclick=showFileLocations;
@@ -679,7 +682,7 @@
   ];
   function legal(){
     portal.innerHTML=chrome('<div class="detail-back"></div>'+
-      heading('BLACKGATE OFFICIAL APPS','About &amp; legal','BlankCanvas 1.13.0 · Updated December 2026')+
+      heading('BLACKGATE OFFICIAL APPS','About &amp; legal','BlankCanvas 1.13.1 · Updated December 2026')+
       '<div class="legal-content"><section><h2>Special thanks to Rain (雨)</h2>'+
       '<p>Thank you for testing BlankCanvas and sharing five suggestions from your drawing workflow.</p>'+
       artistSuggestions+'<p>'+artistProfile+'</p></section>'+
