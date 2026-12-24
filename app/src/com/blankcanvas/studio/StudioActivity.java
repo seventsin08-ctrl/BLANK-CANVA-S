@@ -40,6 +40,7 @@ public final class StudioActivity extends Activity {
     private static final int SAVE_IMAGE = 11;
     private static final int OPEN_EXPORT_FOLDER = 12;
     private static final int OPEN_IMPORT_FOLDER = 13;
+    private static final int EXTERNAL_SCREEN = 14;
     private static final int MAX_IMAGE_BASE64 = 72_000_000;
     private static final String START_PAGE = "https://blankcanvas.invalid/studio/";
     private static final String ICON_CREDIT = "https://www.flaticon.com/uicons";
@@ -50,6 +51,8 @@ public final class StudioActivity extends Activity {
     private boolean night;
     private boolean focused;
     private boolean usedRendererRetry;
+    private boolean showingExternalScreen;
+    private boolean playOpeningOnReturn;
     private TimelapseEncoder timelapse;
 
     @Override
@@ -61,6 +64,26 @@ public final class StudioActivity extends Activity {
             if (name != null) pendingExport = new File(getCacheDir(), name);
         }
         openStudio(false);
+    }
+
+    @Override
+    protected void onStart() {
+        super.onStart();
+        if (playOpeningOnReturn && studio != null) {
+            studio.evaluateJavascript("window.blankCanvasLaunch && window.blankCanvasLaunch()", null);
+        }
+        playOpeningOnReturn = false;
+    }
+
+    @Override
+    protected void onStop() {
+        playOpeningOnReturn = !showingExternalScreen;
+        super.onStop();
+    }
+
+    private void openExternalScreen(Intent intent, int request) {
+        startActivityForResult(intent, request);
+        showingExternalScreen = true;
     }
 
     private void openStudio(boolean recoveryMode) {
@@ -97,7 +120,7 @@ public final class StudioActivity extends Activity {
                 if (request.isForMainFrame() && request.hasGesture() &&
                         (ICON_CREDIT.equals(url) || ARTIST_CREDIT.equals(url))) {
                     try {
-                        startActivity(new Intent(Intent.ACTION_VIEW, request.getUrl()));
+                        openExternalScreen(new Intent(Intent.ACTION_VIEW, request.getUrl()), EXTERNAL_SCREEN);
                     } catch (ActivityNotFoundException ignored) {
                         // The credit remains visible on devices without a browser.
                     }
@@ -119,7 +142,7 @@ public final class StudioActivity extends Activity {
                         .addCategory(Intent.CATEGORY_OPENABLE).setType(mime);
                 addInitialFolder(intent, folder("import"));
                 try {
-                    startActivityForResult(intent, OPEN_IMAGE);
+                    openExternalScreen(intent, OPEN_IMAGE);
                 } catch (ActivityNotFoundException unavailable) {
                     imagePicker = null;
                     callback.onReceiveValue(null);
@@ -235,6 +258,7 @@ public final class StudioActivity extends Activity {
     @Override
     protected void onActivityResult(int request, int result, Intent data) {
         super.onActivityResult(request, result, data);
+        showingExternalScreen = false;
         if ((request == OPEN_EXPORT_FOLDER || request == OPEN_IMPORT_FOLDER)
                 && result == RESULT_OK && data != null && data.getData() != null) {
             Uri uri = data.getData();
@@ -348,7 +372,7 @@ public final class StudioActivity extends Activity {
                     .addCategory(Intent.CATEGORY_OPENABLE).setType(mime)
                     .putExtra(Intent.EXTRA_TITLE, filename);
             try {
-                startActivityForResult(intent, SAVE_IMAGE);
+                openExternalScreen(intent, SAVE_IMAGE);
             } catch (ActivityNotFoundException unavailable) {
                 pendingExport = null;
                 ready.delete();
@@ -466,7 +490,7 @@ public final class StudioActivity extends Activity {
                 if ("export".equals(key)) intent.addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
                 addInitialFolder(intent, folder(key));
                 try {
-                    startActivityForResult(intent, "export".equals(key) ? OPEN_EXPORT_FOLDER : OPEN_IMPORT_FOLDER);
+                    openExternalScreen(intent, "export".equals(key) ? OPEN_EXPORT_FOLDER : OPEN_IMPORT_FOLDER);
                 } catch (ActivityNotFoundException unavailable) { reportExport(false); }
             });
         }
@@ -502,7 +526,7 @@ public final class StudioActivity extends Activity {
                 Intent send = new Intent(Intent.ACTION_SEND).setType("image/png")
                         .putExtra(Intent.EXTRA_STREAM, uri).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
                 send.setClipData(ClipData.newUri(getContentResolver(), filename, uri));
-                try { startActivity(Intent.createChooser(send, "Share artwork")); }
+                try { openExternalScreen(Intent.createChooser(send, "Share artwork"), EXTERNAL_SCREEN); }
                 catch (ActivityNotFoundException unavailable) { reportExport(false); }
             });
         }

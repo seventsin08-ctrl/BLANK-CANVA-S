@@ -43,6 +43,29 @@
   let libraryObserver;
   const dateKey = date => [date.getFullYear(),date.getMonth()+1,date.getDate()].join('-');
   const action = (label, handler, icon, cls='portal-button') => button(label,handler,icon,cls);
+  const launchMotion=$('launchMotion');
+  let launchTimer;
+  function stopSketchpadOpening(){
+    if(launchMotion.hidden)return;
+    clearTimeout(launchTimer);
+    launchMotion.hidePopover?.();
+    launchMotion.hidden=true;
+  }
+  function playSketchpadOpening(){
+    stopSketchpadOpening();
+    if(reduceMotion.matches)return;
+    // A native return can arrive before the WebView has painted its first foreground frame.
+    launchMotion.hidden=false;
+    launchMotion.showPopover?.();
+    launchTimer=setTimeout(stopSketchpadOpening,1250);
+  }
+  window.blankCanvasLaunch=playSketchpadOpening;
+  launchMotion.addEventListener('animationend',event=>{
+    if(event.target===launchMotion&&event.animationName==='sketchpad-launch')stopSketchpadOpening();
+  });
+  document.addEventListener('pointerdown',stopSketchpadOpening,{capture:true,passive:true});
+  document.addEventListener('keydown',stopSketchpadOpening,{capture:true});
+  reduceMotion.addEventListener?.('change',stopSketchpadOpening);
   function session(){
     stats.sessions++;
     const day=dateKey(new Date());
@@ -51,13 +74,14 @@
   }
   session();
   document.addEventListener('visibilitychange',()=>{
-    if(document.hidden)backgroundSince=Date.now();
+    if(document.hidden){backgroundSince=Date.now();stopSketchpadOpening();}
     else if(backgroundSince){
       if(Date.now()-backgroundSince>=5*60*1000){
         session();
         if(screen==='stats'||screen==='home')render();
       }
       backgroundSince=null;
+      if(!window.AndroidStudio)playSketchpadOpening();
     }
   });
 
@@ -436,7 +460,7 @@
       '<button class="setting-row" id="settingsProfile"><span>Profile &amp; account</span>'+glyph('forward')+'</button>'+
       '<button class="setting-row" data-plan><span>Studio Plus example</span>'+glyph('forward')+'</button>'+
       '<button class="setting-row" id="settingsLegal"><span>About &amp; legal</span>'+glyph('forward')+'</button>'+
-      '<div class="setting-row"><span>Version</span><small>1.12.1</small></div></div>');
+      '<div class="setting-row"><span>Version</span><small>1.13.0</small></div></div>');
     $('settingsBackup').onclick=()=>{backupFrom='settings';navigate('backup');};
     $('settingsShortcuts').onclick=()=>navigate('shortcutSettings');
     $('settingsFiles').onclick=showFileLocations;
@@ -655,7 +679,7 @@
   ];
   function legal(){
     portal.innerHTML=chrome('<div class="detail-back"></div>'+
-      heading('BLACKGATE OFFICIAL APPS','About &amp; legal','BlankCanvas 1.12.1 · Updated December 2026')+
+      heading('BLACKGATE OFFICIAL APPS','About &amp; legal','BlankCanvas 1.13.0 · Updated December 2026')+
       '<div class="legal-content"><section><h2>Special thanks to Rain (雨)</h2>'+
       '<p>Thank you for testing BlankCanvas and sharing five suggestions from your drawing workflow.</p>'+
       artistSuggestions+'<p>'+artistProfile+'</p></section>'+
@@ -690,4 +714,5 @@
     document.title='BlankCanvas';
   }
   navigate(activePref('welcomeComplete')==='yes'?'home':'welcome',false);
+  playSketchpadOpening();
 })();

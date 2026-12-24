@@ -255,3 +255,27 @@ body.portal #header,body.portal #studio,body.portal #footer{display:none}
 .portal-rail [aria-current="page"] .ui-icon,.welcome-actions .ui-icon,.detail-back .ui-icon{
   animation:icon-arrive 310ms var(--motion-ease) both
 }
+
+.portal-page>:is(.settings-list,.learning-grid,.lesson-detail,.metric-grid,.chart-card,.profile-card,
+  .account-form,.backup-card,.shortcut-card,.plan-card,.legal-content){
+  animation:motion-rise var(--motion-in) var(--motion-ease) both;
+}
+.portal-page>:nth-child(3):is(.settings-list,.learning-grid,.lesson-detail,.metric-grid,.chart-card,
+  .profile-card,.account-form,.backup-card,.shortcut-card,.legal-content){animation-delay:28ms}
+.portal-page :is(.library-actions,.library-tools,.library-footer,.lesson-action,.profile-actions,.plan-actions,
+  .detail-actions,.backup-actions,.shortcut-tabs,.shortcut-footer,.gallery-selection) button .ui-icon,
+.settings-list .setting-row:nth-child(-n+12) .ui-icon,.profile-avatar .ui-icon,.plan-emblem .ui-icon{
+  animation:icon-arrive 310ms var(--motion-ease) both;
+}
+.portal-page :is(.library-actions,.profile-actions,.detail-actions) button:nth-child(even) .ui-icon{animation-delay:34ms}
+.settings-list .setting-row{transition:background-color var(--motion-tap),color var(--motion-tap)}
+.settings-list .setting-row:focus-within{background:var(--accent-bg)}
+.account-form input{transition:border-color var(--motion-tap),background-color var(--motion-tap)}
+.learning-card:nth-child(-n+7),.metric:nth-child(-n+4){
+  animation:motion-fade var(--motion-in) var(--motion-ease) both;
+}
+.learning-card:nth-child(even),.metric:nth-child(even){animation-delay:35ms}
+.usage-chart i{transform-origin:center bottom;animation:chart-bar-in 420ms var(--motion-ease) both}
+.usage-chart>div:nth-child(2n) i{animation-delay:34ms}
+.usage-chart>div:nth-child(3n) i{animation-delay:62ms}
+@keyframes chart-bar-in{from{transform:scaleY(.12);opacity:.35}to{transform:scaleY(1);opacity:.72}}

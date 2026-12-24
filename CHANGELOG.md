@@ -1,5 +1,11 @@
 # BlankCanvas releases
 
+## 1.13.0
+
+- Added a sketchpad cover that flips open when BlankCanvas starts and when you return to the app.
+- Extended coordinated motion to gallery controls, lessons, progress charts, profile, settings, and studio controls.
+- Kept the launch animation responsive to input and the system reduced-motion preference.
+
 ## 1.12.1
 
 - Added a smooth, staggered spin when the circular focus dock and brush wheel open.

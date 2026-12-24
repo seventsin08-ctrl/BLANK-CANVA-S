@@ -257,14 +257,19 @@ function updateCanvasRecord(key, update){
     tx.onabort=()=>reject(tx.error);
   });
 }
+function setSaveStatus(text){
+  const status=$('saveStatus');
+  status.toggleAttribute('data-saving',text==='Saving…');
+  if(status.textContent!==text)status.textContent=text;
+}
 function saveNow(){
   clearTimeout(saveTimer);saveTimer=null;
   if(!loaded||draftProject)return Promise.resolve();
   const item=snapshot();
   return updateCanvasRecord(item.id,current=>current?.deletedAt?null:item).then(()=>{
-    if(project.id===item.id&&database&&!saveTimer)$('saveStatus').textContent='Saved on device';
+    if(project.id===item.id&&database&&!saveTimer)setSaveStatus('Saved on device');
   }).catch(()=>{
-    if(project.id===item.id)$('saveStatus').textContent='Save failed';
+    if(project.id===item.id)setSaveStatus('Save failed');
     showToast('Could not save this canvas. Export a PNG to keep a copy.');
   });
 }
@@ -272,7 +277,7 @@ function changed(){
   numberArtworkEdits(project);
   project.revised=Date.now();
   if(!draftProject){
-    if(database)$('saveStatus').textContent='Saving…';
+    if(database)setSaveStatus('Saving…');
     clearTimeout(saveTimer);saveTimer=setTimeout(saveNow,200);
   }
   invalidate();
@@ -1173,7 +1178,7 @@ function continuous(input,change){
   input.addEventListener('blur',commit);
 }
 function refreshUI(){
-  $('saveStatus').textContent=draftProject?'New canvas':database?(saveTimer?'Saving…':'Saved on device'):'Session only';
+  setSaveStatus(draftProject?'New canvas':database?(saveTimer?'Saving…':'Saved on device'):'Session only');
   $('title').textContent=project.title;document.title=project.title+' · BlankCanvas';
   $('guide').value=project.guide;$('surface').value=project.surface;
   $('footerSurface').textContent=project.surface==='fixed'?canvasPaper().width+' × '+canvasPaper().height+' px':'Infinite canvas';
