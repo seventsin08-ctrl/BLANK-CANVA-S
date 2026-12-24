@@ -1,5 +1,10 @@
 # BlankCanvas releases
 
+## 1.15.6
+
+- The Van Gogh cover is now a rigid wooden board that rotates upward on its top hinge, with a visible edge and flat artwork.
+- One lined sheet curls upward after the board has opened, revealing Sketchbooks.
+
 ## 1.15.5
 
 - A new BlackGate and BlankCanvas cover lifts upward to reveal a ruled sheet. That sheet then lifts to open Sketchbooks.

@@ -47,10 +47,10 @@
   const action = (label, handler, icon, cls='portal-button') => button(label,handler,icon,cls);
   const launchMotion=$('launchMotion'),launchArtwork=$('launchArtwork');
   const curlCanvas=$('launchCurl'),curlContext=curlCanvas.getContext('2d');
-  const coverCanvas=makeBuffer(1,1),coverContext=coverCanvas.getContext('2d');
+  const launchBoard=$('launchBoard'),coverCanvas=$('launchCover'),coverContext=coverCanvas.getContext('2d');
   const coverHold=420,coverDuration=980,paperHold=125,pageDuration=1480;
   const coverEnd=coverHold+coverDuration,pageStart=coverEnd+paperHold;
-  let launchTimer,curlFrame,coverHasArtwork=false;
+  let launchTimer,curlFrame,coverHasArtwork=null;
   function prepareCover(w,h){
     const available=launchArtwork.complete&&launchArtwork.naturalWidth>0;
     if(coverCanvas.width!==w||coverCanvas.height!==h||coverHasArtwork!==available){
@@ -80,8 +80,13 @@
         const w=Math.max(1,Math.round(width*scale)),h=Math.max(1,Math.round(height*scale));
         if(curlCanvas.width!==w)curlCanvas.width=w;
         if(curlCanvas.height!==h)curlCanvas.height=h;
-        if(isCover)prepareCover(w,h);
-        drawPaperCurl(curlContext,w,h,progress,isCover?coverCanvas:null);
+        if(launchBoard.hidden===isCover)launchBoard.hidden=!isCover;
+        if(isCover){
+          prepareCover(w,h);
+          const hinge=progress*progress*(3-2*progress);
+          launchBoard.style.transform='rotateX('+(-116*hinge)+'deg)';
+        }
+        drawPaperCurl(curlContext,w,h,isCover?0:progress);
         if(!launchMotion.classList.contains('turning'))launchMotion.classList.add('turning');
         const stage=isCover?'cover':'page';
         if(soundedStage!==stage&&progress>=.16){
@@ -98,6 +103,7 @@
     clearTimeout(launchTimer);
     cancelAnimationFrame(curlFrame);
     launchMotion.hidden=true;
+    launchBoard.hidden=true;
     launchMotion.classList.remove('turning');
     launchMotion.hidePopover?.();
     curlContext?.clearRect(0,0,curlCanvas.width,curlCanvas.height);
@@ -509,7 +515,7 @@
       '<button class="setting-row" id="settingsProfile"><span>Profile &amp; account</span>'+glyph('forward')+'</button>'+
       '<button class="setting-row" data-plan><span>Studio Plus example</span>'+glyph('forward')+'</button>'+
       '<button class="setting-row" id="settingsLegal"><span>About &amp; legal</span>'+glyph('forward')+'</button>'+
-      '<div class="setting-row"><span>Version</span><small>1.15.5</small></div></div>');
+      '<div class="setting-row"><span>Version</span><small>1.15.6</small></div></div>');
     $('settingsBackup').onclick=()=>{backupFrom='settings';navigate('backup');};
     $('settingsShortcuts').onclick=()=>navigate('shortcutSettings');
     $('settingsFiles').onclick=showFileLocations;
@@ -728,7 +734,7 @@
   ];
   function legal(){
     portal.innerHTML=chrome('<div class="detail-back"></div>'+
-      heading('BLACKGATE OFFICIAL APPS','About &amp; legal','BlankCanvas 1.15.5 · Updated December 2026')+
+      heading('BLACKGATE OFFICIAL APPS','About &amp; legal','BlankCanvas 1.15.6 · Updated December 2026')+
       '<div class="legal-content"><section><h2>Special thanks to Rain (雨)</h2>'+
       '<p>Thank you for testing BlankCanvas and sharing five suggestions from your drawing workflow.</p>'+
       artistSuggestions+'<p>'+artistProfile+'</p></section>'+

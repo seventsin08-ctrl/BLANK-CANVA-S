@@ -242,13 +242,11 @@ function drawRuledPage(g,w,h,gap,first,margin){
 }
 
 // Lift the lower edge first. The rolled underside stays attached to that moving edge.
-function drawPaperCurl(g,w,h,progress,cover=null){
+function drawPaperCurl(g,w,h,progress){
   const gap=Math.min(38,Math.max(22,h*.042)),first=h*.05+gap,margin=w*.08;
   g.clearRect(0,0,w,h);
   const drawPaper=()=>drawRuledPage(g,w,h,gap,first,margin);
-  const drawFace=cover?()=>g.drawImage(cover,0,0):drawPaper;
-  if(progress<=0){drawFace();return;}
-  if(cover)drawPaper();
+  if(progress<=0){drawPaper();return;}
 
   const lift=Math.sin(Math.PI*progress);
   const travel=progress*progress*(3-2*progress);
@@ -279,10 +277,10 @@ function drawPaperCurl(g,w,h,progress,cover=null){
   g.shadowColor='#14141465';
   g.shadowBlur=Math.min(26,depth*.25);
   g.shadowOffsetY=Math.min(12,depth*.13);
-  g.fillStyle=cover?'#152436':'#fff';g.fill();
+  g.fillStyle='#fff';g.fill();
   g.shadowColor='transparent';
   g.clip();
-  drawFace();
+  drawPaper();
   g.restore();
 
   g.save();
@@ -293,11 +291,9 @@ function drawPaperCurl(g,w,h,progress,cover=null){
   g.closePath();
   const normal=-tilt/w;
   const gradient=g.createLinearGradient(w/2,face(.5,0),w/2+normal*depth,rim(.5));
-  const tones=cover?['#24364b','#617a8e','#546c83','#3a5266','#172638']:
-    ['#d2d2d2','#fdfdfd','#f8f8f8','#e6e6e6','#a8a8a8'];
+  const tones=['#d2d2d2','#fdfdfd','#f8f8f8','#e6e6e6','#a8a8a8'];
   [0,.16,.43,.73,1].forEach((offset,i)=>gradient.addColorStop(offset,tones[i]));
   g.fillStyle=gradient;g.fill();
-  if(cover){g.restore();return;}
   g.clip();
 
   // The paper's ruling curves with the roll, including the line along its margin.
