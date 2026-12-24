@@ -56,6 +56,8 @@ BlankCanvas is an Android sketchbook by [BlackGate](https://blackgateofficialweb
 
 Special thanks to Rain (雨) for testing BlankCanvas. Her **five suggestions** helped guide the 1.8.0 update on color palettes, brushes, fill, selection and transform, and performance. Her credit appears on the first welcome screen. [@rain_quill on TikTok](https://www.tiktok.com/@rain_quill)
 
+**Drawing tool inspiration.** ibisPaint inspired how BlankCanvas approaches bucket fills, lasso selections, and drawing time-lapses. If you’re curious about those workflows, give ibisPaint X a try. [Official ibisPaint site](https://ibispaint.com/) · [Download ibisPaint X for Android](https://play.google.com/store/apps/details?id=jp.ne.ibis.ibispaintx.app)
+
 - **Sketch Studio** with pressure-sensitive drawing, a brush and color tray, layers, and precision guides. The eye button opens focus mode, where a small dot gives you access to a circular dock.
 - **Precision tools** for grids, snapping, measurements, symmetry, and annotations.
 - **Sketchbook library** with customizable covers, artwork previews, search, rename, duplicate, and recovery from Recently deleted.
