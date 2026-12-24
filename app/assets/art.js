@@ -187,24 +187,39 @@ function botanical(ctx) {
   ctx.restore();
 }
 
-// Fold a ruled sheet diagonally, using a curved reflection for the turned underside.
-function drawPaperCurl(g,w,h,progress){
-  const tilt=Math.atan2(w,h*.84),nx=Math.cos(tilt),ny=Math.sin(tilt);
-  const span=w*nx+h*ny,radius=Math.min(w,h)*.24;
+function pageRuling(w,h,sheet){
+  const gap=Math.min(38,Math.max(22,h*.042));
+  return {gap,first:h*.05+gap*(1+(sheet%3)*.28),margin:w*.08};
+}
+function drawRuledPage(g,w,h,sheet){
+  const {gap,first,margin}=pageRuling(w,h,sheet);
+  g.fillStyle='#fff';
+  g.fillRect(0,0,w,h);
+  g.beginPath();
+  for(let y=first;y<h;y+=gap){g.moveTo(0,y);g.lineTo(w,y);}
+  g.moveTo(margin,0);g.lineTo(margin,h);
+  g.strokeStyle='#d8d8d8';
+  g.lineWidth=1;
+  g.stroke();
+}
+
+// As the corner rises, its printed underside bends and the next sheet emerges.
+function drawPaperCurl(g,w,h,progress,sheet){
+  const tilt=Math.atan2(w,h*.79),nx=Math.cos(tilt),ny=Math.sin(tilt);
+  const span=w*nx+h*ny,radius=Math.min(w,h)*.3;
   const turn=progress*progress*(3-2*progress);
   const crease=span-(span+radius)*turn;
   const distance=({x,y})=>x*nx+y*ny-crease;
   const corners=[{x:0,y:0},{x:w,y:0},{x:w,y:h},{x:0,y:h}];
-  const folded=[];
+  const folded=[],front=[];
   for(let i=0;i<corners.length;i++){
     const a=corners[i],b=corners[(i+1)%corners.length],u=distance(a),v=distance(b);
-    if(u>=0)folded.push(a);
+    (u>=0?folded:front).push(a);
     if((u>=0)!==(v>=0)){
-      const t=u/(u-v);
-      folded.push({x:a.x+(b.x-a.x)*t,y:a.y+(b.y-a.y)*t});
+      const t=u/(u-v),edge={x:a.x+(b.x-a.x)*t,y:a.y+(b.y-a.y)*t};
+      folded.push(edge);front.push(edge);
     }
   }
-  if(folded.length<3)return;
 
   function tone(from,to,stops){
     const fill=g.createLinearGradient((crease+from)*nx,(crease+from)*ny,(crease+to)*nx,(crease+to)*ny);
@@ -216,37 +231,48 @@ function drawPaperCurl(g,w,h,progress){
     for(const point of points.slice(1))g.lineTo(point.x,point.y);
     g.closePath();
   }
+  drawRuledPage(g,w,h,sheet+1);
+  if(front.length>=3){
+    g.save();
+    outline(front);g.clip();
+    drawRuledPage(g,w,h,sheet);
+    g.restore();
+  }
+  if(folded.length<3)return;
+
   g.save();
   outline(folded);
-  g.fillStyle=tone(0,radius,[[0,'#16161629'],[.3,'#16161615'],[1,'#16161600']]);
+  g.fillStyle=tone(0,radius,[[0,'#24242468'],[.28,'#2424242c'],[1,'#24242400']]);
   g.fill();
   const flap=[];
   function bend(point){
     const d=Math.max(0,distance(point)),soft=(1-Math.exp(-d/radius))*radius;
-    const pull=1.12*d+.46*soft,slide=.29*soft;
+    const pull=1.24*d+.68*soft,slide=.44*soft;
     return {x:point.x-pull*nx-slide*ny,y:point.y-pull*ny+slide*nx};
   }
   for(let i=0;i<folded.length;i++){
     const a=folded[i],b=folded[(i+1)%folded.length];
-    for(let j=0;j<8;j++){
-      const t=j/8;
+    for(let j=0;j<12;j++){
+      const t=j/12;
       flap.push(bend({x:a.x+(b.x-a.x)*t,y:a.y+(b.y-a.y)*t}));
     }
   }
   outline(flap);
-  g.shadowColor='#18181844';g.shadowBlur=Math.min(20,radius*.26);
-  g.shadowOffsetX=radius*.07;g.shadowOffsetY=radius*.08;
-  g.fillStyle=tone(-radius,0,[[0,'#fcfcfc'],[.43,'#fff'],[.76,'#ededed'],[1,'#cfcfcf']]);
+  g.shadowColor='#16161662';g.shadowBlur=Math.min(24,radius*.24);
+  g.shadowOffsetX=radius*.095;g.shadowOffsetY=radius*.075;
+  g.fillStyle=tone(-radius,0,[[0,'#f9f9f9'],[.39,'#fff'],[.69,'#f4f4f4'],[.9,'#d7d7d7'],[1,'#bdbdbd']]);
   g.fill();g.shadowColor='transparent';
   g.clip();
-  const gap=Math.min(38,Math.max(22,h*.042));
-  g.beginPath();
-  for(let y=h*.05+gap;y<h;y+=gap){
-    for(let i=0;i<=14;i++){
-      const point={x:w*i/14,y},p=bend(point);
-      if(i===0)g.moveTo(p.x,p.y);else g.lineTo(p.x,p.y);
+  const {gap,first,margin}=pageRuling(w,h,sheet);
+  function curveLine(x,y,dx,dy){
+    for(let i=0;i<=16;i++){
+      const point=bend({x:x+dx*i/16,y:y+dy*i/16});
+      if(i===0)g.moveTo(point.x,point.y);else g.lineTo(point.x,point.y);
     }
   }
-  g.strokeStyle='#60606024';g.lineWidth=.65;g.stroke();
+  g.beginPath();
+  for(let y=first;y<h;y+=gap)curveLine(0,y,w,0);
+  curveLine(margin,0,0,h);
+  g.strokeStyle='#42424248';g.lineWidth=.85;g.stroke();
   g.restore();
 }

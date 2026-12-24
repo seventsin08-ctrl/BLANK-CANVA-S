@@ -1,5 +1,10 @@
 # BlankCanvas releases
 
+## 1.15.3
+
+- The full-screen intro uses four slower page turns before opening Sketchbooks.
+- Each ruled sheet curls from the bottom-right corner with a clearer shadow, bent lines on the underside, and the next sheet visible underneath.
+
 ## 1.15.2
 
 - The 20-page sequence finishes before Sketchbooks zooms into view. First-time users see the animation after finishing the welcome screens.

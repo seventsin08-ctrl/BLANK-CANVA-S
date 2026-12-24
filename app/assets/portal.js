@@ -47,13 +47,12 @@
   const action = (label, handler, icon, cls='portal-button') => button(label,handler,icon,cls);
   const launchMotion=$('launchMotion');
   const curlCanvas=$('launchCurl'),curlContext=curlCanvas.getContext('2d');
-  const turns=[];
-  let lastPage=180;
-  for(let i=0;i<20;i++){
-    const turn=Math.round(84+268*(1-i/19)**1.65);
-    turns.push({start:lastPage,duration:turn});
-    lastPage+=turn;
-  }
+  let lastPage=125;
+  const turns=[650,580,510,460].map((duration,sheet)=>{
+    const turn={start:lastPage,duration,sheet};
+    lastPage+=duration;
+    return turn;
+  });
   let launchTimer,curlFrame,revealTimer;
   function animatePages(){
     if(!curlContext){revealDashboard();return;}
@@ -70,15 +69,14 @@
       const w=Math.max(1,Math.round(width*scale)),h=Math.max(1,Math.round(height*scale));
       if(curlCanvas.width!==w)curlCanvas.width=w;
       if(curlCanvas.height!==h)curlCanvas.height=h;
-      curlContext.clearRect(0,0,w,h);
       if(turn){
         const progress=(elapsed-turn.start)/turn.duration;
-        drawPaperCurl(curlContext,w,h,progress);
+        drawPaperCurl(curlContext,w,h,progress,turn.sheet);
         if(turn!==lastTurn&&progress>=.12){
           studioSound.play('pageTurn');
           lastTurn=turn;
         }
-      }
+      }else drawRuledPage(curlContext,w,h,elapsed<lastPage?0:turns.length);
       if(elapsed<lastPage)curlFrame=requestAnimationFrame(renderFrame);
       else revealTimer=setTimeout(revealDashboard,145);
     }
@@ -513,7 +511,7 @@
       '<button class="setting-row" id="settingsProfile"><span>Profile &amp; account</span>'+glyph('forward')+'</button>'+
       '<button class="setting-row" data-plan><span>Studio Plus example</span>'+glyph('forward')+'</button>'+
       '<button class="setting-row" id="settingsLegal"><span>About &amp; legal</span>'+glyph('forward')+'</button>'+
-      '<div class="setting-row"><span>Version</span><small>1.15.2</small></div></div>');
+      '<div class="setting-row"><span>Version</span><small>1.15.3</small></div></div>');
     $('settingsBackup').onclick=()=>{backupFrom='settings';navigate('backup');};
     $('settingsShortcuts').onclick=()=>navigate('shortcutSettings');
     $('settingsFiles').onclick=showFileLocations;
@@ -732,7 +730,7 @@
   ];
   function legal(){
     portal.innerHTML=chrome('<div class="detail-back"></div>'+
-      heading('BLACKGATE OFFICIAL APPS','About &amp; legal','BlankCanvas 1.15.2 · Updated December 2026')+
+      heading('BLACKGATE OFFICIAL APPS','About &amp; legal','BlankCanvas 1.15.3 · Updated December 2026')+
       '<div class="legal-content"><section><h2>Special thanks to Rain (雨)</h2>'+
       '<p>Thank you for testing BlankCanvas and sharing five suggestions from your drawing workflow.</p>'+
       artistSuggestions+'<p>'+artistProfile+'</p></section>'+
