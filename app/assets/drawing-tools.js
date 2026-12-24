@@ -5,6 +5,8 @@ let region = null, lassoSelection = null;
 function clearRegion(){
   region=null;
   lassoSelection=null;
+  wandRequest++;
+  clearVector();
   if(preview?.type==='transform'||preview?.type==='lasso-move')preview=null;
   $('lassoControls').hidden=true;
   $('transformControls').hidden=true;
@@ -81,6 +83,11 @@ function paintRegion(g){
     corners=[a,{x:b.x,y:a.y},b,{x:a.x,y:b.y}].map(toScreen);
   }else return;
   g.save();g.setTransform(dpr,0,0,dpr,0,0);
+  if(lassoSelection?.selection&&!lassoSelection.move){
+    const {x,y}=lassoSelection.selection;
+    g.save();transform(g,dpr,position());g.globalAlpha=.3;
+    g.drawImage(lassoSelection.tint,x,y);g.restore();
+  }
   g.beginPath();g.moveTo(corners[0].x,corners[0].y);
   for(const p of corners.slice(1))g.lineTo(p.x,p.y);
   g.closePath();g.strokeStyle='#fff';g.lineWidth=3;g.stroke();
@@ -390,6 +397,7 @@ function updateLassoControls(){
   const panel=$('lassoControls'),state=lassoSelection;
   panel.hidden=!state;
   if(!state)return;
+  panel.setAttribute('aria-label',state.selection?'Magic wand selection':'Lasso selection');
   panel.classList.toggle('placing',Boolean(state.move));
   panel.setAttribute('aria-busy',String(Boolean(state.busy)));
   for(const control of panel.querySelectorAll('[data-lasso-action]'))control.disabled=Boolean(state.busy);
@@ -464,7 +472,7 @@ async function lassoAction(action){
   const state=lassoSelection;
   if(!state||state.busy)return;
   if(!lassoCurrent(state)){clearRegion();showToast('The layer changed. Draw the outline again.');return;}
-  if(action==='fill'){
+  if(action==='fill'&&!state.selection){
     appendLassoOps(state,filledShape(state.points,color));return;
   }
   if(action==='place'&&!state.move.dx&&!state.move.dy){clearRegion();return;}
@@ -472,9 +480,18 @@ async function lassoAction(action){
   try{
     await loadArtworkImages([state.layer]);
     if(!lassoCurrent(state))return;
-    const pixels=state.move??lassoPixels(state,action!=='delete',action!=='copy');
+    const pixels=state.move??state.selection??lassoPixels(state,action!=='delete',action!=='copy');
     if(!pixels){showToast('Draw around artwork on the active layer, or use Fill.');return;}
     const {x,y,w,h,bitmap,mask}=pixels;
+    if(action==='fill'){
+      const fill=makeBuffer(w,h),g=fill.getContext('2d');
+      g.drawImage(mask,0,0);g.globalCompositeOperation='source-in';
+      g.fillStyle=color;g.fillRect(0,0,w,h);
+      const placed=await encodeLassoBitmap(fill,'image',x,y);
+      if(lassoCurrent(state))appendLassoOps(state,placed);
+      return;
+    }
+    if(pixels.hasInk===false){showToast('This area is empty. Use Fill to color it.');return;}
     if(action==='move'){
       state.move={...pixels,dx:0,dy:0};
       preview={type:'lasso-move',move:state.move,layerId:state.layer.id};

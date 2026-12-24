@@ -14,7 +14,9 @@
 <script src="sound.js" defer></script>
 <script src="art.js" defer></script>
 <script src="drawing-tools.js" defer></script>
+<script src="studio-extras.js" defer></script>
 <script src="studio.js" defer></script>
+<script src="studio-export.js" defer></script>
 <script src="workspace-backup.js" defer></script>
 <script src="portal.js" defer></script>
 </head>
@@ -47,6 +49,11 @@
       <small class="lasso-placement">Drag to position</small>
       <button class="icon" id="cancelLasso" data-icon="close" aria-label="Cancel lasso selection"></button>
       <button class="primary lasso-placement" data-lasso-action="place">Place</button>
+    </div>
+    <div id="vectorControls" class="transform-controls" role="group" aria-label="Vector controls" hidden>
+      <button id="vectorCancel" class="icon" aria-label="Cancel vector path" data-icon="close"></button>
+      <button id="vectorOpen" class="text-button">Open path</button>
+      <button id="vectorClosed" class="primary">Close path</button>
     </div>
     <div id="lessonHint" class="float" hidden></div>
     <div id="focusControls" hidden>

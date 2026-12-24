@@ -245,3 +245,9 @@ body.portal #header,body.portal #studio,body.portal #footer{display:none}
 .shortcut-footer{padding-top:12px}
 .shortcut-status{margin:8px 0 0}
 .shortcut-status:empty{display:block;min-height:0;margin:0}
+.gallery-selection{display:flex;align-items:center;flex-wrap:wrap;gap:6px;padding:8px;margin-bottom:12px;border-radius:12px;
+  border:1px solid var(--line);background:var(--card)}
+.gallery-selection span[role=status]{font-weight:700;padding-inline:5px}
+.gallery-selection button{min-height:38px;font-size:12px}
+.project-card[aria-pressed=true]{outline:2px solid var(--ink);outline-offset:2px}
+.canvas-trash .setting-row button{flex:0 1 auto;font-size:12px}

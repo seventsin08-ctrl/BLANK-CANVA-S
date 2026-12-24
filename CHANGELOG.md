@@ -1,5 +1,12 @@
 # BlankCanvas releases
 
+## 1.12.0
+
+- Added Magic Wand, layer filters, Smudge, Blur, three Special Pens, editable vector nodes, frame dividers, and text formatting in a redesigned tool picker.
+- Added gallery multi-select, artwork details, sharing, permanent deletion, and layered PSD export.
+- Added drawing playback and silent MP4 time-lapse export. Existing canvases replay their saved operations in layer order when draw order is unavailable.
+- Added Android save and import folder preferences using the system file picker.
+
 ## 1.11.1
 
 - Fixed missed taps on lasso actions immediately after a touch gesture.

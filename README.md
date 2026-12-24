@@ -92,6 +92,10 @@ Use **Settings → Brush tray & focus dock** to add and reorder favorites. Tray 
 
 ## Canvases and export
 
+**More drawing tools** contains Magic Wand for connected color selection, layer filters, Smudge, Blur, Special Pen effects, editable Vector paths, Frame Divider, and styled Text.
+
+From a sketchbook’s **Options** menu, share a PNG, export a layered PSD or silent MP4 time-lapse, or play the saved drawing steps. Older artwork uses layer order where drawing order is unavailable. **File locations** lets you choose Android save and import folders with the system picker. To manage several sketchbooks, tap **Select** in the library. Recently deleted canvases can be restored or permanently deleted.
+
 From Home, create a canvas with fixed paper or an infinite surface. Set dimensions, paper color, and guides when you create it or through the canvas options. The options menu also lets you rename, duplicate, or move a canvas to Recently deleted.
 
 Export PNG with paper, transparent PNG, or JPEG to share a finished image. Choose **Export editable backup** to save a `.blankcanvas.json` file, then choose **Open backup** from Sketchbooks to restore it as a new canvas. A smaller sheet can crop artwork outside its borders. Increase the dimensions or switch to an infinite canvas to see those marks again.

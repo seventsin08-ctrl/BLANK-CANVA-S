@@ -1,10 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    package="com.blankcanvas.studio" android:versionCode="17" android:versionName="1.11.1">
+    package="com.blankcanvas.studio" android:versionCode="18" android:versionName="1.12.0">
     <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="34" />
     <application android:label="BlankCanvas" android:icon="@drawable/launcher"
         android:theme="@android:style/Theme.Material.Light.NoActionBar"
         android:allowBackup="false" android:usesCleartextTraffic="false" android:supportsRtl="true">
+        <provider android:name=".ArtworkShareProvider" android:authorities="com.blankcanvas.studio.artwork"
+            android:exported="false" android:grantUriPermissions="true" />
         <activity android:name=".StudioActivity" android:exported="true"
             android:configChanges="orientation|screenSize|screenLayout|keyboardHidden"
             android:windowSoftInputMode="adjustResize">

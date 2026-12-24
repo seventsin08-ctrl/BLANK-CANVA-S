@@ -30,7 +30,7 @@ if [[ -n ${ECJ_JAR:-} ]]; then
 else
   compiler=(javac --release 8)
 fi
-"${compiler[@]}" -classpath "$platform" -d "$out/classes" app/src/com/blankcanvas/studio/StudioActivity.java
+"${compiler[@]}" -classpath "$platform" -d "$out/classes" app/src/com/blankcanvas/studio/*.java
 mapfile -t classfiles < <(find "$out/classes" -name '*.class' | sort)
 "$tools/d8" --release --min-api 26 --lib "$platform" --output "$out/dex" "${classfiles[@]}"
 "$tools/aapt2" compile --dir app/res -o "$out/resources.zip"

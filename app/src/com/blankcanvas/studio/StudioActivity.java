@@ -2,11 +2,13 @@ package com.blankcanvas.studio;
 
 import android.app.Activity;
 import android.content.ActivityNotFoundException;
+import android.content.ClipData;
 import android.content.Intent;
 import android.graphics.Color;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.provider.DocumentsContract;
 import android.util.Base64;
 import android.view.Gravity;
 import android.view.View;
@@ -36,6 +38,8 @@ import java.nio.file.Files;
 public final class StudioActivity extends Activity {
     private static final int OPEN_IMAGE = 10;
     private static final int SAVE_IMAGE = 11;
+    private static final int OPEN_EXPORT_FOLDER = 12;
+    private static final int OPEN_IMPORT_FOLDER = 13;
     private static final int MAX_IMAGE_BASE64 = 72_000_000;
     private static final String START_PAGE = "https://blankcanvas.invalid/studio/";
     private static final String ICON_CREDIT = "https://www.flaticon.com/uicons";
@@ -46,6 +50,7 @@ public final class StudioActivity extends Activity {
     private boolean night;
     private boolean focused;
     private boolean usedRendererRetry;
+    private TimelapseEncoder timelapse;
 
     @Override
     public void onCreate(Bundle state) {
@@ -74,6 +79,7 @@ public final class StudioActivity extends Activity {
             @Override
             public boolean onRenderProcessGone(WebView view, RenderProcessGoneDetail detail) {
                 if (view != studio) return true;
+                cancelTimelapse();
                 discardStudio();
                 focused = false;
                 if (!usedRendererRetry) {
@@ -111,6 +117,7 @@ public final class StudioActivity extends Activity {
                 }
                 Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT)
                         .addCategory(Intent.CATEGORY_OPENABLE).setType(mime);
+                addInitialFolder(intent, folder("import"));
                 try {
                     startActivityForResult(intent, OPEN_IMAGE);
                 } catch (ActivityNotFoundException unavailable) {
@@ -185,13 +192,17 @@ public final class StudioActivity extends Activity {
                     .replace("<script src=\"sound.js\" defer></script>", "")
                     .replace("<script src=\"art.js\" defer></script>", "")
                     .replace("<script src=\"drawing-tools.js\" defer></script>", "")
+                    .replace("<script src=\"studio-extras.js\" defer></script>", "")
                     .replace("<script src=\"studio.js\" defer></script>", "")
+                    .replace("<script src=\"studio-export.js\" defer></script>", "")
                     .replace("<script src=\"workspace-backup.js\" defer></script>", "")
                     .replace("</body>", "<script>" + readAsset("vendor/pipiu-0.1.1.js") + "</script><script>"
                             + readAsset("sound.js") + "</script><script>"
                             + readAsset("art.js") + "</script><script>"
                             + readAsset("drawing-tools.js") + "</script><script>"
+                            + readAsset("studio-extras.js") + "</script><script>"
                             + readAsset("studio.js") + "</script><script>"
+                            + readAsset("studio-export.js") + "</script><script>"
                             + readAsset("workspace-backup.js") + "</script><script>"
                             + readAsset("portal.js") + "</script></body>");
             studio.loadDataWithBaseURL(START_PAGE, page, "text/html", "UTF-8", START_PAGE);
@@ -224,6 +235,26 @@ public final class StudioActivity extends Activity {
     @Override
     protected void onActivityResult(int request, int result, Intent data) {
         super.onActivityResult(request, result, data);
+        if ((request == OPEN_EXPORT_FOLDER || request == OPEN_IMPORT_FOLDER)
+                && result == RESULT_OK && data != null && data.getData() != null) {
+            Uri uri = data.getData();
+            String key = request == OPEN_EXPORT_FOLDER ? "export" : "import";
+            int flags = data.getFlags() & (Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
+            if ((flags & Intent.FLAG_GRANT_READ_URI_PERMISSION) == 0 ||
+                    ("export".equals(key) && (flags & Intent.FLAG_GRANT_WRITE_URI_PERMISSION) == 0)) {
+                reportExport(false);
+            } else {
+                try {
+                    getContentResolver().takePersistableUriPermission(uri, flags);
+                    Uri old = folder(key);
+                    getPreferences(MODE_PRIVATE).edit().putString(key + "Folder", uri.toString()).apply();
+                    if (old != null && !old.equals(uri)) releaseFolder(old);
+                } catch (SecurityException ignored) {
+                    reportExport(false);
+                }
+            }
+            notifyFolder();
+        }
         if (request == OPEN_IMAGE && imagePicker != null) {
             Uri image = result == RESULT_OK && data != null ? data.getData() : null;
             imagePicker.onReceiveValue(image == null ? null : new Uri[]{image});
@@ -266,6 +297,73 @@ public final class StudioActivity extends Activity {
         });
     }
 
+    private Uri folder(String key) {
+        String value = getPreferences(MODE_PRIVATE).getString(key + "Folder", null);
+        return value == null ? null : Uri.parse(value);
+    }
+
+    private void releaseFolder(Uri uri) {
+        if (uri.equals(folder("import")) || uri.equals(folder("export"))) return;
+        try {
+            getContentResolver().releasePersistableUriPermission(uri,
+                    Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
+        } catch (SecurityException ignored) { }
+    }
+
+    private void addInitialFolder(Intent intent, Uri folder) {
+        if (folder == null) return;
+        try {
+            intent.putExtra(DocumentsContract.EXTRA_INITIAL_URI,
+                    DocumentsContract.buildDocumentUriUsingTree(folder, DocumentsContract.getTreeDocumentId(folder)));
+        } catch (IllegalArgumentException ignored) { }
+    }
+
+    private void notifyFolder() {
+        if (studio != null) studio.evaluateJavascript("window.blankCanvasFolderChanged && window.blankCanvasFolderChanged()", null);
+    }
+
+    private void stageExport(File file, String filename, String mime) {
+        Uri tree = folder("export");
+        if (tree == null) { showSavePicker(file, filename, mime); return; }
+        new Thread(() -> {
+            Uri target = null;
+            try {
+                Uri parent = DocumentsContract.buildDocumentUriUsingTree(tree, DocumentsContract.getTreeDocumentId(tree));
+                target = DocumentsContract.createDocument(getContentResolver(), parent, mime, filename);
+            } catch (IOException | RuntimeException ignored) { }
+            if (target != null) writeExport(file, target);
+            else showSavePicker(file, filename, mime);
+        }, "blankcanvas-folder").start();
+    }
+
+    private void showSavePicker(File ready, String filename, String mime) {
+        runOnUiThread(() -> {
+            if (pendingExport != null || isDestroyed()) {
+                ready.delete();
+                reportExport(false);
+                return;
+            }
+            pendingExport = ready;
+            Intent intent = new Intent(Intent.ACTION_CREATE_DOCUMENT)
+                    .addCategory(Intent.CATEGORY_OPENABLE).setType(mime)
+                    .putExtra(Intent.EXTRA_TITLE, filename);
+            try {
+                startActivityForResult(intent, SAVE_IMAGE);
+            } catch (ActivityNotFoundException unavailable) {
+                pendingExport = null;
+                ready.delete();
+                reportExport(false);
+            }
+        });
+    }
+
+    private synchronized void cancelTimelapse() {
+        if (timelapse != null) {
+            timelapse.close(false);
+            timelapse = null;
+        }
+    }
+
     @Override
     public void onBackPressed() {
         if (studio == null) { moveTaskToBack(true); return; }
@@ -276,6 +374,7 @@ public final class StudioActivity extends Activity {
 
     @Override
     protected void onDestroy() {
+        cancelTimelapse();
         discardStudio();
         super.onDestroy();
     }
@@ -325,6 +424,8 @@ public final class StudioActivity extends Activity {
             if ("image/png".equals(mime)) suffix = ".png";
             else if ("image/jpeg".equals(mime)) suffix = ".jpg";
             else if ("application/json".equals(mime)) suffix = ".json";
+            else if ("image/vnd.adobe.photoshop".equals(mime)) suffix = ".psd";
+            else if ("video/mp4".equals(mime)) suffix = ".mp4";
             else {
                 reportExport(false);
                 return;
@@ -344,25 +445,101 @@ public final class StudioActivity extends Activity {
                 reportExport(false);
                 return;
             }
-            File ready = temporary;
+            stageExport(temporary, filename, mime);
+        }
+
+        @JavascriptInterface
+        public String folderPath(String key) {
+            if (!"import".equals(key) && !"export".equals(key)) return "";
+            Uri uri = folder(key);
+            if (uri == null) return "";
+            try { return DocumentsContract.getTreeDocumentId(uri).replaceFirst("^primary:", "Internal storage / "); }
+            catch (IllegalArgumentException error) { return ""; }
+        }
+
+        @JavascriptInterface
+        public void chooseFolder(String key) {
+            if (!"import".equals(key) && !"export".equals(key)) return;
             runOnUiThread(() -> {
-                if (pendingExport != null || isDestroyed()) {
-                    ready.delete();
-                    reportExport(false);
-                    return;
-                }
-                pendingExport = ready;
-                Intent intent = new Intent(Intent.ACTION_CREATE_DOCUMENT)
-                        .addCategory(Intent.CATEGORY_OPENABLE).setType(mime)
-                        .putExtra(Intent.EXTRA_TITLE, filename);
+                Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE)
+                        .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
+                if ("export".equals(key)) intent.addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
+                addInitialFolder(intent, folder(key));
                 try {
-                    startActivityForResult(intent, SAVE_IMAGE);
-                } catch (ActivityNotFoundException unavailable) {
-                    pendingExport = null;
-                    ready.delete();
-                    reportExport(false);
-                }
+                    startActivityForResult(intent, "export".equals(key) ? OPEN_EXPORT_FOLDER : OPEN_IMPORT_FOLDER);
+                } catch (ActivityNotFoundException unavailable) { reportExport(false); }
             });
         }
+
+        @JavascriptInterface
+        public void clearFolder(String key) {
+            if (!"import".equals(key) && !"export".equals(key)) return;
+            Uri old = folder(key);
+            getPreferences(MODE_PRIVATE).edit().remove(key + "Folder").apply();
+            if (old != null) releaseFolder(old);
+        }
+
+        @JavascriptInterface
+        public void shareImage(String filename, String encoded) {
+            if (encoded == null || encoded.length() > MAX_IMAGE_BASE64) { reportExport(false); return; }
+            File file = null;
+            try {
+                long expiry = System.currentTimeMillis() - 86400000L;
+                File[] expired = getCacheDir().listFiles((dir, name) -> name.startsWith("share-"));
+                if (expired != null) for (File prior : expired) if (prior.lastModified() < expiry) prior.delete();
+                file = File.createTempFile("share-", ".png", getCacheDir());
+                try (FileOutputStream stream = new FileOutputStream(file)) {
+                    stream.write(Base64.decode(encoded, Base64.DEFAULT));
+                }
+            } catch (IOException | IllegalArgumentException error) {
+                if (file != null) file.delete();
+                reportExport(false);
+                return;
+            }
+            Uri uri = new Uri.Builder().scheme("content").authority(getPackageName() + ".artwork")
+                    .appendPath(file.getName()).appendQueryParameter("name", filename).build();
+            runOnUiThread(() -> {
+                Intent send = new Intent(Intent.ACTION_SEND).setType("image/png")
+                        .putExtra(Intent.EXTRA_STREAM, uri).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                send.setClipData(ClipData.newUri(getContentResolver(), filename, uri));
+                try { startActivity(Intent.createChooser(send, "Share artwork")); }
+                catch (ActivityNotFoundException unavailable) { reportExport(false); }
+            });
+        }
+
+        @JavascriptInterface
+        public boolean startTimelapse(int width, int height, int rate) {
+            synchronized (StudioActivity.this) {
+                if (timelapse != null || width < 2 || height < 2 || width > 600 || height > 600 ||
+                        width % 2 != 0 || height % 2 != 0 || rate < 1 || rate > 24) return false;
+                try {
+                    File file = File.createTempFile("timelapse-", ".mp4", getCacheDir());
+                    timelapse = new TimelapseEncoder(file, width, height, rate);
+                    return true;
+                } catch (IOException | RuntimeException problem) { return false; }
+            }
+        }
+
+        @JavascriptInterface
+        public boolean addTimelapseFrame(String png) {
+            synchronized (StudioActivity.this) {
+                if (timelapse == null) return false;
+                try { timelapse.write(png); return true; }
+                catch (IOException | RuntimeException problem) { cancelTimelapse(); return false; }
+            }
+        }
+
+        @JavascriptInterface
+        public void finishTimelapse(String filename) {
+            synchronized (StudioActivity.this) {
+                if (timelapse == null) { reportExport(false); return; }
+                try { stageExport(timelapse.finish(), filename, "video/mp4"); }
+                catch (IOException | RuntimeException problem) { reportExport(false); }
+                finally { timelapse = null; }
+            }
+        }
+
+        @JavascriptInterface
+        public void cancelTimelapse() { StudioActivity.this.cancelTimelapse(); }
     }
 }
