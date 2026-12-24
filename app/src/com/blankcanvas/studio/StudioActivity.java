@@ -10,11 +10,13 @@ import android.os.Build;
 import android.os.Bundle;
 import android.provider.DocumentsContract;
 import android.util.Base64;
+import android.view.Display;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.WindowInsets;
 import android.view.WindowInsetsController;
+import android.view.WindowManager;
 import android.webkit.JavascriptInterface;
 import android.webkit.RenderProcessGoneDetail;
 import android.webkit.ValueCallback;
@@ -75,10 +77,30 @@ public final class StudioActivity extends Activity {
     @Override
     protected void onStart() {
         super.onStart();
+        requestFastDisplayMode();
         if (playOpeningOnReturn && studio != null) {
             studio.evaluateJavascript("window.blankCanvasLaunch && window.blankCanvasLaunch()", null);
         }
         playOpeningOnReturn = false;
+    }
+
+    private void requestFastDisplayMode() {
+        Display display = Build.VERSION.SDK_INT >= 30 ? getDisplay() : getWindowManager().getDefaultDisplay();
+        if (display == null) return;
+        Display.Mode current = display.getMode();
+        Display.Mode fastest = current;
+        for (Display.Mode mode : display.getSupportedModes()) {
+            if (mode.getPhysicalWidth() == current.getPhysicalWidth() &&
+                    mode.getPhysicalHeight() == current.getPhysicalHeight() &&
+                    mode.getRefreshRate() > fastest.getRefreshRate()) {
+                fastest = mode;
+            }
+        }
+        WindowManager.LayoutParams attributes = getWindow().getAttributes();
+        if (attributes.preferredDisplayModeId != fastest.getModeId()) {
+            attributes.preferredDisplayModeId = fastest.getModeId();
+            getWindow().setAttributes(attributes);
+        }
     }
 
     @Override
@@ -95,7 +117,7 @@ public final class StudioActivity extends Activity {
     private void openStudio(boolean recoveryMode) {
         studio = new WebView(this);
         if (recoveryMode) studio.setLayerType(View.LAYER_TYPE_SOFTWARE, null);
-        studio.setBackgroundColor(night ? 0xff101010 : Color.WHITE);
+        studio.setBackgroundColor(night ? Color.BLACK : Color.WHITE);
         studio.setOverScrollMode(View.OVER_SCROLL_NEVER);
         WebSettings settings = studio.getSettings();
         settings.setJavaScriptEnabled(true);
@@ -198,7 +220,7 @@ public final class StudioActivity extends Activity {
         panel.setGravity(Gravity.CENTER);
         int inset = (int) (24 * getResources().getDisplayMetrics().density);
         panel.setPadding(inset, inset, inset, inset);
-        panel.setBackgroundColor(night ? 0xff101010 : Color.WHITE);
+        panel.setBackgroundColor(night ? Color.BLACK : Color.WHITE);
         TextView status = new TextView(this);
         status.setText(message);
         status.setTextSize(16);
@@ -425,8 +447,8 @@ public final class StudioActivity extends Activity {
     }
 
     private void applyChrome() {
-        getWindow().setStatusBarColor(night ? 0xff101010 : Color.WHITE);
-        getWindow().setNavigationBarColor(night ? 0xff101010 : Color.WHITE);
+        getWindow().setStatusBarColor(night ? Color.BLACK : Color.WHITE);
+        getWindow().setNavigationBarColor(night ? Color.BLACK : Color.WHITE);
         if (Build.VERSION.SDK_INT >= 30) {
             WindowInsetsController controller = getWindow().getInsetsController();
             if (controller == null) return;
@@ -453,7 +475,7 @@ public final class StudioActivity extends Activity {
                 if (night == value) return;
                 night = value;
                 getPreferences(MODE_PRIVATE).edit().putBoolean("night", night).apply();
-                if (studio != null) studio.setBackgroundColor(night ? 0xff101010 : Color.WHITE);
+                if (studio != null) studio.setBackgroundColor(night ? Color.BLACK : Color.WHITE);
                 applyChrome();
             });
         }

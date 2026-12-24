@@ -855,8 +855,11 @@ cv.addEventListener('pointerdown',event=>{
     if(event.button===5){preview.brush='eraser';delete preview.tip;delete preview.rough;}
     gesture={...begin,type:'draw'};
     if(preview.type==='stroke'){
-      gesture.stabilizer=strokeSettingsFor(preview.brush==='eraser'?'eraser':currentBrushKey());
+      const settings=strokeSettingsFor(preview.brush==='eraser'?'eraser':currentBrushKey());
+      gesture.stabilizer=settings;
       gesture.strokeViewScale=position().scale;
+      if(settings.strength&&settings.method==='realtime'&&!settings.legacy&&project.precision.ruler==='off')
+        gesture.realtime=beginRealtimeStroke(preview.points[0],event.timeStamp,settings.strength,gesture.strokeViewScale);
     }
     invalidate();
   }
@@ -885,6 +888,16 @@ function trackTouch(event){
   if(Math.hypot(point.x-origin.x,point.y-origin.y)>TOUCH_TAP_SLOP)origin.moved=true;
   touchPoints.set(event.pointerId,point);
   return origin;
+}
+function appendStrokeSample(event,rect){
+  const raw=toPaper(localPoint(event,rect));
+  let point=preview.type==='effect-guide'?raw:freehandPoint(raw,gesture.rawStart);
+  const last=preview.points.at(-1),settings=gesture.stabilizer;
+  if(gesture.realtime)point=sampleRealtimeStroke(gesture.realtime,point,event.timeStamp);
+  else if(settings?.strength&&settings.method==='realtime'&&project.precision.ruler==='off')
+    point=stabilizedPoint(last,point,settings,gesture.strokeViewScale);
+  const threshold=gesture.realtime ? .24/gesture.strokeViewScale : .3;
+  if(Math.hypot(point.x-last.x,point.y-last.y)>threshold)preview.points.push(point);
 }
 cv.addEventListener('pointermove',event=>{
   const origin=trackTouch(event);
@@ -918,14 +931,10 @@ cv.addEventListener('pointermove',event=>{
   }else if(preview){
     if(['stroke','special','effect-guide'].includes(preview.type)){
       const events=event.getCoalescedEvents?.()??[];
-      for(const input of events.length?events:[event]){
-        const raw=toPaper(localPoint(input,rect));
-        let p=preview.type==='effect-guide'?raw:freehandPoint(raw,gesture.rawStart);
-        const last=preview.points.at(-1),settings=gesture.stabilizer;
-        if(settings?.strength&&settings.method==='realtime'&&project.precision.ruler==='off')
-          p=stabilizedPoint(last,p,settings,gesture.strokeViewScale);
-        if(Math.hypot(p.x-last.x,p.y-last.y)>.3)preview.points.push(p);
-      }
+      for(const input of events)appendStrokeSample(input,rect);
+      const sample=events.at(-1);
+      if(!sample||sample.clientX!==event.clientX||sample.clientY!==event.clientY||sample.pressure!==event.pressure)
+        appendStrokeSample(event,rect);
     }else if(preview.type==='frame-cut')frameGuide(point,gesture.start);
     else{
       preview.points[1]=snapAt(point,(preview.type==='line'||preview.type==='shape'&&preview.shape==='line')?gesture.start:undefined);
@@ -1000,7 +1009,8 @@ function finishPointer(event,canceled=false) {
       if(preview.type==='stroke'||preview.type==='special'){
         const last=preview.points.at(-1);
         const end=freehandPoint(endpoint,gesture.rawStart);
-        if(Math.hypot(end.x-last.x,end.y-last.y)>.3)preview.points.push({...end,p:last.p});
+        if(gesture.realtime)finishRealtimeStroke(preview.points,end,gesture.strokeViewScale);
+        else if(Math.hypot(end.x-last.x,end.y-last.y)>.3)preview.points.push({...end,p:last.p});
         const settings=gesture.stabilizer;
         if(settings?.strength&&settings.method==='after'&&project.precision.ruler==='off')
           preview.points=stabilizeFinishedStroke(preview.points,settings,gesture.strokeViewScale);

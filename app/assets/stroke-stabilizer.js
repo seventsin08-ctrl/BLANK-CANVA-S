@@ -32,6 +32,53 @@ function stabilizedPoint(last,point,settings,viewScale){
   const weight=Math.max(response,1-maxLag/Math.max(.01,distance));
   return {...point,x:last.x+dx*weight,y:last.y+dy*weight};
 }
+function beginRealtimeStroke(point,time,strength,viewScale){
+  return {raw:point,filtered:point,time,vx:0,vy:0,amount:strength/100,viewScale};
+}
+
+function sampleRealtimeStroke(state,point,time){
+  // Use event timestamps so high-refresh pens and batched WebView events filter consistently.
+  const dt=clamp(time-state.time,1,50);
+  const speedWeight=-Math.expm1(-dt/16);
+  state.vx+=speedWeight*((point.x-state.raw.x)*state.viewScale/dt-state.vx);
+  state.vy+=speedWeight*((point.y-state.raw.y)*state.viewScale/dt-state.vy);
+  const speed=Math.hypot(state.vx,state.vy);
+  const follow=speed/(speed+.45);
+  const delay=2+state.amount*(4+44*(1-follow)**2);
+  const last=state.filtered,dx=point.x-last.x,dy=point.y-last.y;
+  const limit=(2+12*state.amount)*(1-.60*follow);
+  const distance=Math.hypot(dx,dy)*state.viewScale;
+  const weight=Math.max(-Math.expm1(-dt/delay),1-limit/Math.max(.01,distance));
+  const pressureWeight=-Math.expm1(-dt/(4+10*state.amount));
+  const filtered={x:last.x+dx*weight,y:last.y+dy*weight,p:last.p+(point.p-last.p)*pressureWeight};
+  state.raw=point;
+  state.filtered=filtered;
+  state.time=Math.max(state.time,time);
+  return filtered;
+}
+
+function finishRealtimeStroke(points,end,viewScale){
+  const last=points.at(-1);
+  const dx=end.x-last.x,dy=end.y-last.y,length=Math.hypot(dx,dy),screenLength=length*viewScale;
+  if(screenLength<.03)return;
+  const previous=points.at(-2);
+  if(previous&&screenLength>1.2){
+    const tx=last.x-previous.x,ty=last.y-previous.y,run=Math.hypot(tx,ty);
+    const alignment=run?(dx*tx+dy*ty)/(length*run):0;
+    // Ease out along the live tangent when it leads toward the release point.
+    if(alignment>.42){
+      const tangent=length*.38/run,cx=last.x+tx*tangent,cy=last.y+ty*tangent;
+      const steps=clamp(Math.ceil(screenLength/2),2,6);
+      for(let i=1;i<steps;i++){
+        const t=i/steps,u=1-t;
+        points.push({x:u*u*last.x+2*u*t*cx+t*t*end.x,y:u*u*last.y+2*u*t*cy+t*t*end.y,p:last.p});
+      }
+    }
+  }
+  // Pointer-up pressure is often zero regardless of the pressure on the last drawn sample.
+  points.push({...end,p:last.p});
+}
+
 function stabilizeFinishedStroke(points,settings,viewScale){
   if(points.length<3)return points;
   const stable=points.slice(),last=points.length-1;
@@ -110,7 +157,7 @@ function showStrokeStabilizer(){
   }
   function updateHints(){
     fadeLengths.hidden=!fade.checked;
-    pathHint.textContent=method.value==='realtime'?'Smooths the line as you draw.':'Smooths the line when you lift the pen.';
+    pathHint.textContent=method.value==='realtime'?'Follows fast strokes closely and steadies slow lines.':'Smooths the line when you lift the pen.';
   }
   function showFields(){
     const current=scoped?override:shared;

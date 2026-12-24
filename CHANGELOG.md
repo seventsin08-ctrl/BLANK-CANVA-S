@@ -1,5 +1,12 @@
 # BlankCanvas releases
 
+## 1.15.9
+
+- Refined the Real Time stabilizer to steady slow strokes and follow faster pen movement more closely across different stylus sampling rates.
+- Smoothed small pressure changes and the end of live strokes while preserving the point where the pen lifts.
+- Lasso Copy reuses the active layer’s exact raster when available. Larger copies extract connected pixels and encode them in a background worker.
+- Android requests the fastest display mode at the current resolution. Dark Mode uses true-black surfaces for an OLED-style interface.
+
 ## 1.15.8
 
 - Resize artwork held by Lasso or Magic Wand. Drag a corner to keep the opposite corner anchored, or use the percentage slider to resize around the center.
