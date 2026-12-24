@@ -1,5 +1,11 @@
 # BlankCanvas releases
 
+## 1.14.0
+
+- Added Rotate to Lasso and Magic Wand selections. Turn connected artwork around its center, preview the result, and tap Place.
+- Added a rotation handle, angle slider, and 90-degree turns to selection transforms. Turning a selection keeps the canvas at its current zoom and angle.
+- Rotation is undoable and preserved in editable backups and exports.
+
 ## 1.13.1
 
 - Slowed the sketchpad opening to two seconds, with a continuous cover turn, a pause on the open page, and a separate fade.

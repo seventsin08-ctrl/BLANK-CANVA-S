@@ -164,9 +164,18 @@ dialog{width:min(420px,calc(100% - 28px));max-height:85dvh;padding:0;border:1px 
   padding:4px;border:1px solid var(--line);border-radius:14px;background:var(--surface);box-shadow:var(--shadow)}
 .transform-controls small{padding:0 8px;color:var(--muted);font-size:11px}
 .transform-controls .text-button{padding-inline:12px}
-.lasso-actions{display:flex;gap:2px}
+.lasso-actions{display:flex;gap:2px;flex-wrap:wrap;justify-content:center}
+#lassoControls .lasso-actions .text-button{padding-inline:8px}
 #lassoControls .lasso-placement,#lassoControls.placing .lasso-actions{display:none}
 #lassoControls.placing .lasso-placement{display:revert}
+#lassoControls.placing .selection-rotation,.selection-rotation{
+  display:grid;grid-template-columns:44px minmax(70px,1fr) 44px;align-items:center;gap:6px;
+  flex:1 0 100%;padding:1px 5px 0;border-top:1px solid var(--line);
+}
+.selection-rotation label{display:grid;grid-template-columns:1fr 42px;align-items:center;min-width:0;
+  padding-inline:2px;gap:8px;font-size:11px;color:var(--muted)}
+.selection-rotation output{text-align:right;font-variant-numeric:tabular-nums;color:var(--ink)}
+.selection-rotation input{height:44px}
 #lassoControls :is(.text-button,.icon){min-height:44px}
 #lassoControls[aria-busy="true"]{cursor:progress}
 

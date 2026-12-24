@@ -506,9 +506,10 @@ function drawOp(g,op,texture){
     g.stroke();g.restore();return;
   }
   if(op.type==='lasso-move'){
-    const {mask,bitmap,x,y,dx,dy}=op.move;
+    const {mask,bitmap,x,y}=op.move;
     g.save();g.globalCompositeOperation='destination-out';g.drawImage(mask,x,y);
-    g.restore();g.drawImage(bitmap,x+dx,y+dy);return;
+    g.restore();
+    g.save();g.transform(...lassoMatrix(op.move));g.drawImage(bitmap,0,0);g.restore();return;
   }
   if(!artworkTypes.includes(op.type))return;
   if(op.type==='shape-fill'){
@@ -522,7 +523,10 @@ function drawOp(g,op,texture){
       g.save();
       if(op.type==='erase-mask')g.globalCompositeOperation='destination-out';
       if(op.type==='raster-replace')g.clearRect(op.x,op.y,op.w,op.h);
-      g.drawImage(im,op.x,op.y,op.w,op.h);g.restore();
+      if(op.type==='image'&&op.matrix){
+        g.transform(...op.matrix);g.drawImage(im,0,0,op.w,op.h);
+      }else g.drawImage(im,op.x,op.y,op.w,op.h);
+      g.restore();
     }
     return;
   }
@@ -790,10 +794,9 @@ cv.addEventListener('pointerdown',event=>{
     if(touchPoints.size===2){
       const [first,second]=touchOrigins.values();
       const canTap=!first.moved&&second.time-first.time<=180;
-      if(lassoSelection){
-        if(gesture?.type==='lasso-move'&&lassoSelection.move)Object.assign(lassoSelection.move,{dx:gesture.dx,dy:gesture.dy});
-      }else clearRegion();
-      if(preview?.type!=='lasso-move')preview=null;
+      if(lassoSelection||region){if(gesture)restoreSelectionDrag();}
+      else clearRegion();
+      if(!['lasso-move','transform'].includes(preview?.type))preview=null;
       gesture={type:'pinch',pinch:pinchInfo(),canTap,fingers:2,started:first.time};
       invalidate();return;
     }
@@ -813,8 +816,7 @@ cv.addEventListener('pointerdown',event=>{
   else if(tool==='lasso'||tool==='wand'){
     if(lassoSelection?.busy)return;
     if(lassoSelection?.move&&lassoCurrent(lassoSelection)){
-      const {dx,dy}=lassoSelection.move;
-      gesture={...begin,type:'lasso-move',start:point,dx,dy};
+      gesture={...begin,...beginLassoPlacement(point,local)};
     }else if(tool==='wand'){
       gesture={...begin,type:'wand',start:point};
     }else{
@@ -948,7 +950,7 @@ function finishPointer(event,canceled=false) {
   }
   if(gesture.type==='lasso-move'){
     if(lassoSelection?.move&&!lassoSelection.busy){
-      if(canceled)Object.assign(lassoSelection.move,{dx:gesture.dx,dy:gesture.dy});
+      if(canceled)restoreSelectionDrag();
       else dragLasso(toPaper(localPoint(event)));
     }
     gesture=null;invalidate();
@@ -958,7 +960,7 @@ function finishPointer(event,canceled=false) {
     const endpoint=localPoint(event);
     if(gesture.type==='select'&&!canceled)makeRegion(gesture.start,toPaper(endpoint));
     if(gesture.type==='transform'&&region){
-      if(canceled)region.op.matrix=gesture.original;
+      if(canceled)restoreSelectionDrag();
       else dragRegion(toPaper(endpoint));
     }
     if(!canceled&&Math.hypot(endpoint.x-gesture.local.x,endpoint.y-gesture.local.y)<=TOUCH_TAP_SLOP){
@@ -1146,7 +1148,7 @@ function chooseTool(next){
   if(next==='select')showToast('Drag around the artwork on the active layer.');
   if(next==='drop')showToast('Tap the artwork to sample a color.');
   if(next==='fill')showToast('Tap an area to fill it with the current color.');
-  if(next==='lasso')showToast('Draw an outline, then choose Copy, Delete, Move, or Fill.');
+  if(next==='lasso')showToast('Draw around artwork to copy, delete, move, rotate, or fill.');
   if(next==='wand')showToast('Tap a connected color on the active layer to select it.');
   if(next==='vector')showToast('Tap to add nodes. Tap a saved node to edit its path.');
   if(next==='frame')showToast('Drag to draw a frame. Drag inside a frame to divide it.');
@@ -1360,13 +1362,11 @@ function exportBounds(item){
   for(const layer of item.layers){
     if(!layer.visible)continue;
     for(const op of layer.ops){
-      if(op.type==='image'||op.type==='raster-replace'){extend(op.x,op.y,op.w,op.h);continue;}
-      if(op.type==='transform'){
-        for(const [x,y] of [[0,0],[op.w,0],[op.w,op.h],[0,op.h]]){
-          const p=regionPoint(op,x,y);extend(p.x,p.y,0,0);
-        }
+      if(op.type==='transform'||op.type==='image'&&op.matrix){
+        for(const p of regionCorners(op))extend(p.x,p.y,0,0);
         continue;
       }
+      if(op.type==='image'||op.type==='raster-replace'){extend(op.x,op.y,op.w,op.h);continue;}
       if(!op.points||!artworkPaths.includes(op.type))continue;
       const pad=(op.size??0)*2;
       for(const point of op.points){
@@ -1429,7 +1429,8 @@ function canvasBackupData(item){
   const editableLayers=layers.map(layer=>({...layer,ops:layer.ops.filter(op=>artworkTypes.includes(op.type))}));
   const canvas={title,layers:editableLayers,active,guide,surface,snap,symmetry,paper,inkColor,cover:coverFor(item)};
   const ops=editableLayers.flatMap(layer=>layer.ops);
-  const version=ops.some(op=>op.seq||op.fontSize||['raster-replace','vector','special','frame','frame-cut'].includes(op.type))?4:
+  const version=ops.some(op=>op.type==='image'&&op.matrix)?5:
+    ops.some(op=>op.seq||op.fontSize||['raster-replace','vector','special','frame','frame-cut'].includes(op.type))?4:
     ops.some(op=>op.type==='shape-fill'||op.type==='erase-mask')?3:
     ops.some(op=>op.type==='transform'||brushes[op.brush]?.extra||op.size>90||op.tip||op.rough)?2:1;
   return {format:'BlankCanvas',version,canvas};
@@ -1453,7 +1454,7 @@ function readBackup(data){
   const requireValid=(test)=>{if(!test)throw new Error('Invalid BlankCanvas backup');};
   const between=(value,min,max)=>Number.isFinite(value)&&value>=min&&value<=max;
   const hex=value=>typeof value==='string'&&/^#[0-9a-f]{6}$/i.test(value);
-  requireValid(data?.format==='BlankCanvas'&&[1,2,3,4].includes(data.version)&&data.canvas);
+  requireValid(data?.format==='BlankCanvas'&&[1,2,3,4,5].includes(data.version)&&data.canvas);
   const {title,layers,active,guide,surface,snap,symmetry,paper,inkColor,cover}=data.canvas;
   requireValid(typeof title==='string'&&title.trim()&&title.length<=140);
   requireValid(paper&&Number.isInteger(paper.width)&&Number.isInteger(paper.height)&&
@@ -1475,7 +1476,7 @@ function readBackup(data){
         requireValid(typeof op.src==='string'&&/^data:image\/(webp|png|jpeg);base64,[A-Za-z0-9+/]+={0,2}$/.test(op.src)&&
           [op.x,op.y,op.w,op.h].every(Number.isFinite)&&op.w>0&&op.h>0);
         const image={type:op.type,src:op.src,x:op.x,y:op.y,w:op.w,h:op.h,seq};
-        if(op.type!=='transform')return image;
+        if(op.type!=='transform'&&!(data.version>=5&&op.type==='image'&&op.matrix!==undefined))return image;
         requireValid(op.w<=4096&&op.h<=4096&&op.w*op.h<=10000000&&
           Array.isArray(op.matrix)&&op.matrix.length===6&&op.matrix.every(n=>between(n,-1000000,1000000)));
         return {...image,matrix:op.matrix};
@@ -1882,31 +1883,21 @@ $('closeDialog').onclick=closeDialog;
 $('import').onclick=()=>$('imageFile').click();
 $('inspectorPalettes').onclick=showPalettes;
 $('trayPalettes').onclick=showPalettes;
-$('applyTransform').onclick=applyRegion;
-$('cancelTransform').onclick=clearRegion;
+bindSelectionTap($('applyTransform'),applyRegion);
+bindSelectionTap($('cancelTransform'),clearRegion);
 $('vectorCancel').onclick=()=>{clearVector();invalidate();};
 $('vectorOpen').onclick=()=>finishVector(false);
 $('vectorClosed').onclick=()=>finishVector(true);
-for(const control of all('#lassoControls button')){
-  const activate=control.id==='cancelLasso'?clearRegion:()=>lassoAction(control.dataset.lassoAction);
-  let tap;
-  // WebView may suppress a synthesized click immediately after a canvas gesture.
-  control.onpointerdown=event=>{
-    if(event.pointerType==='touch'&&event.isPrimary)tap={id:event.pointerId,x:event.clientX,y:event.clientY};
-  };
-  control.onpointercancel=()=>{tap=null;};
-  control.onpointerup=event=>{
-    if(tap?.id!==event.pointerId)return;
-    const down=tap;tap=null;
-    const {clientX:x,clientY:y}=event;
-    if(!control.disabled&&Math.hypot(x-down.x,y-down.y)<=TOUCH_TAP_SLOP&&
-      control.contains(document.elementFromPoint(x,y)))activate();
-  };
-  control.onclick=event=>{
-    const touch=event.pointerType?event.pointerType==='touch':event.sourceCapabilities?.firesTouchEvents;
-    if(!event.detail||!touch)activate();
-  };
-}
+bindSelectionTap($('cancelLasso'),clearRegion);
+for(const control of all('[data-lasso-action]'))bindSelectionTap(control,()=>lassoAction(control.dataset.lassoAction));
+setupAngleControls('regionRotation',()=>region?regionAngle(region.op):null,angle=>{
+  const op=region.op;
+  op.matrix=rotatedMatrix(op,angle-regionAngle(op));
+  preview=op;
+});
+setupAngleControls('lassoRotation',()=>lassoSelection?.move?.angle??null,angle=>{
+  lassoSelection.move.angle=angle;
+});
 $('imageFile').onchange=e=>{importImage(e.target.files[0]);e.target.value='';};
 $('panelToggle').onclick=()=>setPanel(!$('studio').classList.contains('panels-open'));
 $('closePanel').onclick=closeStudioPanel;

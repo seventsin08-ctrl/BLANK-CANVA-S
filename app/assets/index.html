@@ -47,21 +47,24 @@
 <main id="studio">
   <section id="workspace" aria-label="Drawing workspace">
     <canvas id="canvas" aria-label="Drawing canvas" tabindex="0"></canvas>
-    <div id="transformControls" class="transform-controls" aria-label="Selection controls" hidden>
+    <div id="transformControls" class="transform-controls" role="group" aria-label="Selection controls" hidden>
       <small>Drag to move · □ Resize · ◇ Skew</small>
       <button class="text-button" id="cancelTransform">Cancel</button>
       <button class="primary" id="applyTransform">Apply</button>
+      <div id="regionRotation" class="selection-rotation"></div>
     </div>
     <div id="lassoControls" class="transform-controls" role="group" aria-label="Lasso selection" hidden>
       <span class="lasso-actions">
         <button class="text-button" data-lasso-action="copy">Copy</button>
         <button class="text-button" data-lasso-action="delete">Delete</button>
         <button class="text-button" data-lasso-action="move">Move</button>
+        <button class="text-button" data-lasso-action="rotate">Rotate</button>
         <button class="text-button" data-lasso-action="fill">Fill</button>
       </span>
-      <small class="lasso-placement">Drag to position</small>
+      <small class="lasso-placement" id="lassoPlacementHint">Drag to move or turn the handle</small>
       <button class="icon" id="cancelLasso" data-icon="close" aria-label="Cancel lasso selection"></button>
       <button class="primary lasso-placement" data-lasso-action="place">Place</button>
+      <div class="lasso-placement selection-rotation" id="lassoRotation"></div>
     </div>
     <div id="vectorControls" class="transform-controls" role="group" aria-label="Vector controls" hidden>
       <button id="vectorCancel" class="icon" aria-label="Cancel vector path" data-icon="close"></button>

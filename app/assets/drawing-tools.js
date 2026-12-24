@@ -18,18 +18,51 @@ function regionPoint(op,x,y){
   return {x:a*x+c*y+e,y:b*x+d*y+f};
 }
 
+function regionCorners(op){
+  return [[0,0],[op.w,0],[op.w,op.h],[0,op.h]].map(([x,y])=>regionPoint(op,x,y));
+}
+function rotatedMatrix(op,angle){
+  const [a,b,c,d]=op.matrix,x=op.w/2,y=op.h/2;
+  const center=regionPoint(op,x,y),cos=Math.cos(angle),sin=Math.sin(angle);
+  const aa=cos*a-sin*b,bb=sin*a+cos*b,cc=cos*c-sin*d,dd=sin*c+cos*d;
+  return [aa,bb,cc,dd,center.x-aa*x-cc*y,center.y-bb*x-dd*y];
+}
+function handleHit(point,local){
+  return Math.hypot(point.x-local.x,point.y-local.y)<=19;
+}
+function rotationHandle(corners){
+  const [a,b,c,d]=corners,x=(a.x+b.x)/2,y=(a.y+b.y)/2;
+  const dx=x-(c.x+d.x)/2,dy=y-(c.y+d.y)/2,distance=Math.hypot(dx,dy)||1;
+  return {x:x+29*dx/distance,y:y+29*dy/distance,anchor:{x,y}};
+}
+function angleAt(point,center){
+  const dx=point.x-center.x,dy=point.y-center.y;
+  return Math.hypot(dx,dy)*position().scale>=8?Math.atan2(dy,dx):null;
+}
+function dragAngle(point){
+  const angle=angleAt(point,gesture.pivot);
+  if(angle===null)return null;
+  gesture.startAngle??=angle;
+  return angle-gesture.startAngle;
+}
+function normalizedAngle(angle){
+  return Math.atan2(Math.sin(angle),Math.cos(angle));
+}
+const regionAngle=op=>Math.atan2(op.matrix[1],op.matrix[0]);
+
 function beginRegion(point,local){
   if(region){
     const op=region.op;
-    const hit=(x,y)=>{
-      const screen=toScreen(regionPoint(op,x,y));
-      return Math.hypot(screen.x-local.x,screen.y-local.y)<=19;
-    };
-    const [a,,c,d,e,f]=op.matrix;
-    const y=(point.y-f)/d, x=(point.x-e-c*y)/a;
-    const mode=hit(op.w,op.h)?'scale':hit(0,op.h)?'skew':
-      x>=0&&x<=op.w&&y>=0&&y<=op.h?'move':null;
-    if(mode)return {type:'transform',mode,original:op.matrix.slice(),start:point};
+    const corners=regionCorners(op).map(toScreen);
+    const [a,b,c,d,e,f]=op.matrix,det=a*d-b*c;
+    const dx=point.x-e,dy=point.y-f,x=(d*dx-c*dy)/det,y=(a*dy-b*dx)/det;
+    const mode=handleHit(rotationHandle(corners),local)?'rotate':
+      handleHit(corners[2],local)?'scale':handleHit(corners[3],local)?'skew':
+        x>=0&&x<=op.w&&y>=0&&y<=op.h?'move':null;
+    if(mode){
+      const pivot=regionPoint(op,op.w/2,op.h/2);
+      return {type:'transform',mode,original:op.matrix.slice(),start:point,pivot,startAngle:angleAt(point,pivot)};
+    }
     clearRegion();
   }
   return {type:'select',start:point,end:point};
@@ -37,13 +70,30 @@ function beginRegion(point,local){
 
 function dragRegion(point){
   if(gesture.type==='select'){gesture.end=point;return;}
+  if(!region)return;
   const op=region.op;
   const dx=point.x-gesture.start.x,dy=point.y-gesture.start.y;
   const [a,b,c,d,e,f]=gesture.original;
   if(gesture.mode==='move')op.matrix=[a,b,c,d,e+dx,f+dy];
-  else if(gesture.mode==='scale')op.matrix=[clamp(a+dx/op.w,.08,16),b,c,clamp(d+dy/op.h,.08,16),e,f];
-  else op.matrix=[a,b,clamp(c+dx/op.h,-5,5),d,e,f];
+  else if(gesture.mode==='rotate'){
+    const delta=dragAngle(point);
+    if(delta===null)return;
+    op.matrix=rotatedMatrix({...op,matrix:gesture.original},delta);
+  }else{
+    // Resize and skew along the selected object's axes after a rotation.
+    const width=Math.hypot(a,b),ux=a/width,uy=b/width;
+    const along=dx*ux+dy*uy,across=dy*ux-dx*uy;
+    const height=d*ux-c*uy,shear=c*ux+d*uy;
+    if(gesture.mode==='scale'){
+      const sx=clamp(width+along/op.w,.08,16),sy=clamp(height+across/op.h,.08,16);
+      op.matrix=[ux*sx,uy*sx,ux*shear-uy*sy,uy*shear+ux*sy,e,f];
+    }else{
+      const s=clamp(shear+along/op.h,-5,5);
+      op.matrix=[a,b,ux*s-uy*height,uy*s+ux*height,e,f];
+    }
+  }
   preview=op;
+  setAngleDisplay('regionRotation',regionAngle(op));
 }
 
 function makeRegion(a,b){
@@ -63,20 +113,19 @@ function makeRegion(a,b){
   let offset=3;
   while(offset<pixels.length&&!pixels[offset])offset+=4;
   if(offset>=pixels.length){showToast('Select artwork on the active layer.');return;}
-  region={layer,ops:layer.ops,op:{type:'transform',x,y,w,h,matrix:[1,0,0,1,x,y],bitmap,layerId:layer.id}};
+  region={...toolLayerState(),op:{type:'transform',x,y,w,h,matrix:[1,0,0,1,x,y],bitmap,layerId:layer.id}};
+  setAngleDisplay('regionRotation',0);
   $('transformControls').hidden=false;
 }
 
 function paintRegion(g){
   let corners;
   if(region){
-    const op=region.op;
-    corners=[[0,0],[op.w,0],[op.w,op.h],[0,op.h]].map(([x,y])=>toScreen(regionPoint(op,x,y)));
+    corners=regionCorners(region.op).map(toScreen);
   }else if(gesture?.type==='lasso'||lassoSelection){
     const move=lassoSelection?.move;
     if(move){
-      const x=move.x+move.dx,y=move.y+move.dy,r=x+move.w,b=y+move.h;
-      corners=[{x,y},{x:r,y},{x:r,y:b},{x,y:b}].map(toScreen);
+      corners=regionCorners({...move,matrix:lassoMatrix(move)}).map(toScreen);
     }else corners=(gesture?.type==='lasso'?gesture.points:lassoSelection.points).map(toScreen);
   }else if(gesture?.type==='select'){
     const a=gesture.start,b=gesture.end;
@@ -100,6 +149,15 @@ function paintRegion(g){
     g.lineTo(skew.x-8,skew.y);g.closePath();
     g.fill();g.stroke();
   }
+  if(region||lassoSelection?.move){
+    const handle=rotationHandle(corners);
+    g.setLineDash([]);g.strokeStyle='#181818';g.fillStyle='#fff';g.lineWidth=1.5;
+    g.beginPath();g.moveTo(handle.anchor.x,handle.anchor.y);g.lineTo(handle.x,handle.y);g.stroke();
+    g.beginPath();g.arc(handle.x,handle.y,10.5,0,Math.PI*2);g.fill();g.stroke();
+    g.beginPath();g.arc(handle.x,handle.y,5,-Math.PI*.86,Math.PI*.23);g.stroke();
+    g.beginPath();g.moveTo(handle.x+2,handle.y-.5);g.lineTo(handle.x+4,handle.y+3.4);
+    g.lineTo(handle.x+8,handle.y+2);g.stroke();
+  }
   g.restore();
 }
 
@@ -119,14 +177,15 @@ function rasterSource(bitmap){
 async function applyRegion(){
   const current=region;
   if(!current)return;
+  if(!toolLayerIsCurrent(current)){clearRegion();showToast('The layer changed. Select the area again.');return;}
   const {bitmap,...op}=current.op;
   clearRegion();
-  if(op.matrix.every((value,i)=>value===[1,0,0,1,op.x,op.y][i]))return;
+  if(op.matrix.every((value,i)=>Math.abs(value-[1,0,0,1,op.x,op.y][i])<1e-8))return;
   const {layer,ops}=current;
   try{
     op.src=await rasterSource(bitmap);
     await getBitmap(op.src).decode();
-    if(selectedLayer()!==layer||layer.ops!==ops||!layer.visible){
+    if(!toolLayerIsCurrent(current)){
       showToast('The layer changed. Select the area again.');return;
     }
     history();layer.ops=[...layer.ops,op];changed();
@@ -400,11 +459,15 @@ function updateLassoControls(){
   panel.setAttribute('aria-label',state.selection?'Magic wand selection':'Lasso selection');
   panel.classList.toggle('placing',Boolean(state.move));
   panel.setAttribute('aria-busy',String(Boolean(state.busy)));
-  for(const control of panel.querySelectorAll('[data-lasso-action]'))control.disabled=Boolean(state.busy);
+  for(const control of panel.querySelectorAll('[data-lasso-action],#lassoRotation button,#lassoRotation input'))
+    control.disabled=Boolean(state.busy);
+  if(state.move){
+    $('lassoPlacementHint').textContent=state.move.turning?'Drag around the selection to turn':'Drag to move or turn the handle';
+    setAngleDisplay('lassoRotation',state.move.angle);
+  }
 }
 function lassoCurrent(state){
-  return lassoSelection===state&&project===state.item&&project.paper===state.paper&&project.surface===state.surface&&
-    selectedLayer()===state.layer&&state.layer.visible&&state.layer.ops===state.ops;
+  return lassoSelection===state&&toolLayerIsCurrent(state);
 }
 
 function lassoPixels(state,wantInk,wantMask){
@@ -461,12 +524,93 @@ async function encodeLassoBitmap(bitmap,type,x,y){
   await getBitmap(src).decode();
   return {type,src,x,y,w:bitmap.width,h:bitmap.height};
 }
+function lassoMatrix(move,dx=move.dx,dy=move.dy){
+  const {x,y,w,h,angle}=move;
+  const cos=Math.cos(angle),sin=Math.sin(angle),cx=w/2,cy=h/2;
+  return [cos,sin,-sin,cos,x+dx+cx-cos*cx+sin*cy,y+dy+cy-sin*cx-cos*cy];
+}
+function beginLassoPlacement(point,local){
+  const move=lassoSelection.move;
+  const {dx,dy,angle}=move;
+  const corners=regionCorners({...move,matrix:lassoMatrix(move)}).map(toScreen);
+  const mode=move.turning||handleHit(rotationHandle(corners),local)?'rotate':'move';
+  const pivot={x:move.x+dx+move.w/2,y:move.y+dy+move.h/2};
+  return {type:'lasso-move',mode,start:point,dx,dy,angle,pivot,startAngle:angleAt(point,pivot)};
+}
 function dragLasso(point){
   const state=lassoSelection,move=state.move;
+  if(gesture.mode==='rotate'){
+    const delta=dragAngle(point);
+    if(delta!==null){
+      move.angle=normalizedAngle(gesture.angle+delta);
+      setAngleDisplay('lassoRotation',move.angle);
+    }
+    return;
+  }
   const dx=gesture.dx+point.x-gesture.start.x,dy=gesture.dy+point.y-gesture.start.y;
-  const {x,y,w,h}=move,paper=canvasPaper();
-  move.dx=Math.round(state.surface==='fixed'?clamp(dx,1-x-w,paper.width-1-x):dx);
-  move.dy=Math.round(state.surface==='fixed'?clamp(dy,1-y-h,paper.height-1-y):dy);
+  if(state.surface==='fixed'){
+    const corners=regionCorners({...move,matrix:lassoMatrix(move,0,0)}),paper=canvasPaper();
+    const x=corners.map(p=>p.x),y=corners.map(p=>p.y);
+    move.dx=Math.round(clamp(dx,1-Math.max(...x),paper.width-1-Math.min(...x)));
+    move.dy=Math.round(clamp(dy,1-Math.max(...y),paper.height-1-Math.min(...y)));
+  }else{
+    move.dx=Math.round(dx);move.dy=Math.round(dy);
+  }
+}
+function restoreSelectionDrag(){
+  if(gesture.type==='lasso-move'&&lassoSelection?.move){
+    const {dx,dy,angle}=gesture;
+    Object.assign(lassoSelection.move,{dx,dy,angle});
+    setAngleDisplay('lassoRotation',angle);
+  }else if(gesture.type==='transform'&&region){
+    region.op.matrix=gesture.original;
+    setAngleDisplay('regionRotation',regionAngle(region.op));
+  }
+}
+function setAngleDisplay(id,angle){
+  const input=$(id).querySelector('input'),display=$(id).querySelector('output');
+  const degrees=Math.round(normalizedAngle(angle)*180/Math.PI);
+  input.value=degrees;
+  input.setAttribute('aria-valuetext',degrees+' degrees');
+  display.value=degrees+'°';
+}
+function setupAngleControls(id,read,apply){
+  const wrap=$(id),input=range(-180,180,0),output=document.createElement('output');
+  input.id=id+'Angle';input.setAttribute('aria-label','Selection angle');
+  output.setAttribute('for',input.id);output.setAttribute('aria-hidden','true');
+  const set=value=>{
+    if(read()===null)return;
+    const angle=normalizedAngle(value);
+    apply(angle);setAngleDisplay(id,angle);invalidate();
+  };
+  input.oninput=()=>set(Number(input.value)*Math.PI/180);
+  const turn=(label,icon,increment)=>{
+    const control=iconButton(label,icon,null);
+    bindSelectionTap(control,()=>set(read()+increment));
+    return control;
+  };
+  wrap.append(turn('Rotate left 90 degrees','undo',-Math.PI/2),formField('',input),turn('Rotate right 90 degrees','redo',Math.PI/2));
+  wrap.querySelector('label').append(output);
+  setAngleDisplay(id,0);
+}
+function bindSelectionTap(control,activate){
+  let tap;
+  // WebView can suppress a synthesized click immediately after a canvas gesture.
+  control.onpointerdown=event=>{
+    if(event.pointerType==='touch'&&event.isPrimary)tap={id:event.pointerId,x:event.clientX,y:event.clientY};
+  };
+  control.onpointercancel=()=>{tap=null;};
+  control.onpointerup=event=>{
+    if(tap?.id!==event.pointerId)return;
+    const down=tap;tap=null;
+    const {clientX:x,clientY:y}=event;
+    if(!control.disabled&&Math.hypot(x-down.x,y-down.y)<=TOUCH_TAP_SLOP&&
+      control.contains(document.elementFromPoint(x,y)))activate();
+  };
+  control.onclick=event=>{
+    const touch=event.pointerType?event.pointerType==='touch':event.sourceCapabilities?.firesTouchEvents;
+    if((!event.detail||!touch)&&!control.disabled)activate();
+  };
 }
 async function lassoAction(action){
   const state=lassoSelection;
@@ -475,7 +619,11 @@ async function lassoAction(action){
   if(action==='fill'&&!state.selection){
     appendLassoOps(state,filledShape(state.points,color));return;
   }
-  if(action==='place'&&!state.move.dx&&!state.move.dy){clearRegion();return;}
+  if(action==='place'){
+    const move=state.move;
+    if(!move)return;
+    if(!move.dx&&!move.dy&&Math.abs(move.angle)<1e-8){clearRegion();return;}
+  }
   state.busy=true;updateLassoControls();
   try{
     await loadArtworkImages([state.layer]);
@@ -492,8 +640,8 @@ async function lassoAction(action){
       return;
     }
     if(pixels.hasInk===false){showToast('This area is empty. Use Fill to color it.');return;}
-    if(action==='move'){
-      state.move={...pixels,dx:0,dy:0};
+    if(action==='move'||action==='rotate'){
+      state.move={...pixels,dx:0,dy:0,angle:0,turning:action==='rotate'};
       preview={type:'lasso-move',move:state.move,layerId:state.layer.id};
       invalidate();return;
     }
@@ -509,6 +657,7 @@ async function lassoAction(action){
     if(!lassoCurrent(state))return;
     if(action==='delete'){appendLassoOps(state,erase);return;}
     const placed=await encodeLassoBitmap(bitmap,'image',x+pixels.dx,y+pixels.dy);
+    if(Math.abs(pixels.angle)>=1e-8)placed.matrix=lassoMatrix(pixels);
     if(lassoCurrent(state))appendLassoOps(state,erase,placed);
   }catch(error){
     if(lassoCurrent(state))showToast(error.message==='This layer is too large to select at once.'?
