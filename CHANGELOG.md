@@ -1,5 +1,10 @@
 # BlankCanvas releases
 
+## 1.15.2
+
+- The 20-page sequence finishes before Sketchbooks zooms into view. First-time users see the animation after finishing the welcome screens.
+- The intro accounts for dropped frames and keeps its timed fallback. Returning to an open canvas keeps that canvas in view.
+
 ## 1.15.1
 
 - Fixed an Android startup error that showed a white screen by loading all drawing scripts in the same order as the web app.

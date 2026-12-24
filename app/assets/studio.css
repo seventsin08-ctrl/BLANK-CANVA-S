@@ -314,11 +314,9 @@ dialog:not([open]),dialog:not([open])::backdrop{pointer-events:none}
   background:#fff;color:#1c1c1c;pointer-events:none;
 }
 #launchMotion::backdrop{background:none;pointer-events:none}
-#launchMotion:not([hidden]){animation:sketchpad-launch var(--launch-duration) linear both}
-.launch-pages{
-  position:absolute;inset:0;
-  animation:sketchpad-zoom var(--launch-duration) cubic-bezier(.35,.05,.38,1) both;
-}
+#launchMotion.finishing{animation:sketchpad-launch 610ms linear both}
+.launch-pages{position:absolute;inset:0}
+.finishing .launch-pages{animation:sketchpad-zoom 610ms cubic-bezier(.35,.05,.38,1) both}
 .launch-paper,#launchCurl{position:absolute;inset:0}
 #launchCurl{width:100%;height:100%}
 .launch-paper{
@@ -328,12 +326,12 @@ dialog:not([open]),dialog:not([open])::backdrop{pointer-events:none}
     repeating-linear-gradient(transparent 0 calc(var(--rule-gap) - 1px),#e5e5e5 calc(var(--rule-gap) - 1px) var(--rule-gap));
   background-position:0 5vh;
 }
-@keyframes sketchpad-launch{0%,91%{opacity:1}100%{opacity:0}}
+@keyframes sketchpad-launch{0%,31%{opacity:1}100%{opacity:0}}
 @keyframes sketchpad-zoom{
-  0%,86%{transform:scale(1)}
+  0%{transform:scale(1)}
   100%{transform:scale(1.85)}
 }
-#appPortal.launch-reveal{animation:sketchpad-dashboard 375ms var(--motion-ease) var(--launch-reveal-delay) both}
+#appPortal.launch-reveal{animation:sketchpad-dashboard 375ms var(--motion-ease) 235ms both}
 @keyframes sketchpad-dashboard{
   from{transform:scale(.944);opacity:.7}
   to{transform:scale(1);opacity:1}
