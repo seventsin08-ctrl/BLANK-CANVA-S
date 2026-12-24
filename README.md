@@ -98,7 +98,7 @@ Export PNG with paper, transparent PNG, or JPEG to share a finished image. Choos
 
 Open **Settings → Backup & restore → Download studio backup** before uninstalling if you want to keep your studio. Save the file to Downloads or another folder you can access after reinstalling. Restore it through Settings or the first welcome screen. Restore keeps existing canvases and applies the settings and progress in the backup. The studio backup limit is 48 MB. Larger libraries can export canvases individually from Sketchbooks.
 
-Select the **Fill Bucket**, then tap the artwork to fill the connected region with the selected color. A gap in an outline lets the fill spread to the next boundary. Choose **More drawing tools → Lasso Duplicate** to enclose part of the active layer and copy its connected marks, including those outside the lasso, onto a new layer.
+Select the **Fill Bucket**, then tap the artwork to fill the connected region with the selected color. A gap in an outline lets the fill spread to the next boundary. Choose **More drawing tools → Lasso**, draw an outline, and tap **Copy**, **Delete**, **Move**, or **Fill**. Copy, Delete, and Move follow connected marks on the active layer. Copy puts them on a new layer. To move them, drag and tap **Place**. Fill colors just the inside of your outline, including empty paper.
 
 ## Sound effects
 

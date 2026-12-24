@@ -1,5 +1,12 @@
 # BlankCanvas releases
 
+## 1.11.0
+
+- Added Copy, Delete, Move, and Fill to the lasso. Copy, Delete, and Move follow connected artwork on the active layer. Fill colors the outline you drew.
+- Added a placement preview for moves. Tap Place to apply the move as a single undoable edit.
+- Improved bucket responsiveness by reusing fixed-paper renders and handling large pixel searches off the drawing thread on compatible devices.
+- Updated editable backups to preserve lasso fills and erased areas.
+
 ## 1.10.0
 
 - Added Settings controls to pin and reorder favorite brushes and tools at the front of the brush tray.

@@ -1,10 +1,12 @@
 'use strict';
 
-let region = null;
+let region = null, lassoSelection = null;
 
 function clearRegion(){
   region=null;
-  if(preview?.type==='transform')preview=null;
+  lassoSelection=null;
+  if(preview?.type==='transform'||preview?.type==='lasso-move')preview=null;
+  $('lassoControls').hidden=true;
   $('transformControls').hidden=true;
   invalidate();
 }
@@ -68,8 +70,12 @@ function paintRegion(g){
   if(region){
     const op=region.op;
     corners=[[0,0],[op.w,0],[op.w,op.h],[0,op.h]].map(([x,y])=>toScreen(regionPoint(op,x,y)));
-  }else if(gesture?.type==='lasso'){
-    corners=gesture.points.map(toScreen);
+  }else if(gesture?.type==='lasso'||lassoSelection){
+    const move=lassoSelection?.move;
+    if(move){
+      const x=move.x+move.dx,y=move.y+move.dy,r=x+move.w,b=y+move.h;
+      corners=[{x,y},{x:r,y},{x:r,y:b},{x,y:b}].map(toScreen);
+    }else corners=(gesture?.type==='lasso'?gesture.points:lassoSelection.points).map(toScreen);
   }else if(gesture?.type==='select'){
     const a=gesture.start,b=gesture.end;
     corners=[a,{x:b.x,y:a.y},b,{x:a.x,y:b.y}].map(toScreen);
@@ -90,16 +96,17 @@ function paintRegion(g){
   g.restore();
 }
 
-function rasterSource(bitmap){
+function blobSource(blob){
   return new Promise((resolve,reject)=>{
-    bitmap.toBlob(blob=>{
-      if(!blob){reject(new Error('Could not encode pixels'));return;}
-      const reader=new FileReader();
-      reader.onload=()=>resolve(reader.result);
-      reader.onerror=()=>reject(reader.error);
-      reader.readAsDataURL(blob);
-    });
+    if(!blob){reject(new Error('Could not encode pixels'));return;}
+    const reader=new FileReader();
+    reader.onload=()=>resolve(reader.result);
+    reader.onerror=()=>reject(reader.error);
+    reader.readAsDataURL(blob);
   });
+}
+function rasterSource(bitmap){
+  return new Promise(resolve=>bitmap.toBlob(resolve)).then(blobSource);
 }
 
 async function applyRegion(){
@@ -129,41 +136,129 @@ function pickArtworkColor(point){
   chooseTool('brush');showToast('Picked '+hex.toUpperCase());
 }
 
+// Reuse native-size paper caches when they contain the exact pixels used for export.
+function bucketSource(item,x,y,w,h,background){
+  const source=makeBuffer(w,h),g=source.getContext('2d',{willReadFrequently:true});
+  if(item.surface==='fixed'&&w*h<=2300000){
+    g.fillStyle=background;g.fillRect(0,0,w,h);
+    drawPaperLayers(g,false);
+  }else compositeArtwork(source,item,[x,y,x+w,y+h],1,background,makeBuffer(1,1));
+  return g;
+}
+
+function bucketPixels(pixels,w,h,seed,color){
+  const packed=new Uint32Array(pixels.buffer);
+  const target=packed[seed];
+  let index=0;
+  while(index<packed.length&&packed[index]===target)index++;
+  if(index===packed.length)return {x:0,y:0,w,h};
+
+  const start=seed*4,red=pixels[start],green=pixels[start+1],blue=pixels[start+2];
+  const {visited,minX,maxX,minY,maxY,count}=connectedMask(w,h,[seed],i=>
+    packed[i]===target||
+    Math.abs(pixels[i*4]-red)<=32&&Math.abs(pixels[i*4+1]-green)<=32&&Math.abs(pixels[i*4+2]-blue)<=32);
+  const fw=maxX-minX+1,fh=maxY-minY+1,result={x:minX,y:minY,w:fw,h:fh};
+  if(count===fw*fh)return result;
+  const data=new Uint8ClampedArray(fw*fh*4),output=new Uint32Array(data.buffer);
+  const rgba=new Uint8Array([parseInt(color.slice(1,3),16),parseInt(color.slice(3,5),16),parseInt(color.slice(5,7),16),255]);
+  const ink=new Uint32Array(rgba.buffer)[0];
+  for(let row=0;row<fh;row++){
+    const source=(row+minY)*w+minX, offset=row*fw;
+    for(let col=0;col<fw;col++)if(visited[source+col])output[offset+col]=ink;
+  }
+  return {...result,data};
+}
+
+function runBucketWorker(readPixels,w,h,seed,color){
+  if(typeof Worker!=='function'||typeof OffscreenCanvas!=='function')return Promise.reject();
+  // Android embeds the studio in a network-blocked page, so the worker source is local.
+  const source=URL.createObjectURL(new Blob([
+    connectedMask.toString(),bucketPixels.toString(),`
+    onmessage=async({data:[pixels,w,h,seed,color]})=>{
+      const {data,...result}=bucketPixels(pixels,w,h,seed,color);
+      if(data){
+        const out=new OffscreenCanvas(result.w,result.h);
+        out.getContext('2d').putImageData(new ImageData(data,result.w,result.h),0,0);
+        result.blob=await out.convertToBlob();
+      }
+      postMessage(result);
+    };
+    `
+  ],{type:'text/javascript'}));
+  return new Promise((resolve,reject)=>{
+    let worker,timer;
+    const finish=(callback,value)=>{
+      clearTimeout(timer);worker?.terminate();URL.revokeObjectURL(source);callback(value);
+    };
+    try{
+      worker=new Worker(source);
+      worker.onmessage=event=>finish(resolve,event.data);
+      worker.onerror=()=>finish(reject);
+      timer=setTimeout(()=>finish(reject),8000);
+      const pixels=readPixels();
+      worker.postMessage([pixels,w,h,seed,color],[pixels.buffer]);
+    }catch(error){finish(reject,error);}
+  });
+}
+
+async function loadArtworkImages(layers){
+  const pending=new Set();
+  for(const layer of layers)for(const op of layer.ops){
+    if(!op.src)continue;
+    const image=getBitmap(op.src);
+    if(!image.complete)pending.add(image);
+  }
+  if(pending.size)await Promise.allSettled([...pending].map(image=>image.decode()));
+}
+
 let fillInProgress=false;
 async function fillAt(point){
   if(fillInProgress)return;
-  const item=project,layer=selectedLayer(),ops=layer.ops,fillColor=color;
+  const item=project,layer=selectedLayer(),fillColor=color,background=paperColor();
   const [x,y,right,bottom]=exportBounds(item).map((n,i)=>i<2?Math.floor(n):Math.ceil(n));
-  const w=right-x,h=bottom-y, px=Math.floor(point.x)-x,py=Math.floor(point.y)-y;
+  const w=right-x,h=bottom-y,px=Math.floor(point.x)-x,py=Math.floor(point.y)-y;
   if(px<0||py<0||px>=w||py>=h){showToast('Tap inside the artwork bounds to fill.');return;}
   if(w*h>10000000||Math.max(w,h)>4096){showToast('This artwork is too large to fill at once.');return;}
+  if(!item.layers.some(l=>l.visible&&l.opacity>0&&(l.sample||l.ops.length))){
+    history();layer.ops=[...layer.ops,filledRectangle(x,y,w,h,fillColor)];changed();return;
+  }
+  const scene=()=>item.layers.flatMap(l=>[l.id,l.ops,l.visible,l.opacity,l.blend]);
+  const signature=scene();
+  const {width:paperWidth,height:paperHeight}=item.paper,surface=item.surface;
+  const current=()=>project===item&&selectedLayer()===layer&&layer.visible&&sameSignature(signature,scene())&&
+    item.paper.width===paperWidth&&item.paper.height===paperHeight&&
+    item.surface===surface&&paperColor()===background;
   fillInProgress=true;
   try{
-    const images=item.layers.flatMap(layer=>layer.visible?layer.ops.filter(op=>op.type==='image'||op.type==='transform'):[]);
-    await Promise.allSettled(images.map(op=>getBitmap(op.src).decode()));
-    if(project!==item||selectedLayer()!==layer||layer.ops!==ops||!layer.visible)return;
-    const source=makeBuffer(w,h),g=source.getContext('2d',{willReadFrequently:true});
-    compositeArtwork(source,item,[x,y,right,bottom],1,paperColor(),makeBuffer(1,1));
-    const pixels=g.getImageData(0,0,w,h).data;
-    const start=(py*w+px)*4,red=pixels[start],green=pixels[start+1],blue=pixels[start+2];
-    const {visited,minX,maxX,minY,maxY}=connectedMask(w,h,[py*w+px],i=>
-      Math.abs(pixels[i*4]-red)<=32&&Math.abs(pixels[i*4+1]-green)<=32&&Math.abs(pixels[i*4+2]-blue)<=32);
-    const fw=maxX-minX+1,fh=maxY-minY+1;
-    const out=makeBuffer(fw,fh),output=out.getContext('2d');
-    const image=output.createImageData(fw,fh);
-    const r=parseInt(fillColor.slice(1,3),16),gg=parseInt(fillColor.slice(3,5),16),b=parseInt(fillColor.slice(5,7),16);
-    for(let row=0;row<fh;row++)for(let col=0;col<fw;col++){
-      if(!visited[(row+minY)*w+col+minX])continue;
-      const index=(row*fw+col)*4;
-      image.data[index]=r;image.data[index+1]=gg;image.data[index+2]=b;image.data[index+3]=255;
+    await loadArtworkImages(item.layers.filter(l=>l.visible));
+    if(!current())return;
+    const source=bucketSource(item,x,y,w,h,background),seed=py*w+px;
+    let pixels;
+    const readPixels=()=>{
+      if(!pixels?.buffer.byteLength)pixels=source.getImageData(0,0,w,h).data;
+      return pixels;
+    };
+    let result;
+    try{result=await runBucketWorker(readPixels,w,h,seed,fillColor);}
+    catch{
+      if(!current())return;
+      result=bucketPixels(readPixels(),w,h,seed,fillColor);
     }
-    output.putImageData(image,0,0);
-    const src=await rasterSource(out);
-    await getBitmap(src).decode();
-    if(project!==item||selectedLayer()!==layer||layer.ops!==ops||!layer.visible){
-      showToast('The layer changed. Tap again to fill.');return;
-    }
-    history();layer.ops=[...layer.ops,{type:'image',src,x:x+minX,y:y+minY,w:fw,h:fh}];changed();
+    const left=x+result.x,top=y+result.y;
+    let op;
+    if(result.blob||result.data){
+      let src;
+      if(result.blob)src=await blobSource(result.blob);
+      else{
+        const out=makeBuffer(result.w,result.h);
+        out.getContext('2d').putImageData(new ImageData(result.data,result.w,result.h),0,0);
+        src=await rasterSource(out);
+      }
+      await getBitmap(src).decode();
+      op={type:'image',src,x:left,y:top,w:result.w,h:result.h};
+    }else op=filledRectangle(left,top,result.w,result.h,fillColor);
+    if(!current()){showToast('The canvas changed. Tap again to fill.');return;}
+    history();layer.ops=[...layer.ops,op];changed();
   }catch{showToast('Could not fill this area.');}
   finally{fillInProgress=false;}
 }
@@ -239,7 +334,7 @@ function editPalette(item){
 function connectedMask(w,h,stack,eligible,diagonal=false){
   const visited=new Uint8Array(w*h);
   const matches=i=>!visited[i]&&eligible(i);
-  let minX=w,maxX=-1,minY=h,maxY=-1;
+  let minX=w,maxX=-1,minY=h,maxY=-1,count=0;
   while(stack.length){
     const at=stack.pop();
     if(!matches(at))continue;
@@ -247,7 +342,7 @@ function connectedMask(w,h,stack,eligible,diagonal=false){
     let first=at,last=at;
     while(first>rowStart&&matches(first-1))first--;
     while(last<rowEnd&&matches(last+1))last++;
-    visited.fill(1,first,last+1);
+    visited.fill(1,first,last+1);count+=last-first+1;
     minX=Math.min(minX,first-rowStart);maxX=Math.max(maxX,last-rowStart);
     minY=Math.min(minY,row);maxY=Math.max(maxY,row);
     const start=diagonal?Math.max(rowStart,first-1):first;
@@ -260,63 +355,150 @@ function connectedMask(w,h,stack,eligible,diagonal=false){
       above=up;below=down;
     }
   }
-  return {visited,minX,maxX,minY,maxY};
+  return {visited,minX,maxX,minY,maxY,count};
 }
 
-let duplicateInProgress=false;
-async function duplicateLasso(points){
-  if(points.length<3||duplicateInProgress)return;
-  const item=project,layer=selectedLayer(),ops=layer.ops;
+function polygonPath(g,points,x=0,y=0){
+  g.beginPath();g.moveTo(points[0].x-x,points[0].y-y);
+  for(let i=1;i<points.length;i++)g.lineTo(points[i].x-x,points[i].y-y);
+  g.closePath();
+}
+
+function filledShape(points,color){
+  return {type:'shape-fill',points:points.map(({x,y})=>({x,y})),color};
+}
+function filledRectangle(x,y,w,h,color){
+  return filledShape([{x,y},{x:x+w,y},{x:x+w,y:y+h},{x,y:y+h}],color);
+}
+
+function selectLasso(points){
+  const bounds=[Infinity,Infinity,-Infinity,-Infinity];
+  for(const {x,y} of points){
+    bounds[0]=Math.min(bounds[0],Math.floor(x));bounds[1]=Math.min(bounds[1],Math.floor(y));
+    bounds[2]=Math.max(bounds[2],Math.ceil(x));bounds[3]=Math.max(bounds[3],Math.ceil(y));
+  }
+  if(points.length<3||bounds[2]-bounds[0]<2||bounds[3]-bounds[1]<2)return;
+  if(project.surface==='fixed'){
+    const {width,height}=canvasPaper();
+    if(bounds[2]<=0||bounds[3]<=0||bounds[0]>=width||bounds[1]>=height)return;
+  }
+  const layer=selectedLayer();
+  lassoSelection={points,bounds,layer,ops:layer.ops,item:project,paper:project.paper,surface:project.surface};
+  updateLassoControls();
+}
+function updateLassoControls(){
+  const panel=$('lassoControls'),state=lassoSelection;
+  panel.hidden=!state;
+  if(!state)return;
+  panel.classList.toggle('placing',Boolean(state.move));
+  panel.setAttribute('aria-busy',String(Boolean(state.busy)));
+  for(const control of panel.querySelectorAll('[data-lasso-action]'))control.disabled=Boolean(state.busy);
+}
+function lassoCurrent(state){
+  return lassoSelection===state&&project===state.item&&project.paper===state.paper&&project.surface===state.surface&&
+    selectedLayer()===state.layer&&state.layer.visible&&state.layer.ops===state.ops;
+}
+
+function lassoPixels(state,wantInk,wantMask){
+  const {item,layer,points,bounds}=state;
   const [x,y,right,bottom]=exportBounds({...item,layers:[layer]}).map((n,i)=>i<2?Math.floor(n):Math.ceil(n));
   const w=right-x,h=bottom-y;
-  if(w*h>10000000||Math.max(w,h)>4096){showToast('This layer is too large to duplicate at once.');return;}
-  duplicateInProgress=true;
+  if(w*h>10000000||Math.max(w,h)>4096)throw new Error('This layer is too large to select at once.');
+  const left=Math.max(x,bounds[0]),top=Math.max(y,bounds[1]);
+  const sw=Math.min(right,bounds[2])-left,sh=Math.min(bottom,bounds[3])-top;
+  if(sw<=0||sh<=0)return null;
+  const stencil=makeBuffer(sw,sh),s=stencil.getContext('2d',{willReadFrequently:true});
+  polygonPath(s,points,left,top);s.fill();
+  const enclosed=s.getImageData(0,0,sw,sh).data;
+  stencil.width=1;
+  const raster=makeBuffer(w,h),g=raster.getContext('2d',{willReadFrequently:true});
+  g.translate(-x,-y);renderLayer(g,layer,null);
+  const pixels=g.getImageData(0,0,w,h).data;
+  raster.width=1;
+  const eligible=i=>pixels[i*4+3]>0;
+  const seeds=[];
+  for(let row=0;row<sh;row++){
+    let previous=false;
+    for(let col=0;col<sw;col++){
+      const i=(row+top-y)*w+col+left-x;
+      const inside=enclosed[(row*sw+col)*4+3]>0&&eligible(i);
+      if(inside&&!previous)seeds.push(i);
+      previous=inside;
+    }
+  }
+  if(!seeds.length)return null;
+  const {visited,minX,maxX,minY,maxY}=connectedMask(w,h,seeds,eligible,true);
+  const dw=maxX-minX+1,dh=maxY-minY+1;
+  const bitmap=wantInk?makeBuffer(dw,dh):null,mask=wantMask?makeBuffer(dw,dh):null;
+  const ink=bitmap?.getContext('2d'),eraser=mask?.getContext('2d');
+  const copy=ink?.createImageData(dw,dh),erase=eraser?.createImageData(dw,dh);
+  const packed=new Uint32Array(pixels.buffer);
+  const copied=copy&&new Uint32Array(copy.data.buffer),removed=erase&&new Uint32Array(erase.data.buffer);
+  for(let row=0;row<dh;row++)for(let col=0;col<dw;col++){
+    const source=(row+minY)*w+minX+col,target=row*dw+col;
+    if(!visited[source])continue;
+    if(copied)copied[target]=packed[source];
+    if(removed)removed[target]=0xffffffff;
+  }
+  if(ink)ink.putImageData(copy,0,0);
+  if(eraser)eraser.putImageData(erase,0,0);
+  return {bitmap,mask,x:x+minX,y:y+minY,w:dw,h:dh};
+}
+
+function appendLassoOps(state,...ops){
+  clearRegion();history();state.layer.ops=[...state.ops,...ops];changed();
+}
+async function encodeLassoBitmap(bitmap,type,x,y){
+  const src=await rasterSource(bitmap);
+  await getBitmap(src).decode();
+  return {type,src,x,y,w:bitmap.width,h:bitmap.height};
+}
+function dragLasso(point){
+  const state=lassoSelection,move=state.move;
+  const dx=gesture.dx+point.x-gesture.start.x,dy=gesture.dy+point.y-gesture.start.y;
+  const {x,y,w,h}=move,paper=canvasPaper();
+  move.dx=Math.round(state.surface==='fixed'?clamp(dx,1-x-w,paper.width-1-x):dx);
+  move.dy=Math.round(state.surface==='fixed'?clamp(dy,1-y-h,paper.height-1-y):dy);
+}
+async function lassoAction(action){
+  const state=lassoSelection;
+  if(!state||state.busy)return;
+  if(!lassoCurrent(state)){clearRegion();showToast('The layer changed. Draw the outline again.');return;}
+  if(action==='fill'){
+    appendLassoOps(state,filledShape(state.points,color));return;
+  }
+  if(action==='place'&&!state.move.dx&&!state.move.dy){clearRegion();return;}
+  state.busy=true;updateLassoControls();
   try{
-    const images=ops.filter(op=>op.type==='image'||op.type==='transform');
-    await Promise.allSettled(images.map(op=>getBitmap(op.src).decode()));
-    if(project!==item||selectedLayer()!==layer||layer.ops!==ops||!layer.visible)return;
-    const raster=makeBuffer(w,h),g=raster.getContext('2d',{willReadFrequently:true});
-    g.translate(-x,-y);renderLayer(g,layer,null);
-    const pixels=g.getImageData(0,0,w,h).data;
-    const mask=makeBuffer(w,h),m=mask.getContext('2d',{willReadFrequently:true});
-    m.beginPath();m.moveTo(points[0].x-x,points[0].y-y);
-    for(const point of points.slice(1))m.lineTo(point.x-x,point.y-y);
-    m.closePath();m.fill();
-    const enclosed=m.getImageData(0,0,w,h).data;
-    const eligible=i=>pixels[i*4+3]>=8;
-    const seeds=[];
-    for(let row=0;row<h;row++){
-      let previous=false;
-      for(let col=0;col<w;col++){
-        const i=row*w+col,inside=enclosed[i*4+3]>0&&eligible(i);
-        if(inside&&!previous)seeds.push(i);
-        previous=inside;
-      }
+    await loadArtworkImages([state.layer]);
+    if(!lassoCurrent(state))return;
+    const pixels=state.move??lassoPixels(state,action!=='delete',action!=='copy');
+    if(!pixels){showToast('Draw around artwork on the active layer, or use Fill.');return;}
+    const {x,y,w,h,bitmap,mask}=pixels;
+    if(action==='move'){
+      state.move={...pixels,dx:0,dy:0};
+      preview={type:'lasso-move',move:state.move,layerId:state.layer.id};
+      invalidate();return;
     }
-    if(!seeds.length){showToast('Draw around artwork on the active layer.');return;}
-    const {visited,minX,maxX,minY,maxY}=connectedMask(w,h,seeds,eligible,true);
-    const dw=maxX-minX+1,dh=maxY-minY+1;
-    const out=makeBuffer(dw,dh),o=out.getContext('2d');
-    const copied=o.createImageData(dw,dh);
-    for(let row=0;row<dh;row++)for(let col=0;col<dw;col++){
-      const i=(row+minY)*w+col+minX;
-      if(!visited[i])continue;
-      const source=i*4,target=(row*dw+col)*4;
-      copied.data[target]=pixels[source];copied.data[target+1]=pixels[source+1];
-      copied.data[target+2]=pixels[source+2];copied.data[target+3]=pixels[source+3];
+    if(action==='copy'){
+      const paper=canvasPaper(),fixed=state.surface==='fixed';
+      const dx=fixed?clamp(24,-x,paper.width-x-w):24,dy=fixed?clamp(24,-y,paper.height-y-h):24;
+      const copy=await encodeLassoBitmap(bitmap,'image',x+dx,y+dy);
+      if(!lassoCurrent(state))return;
+      addLayer(makeLayer(state.layer.name+' copy',{opacity:state.layer.opacity,blend:state.layer.blend,ops:[copy]}));
+      showToast('Connected artwork copied to a new layer.');return;
     }
-    o.putImageData(copied,0,0);
-    const src=await rasterSource(out);
-    await getBitmap(src).decode();
-    if(project!==item||selectedLayer()!==layer||layer.ops!==ops||!layer.visible){
-      showToast('The layer changed. Draw the outline again.');return;
-    }
-    const dx=item.surface==='fixed'?clamp(24,-minX,w-1-maxX):24;
-    const dy=item.surface==='fixed'?clamp(24,-minY,h-1-maxY):24;
-    addLayer(makeLayer(layer.name+' copy',{ops:[{type:'image',src,x:x+minX+dx,y:y+minY+dy,w:dw,h:dh}]}));
-    showToast('Connected artwork duplicated on a new layer.');
-  }catch{showToast('Could not duplicate this selection.');}
-  finally{duplicateInProgress=false;}
+    const erase=await encodeLassoBitmap(mask,'erase-mask',x,y);
+    if(!lassoCurrent(state))return;
+    if(action==='delete'){appendLassoOps(state,erase);return;}
+    const placed=await encodeLassoBitmap(bitmap,'image',x+pixels.dx,y+pixels.dy);
+    if(lassoCurrent(state))appendLassoOps(state,erase,placed);
+  }catch(error){
+    if(lassoCurrent(state))showToast(error.message==='This layer is too large to select at once.'?
+      error.message:'Could not apply this selection.');
+  }finally{
+    state.busy=false;updateLassoControls();
+  }
 }
 
 function editCustomBrush(key){

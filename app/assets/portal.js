@@ -24,7 +24,7 @@
     {title:'Use guides and gestures',art:'precision',minutes:3,text:'Try a grid, snapping, measurements, and canvas rotation.',
       steps:[['Turn on a guide','Open Studio panels and choose Square grid under Precision.'],['Try snapping and measuring','Tap Snap to align shape endpoints to the grid, or tap Measure and drag to read distance and angle.'],['Move the view','Spread or twist two fingers to zoom or rotate. Tap the view indicator to fit the canvas again.']]},
     {title:'Build with layers',art:'workspace',minutes:2,text:'Keep parts of a drawing separate so you can edit them independently.',
-      steps:[['Read the layer list','The tinted row is the layer you are editing. Tap its eye icon to show or hide it.'],['Add a layer','Tap the Layer button to create a new drawing layer. You can also import an image as a reference.'],['Organize your artwork','Use the layer menu to rename, reorder, adjust opacity, or delete the layer.']]},
+      steps:[['Read the layer list','The tinted row is the layer you are editing. Tap its eye icon to show or hide it.'],['Add a layer','Tap the Layer button to create a new drawing layer. You can also import an image as a reference.'],['Organize your artwork','Use the layer menu to rename, reorder, adjust opacity, or delete the layer.'],['Select and fill with the lasso','Open More drawing tools and choose Lasso. Draw an outline, then tap Copy, Delete, Move, or Fill. To move connected artwork, drag it into position and tap Place. Fill uses the current color inside the outline, even on empty paper.']]},
     {title:'Customize a canvas',art:'paper',minutes:2,text:'Choose a paper size, color, and grid for your own sketch.',
       steps:[['Open Canvas options','Tap the sliders icon in the studio header. You can also open the options menu beside a canvas on Home.'],['Set the surface and color','Choose fixed paper or an infinite canvas, then select a size preset or enter dimensions. Pick a background color and an optional guide.'],['Apply and review','Save the canvas. If a smaller sheet crops artwork, use Undo or switch to a larger canvas to see it again.']]},
     {title:'Save, reopen, and share',art:'workspace',minutes:2,text:'Manage your saved canvases and export the current artwork.',
@@ -380,7 +380,7 @@
       '<button class="setting-row" id="settingsProfile"><span>Profile &amp; account</span>'+glyph('forward')+'</button>'+
       '<button class="setting-row" data-plan><span>Studio Plus example</span>'+glyph('forward')+'</button>'+
       '<button class="setting-row" id="settingsLegal"><span>About &amp; legal</span>'+glyph('forward')+'</button>'+
-      '<div class="setting-row"><span>Version</span><small>1.10.0</small></div></div>');
+      '<div class="setting-row"><span>Version</span><small>1.11.0</small></div></div>');
     $('settingsBackup').onclick=()=>{backupFrom='settings';navigate('backup');};
     $('settingsShortcuts').onclick=()=>navigate('shortcutSettings');
     $('portalDark').checked=document.documentElement.classList.contains('dark');
@@ -598,7 +598,7 @@
   ];
   function legal(){
     portal.innerHTML=chrome('<div class="detail-back"></div>'+
-      heading('BLACKGATE OFFICIAL APPS','About &amp; legal','BlankCanvas 1.10.0 · Updated December 2026')+
+      heading('BLACKGATE OFFICIAL APPS','About &amp; legal','BlankCanvas 1.11.0 · Updated December 2026')+
       '<div class="legal-content"><section><h2>Special thanks to Rain (雨)</h2>'+
       '<p>Thank you for testing BlankCanvas and sharing five suggestions from your drawing workflow.</p>'+
       artistSuggestions+'<p>'+artistProfile+'</p></section>'+

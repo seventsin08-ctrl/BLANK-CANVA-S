@@ -37,6 +37,17 @@
       <button class="text-button" id="cancelTransform">Cancel</button>
       <button class="primary" id="applyTransform">Apply</button>
     </div>
+    <div id="lassoControls" class="transform-controls" role="group" aria-label="Lasso selection" hidden>
+      <span class="lasso-actions">
+        <button class="text-button" data-lasso-action="copy">Copy</button>
+        <button class="text-button" data-lasso-action="delete">Delete</button>
+        <button class="text-button" data-lasso-action="move">Move</button>
+        <button class="text-button" data-lasso-action="fill">Fill</button>
+      </span>
+      <small class="lasso-placement">Drag to position</small>
+      <button class="icon" id="cancelLasso" data-icon="close" aria-label="Cancel lasso selection"></button>
+      <button class="primary lasso-placement" data-lasso-action="place">Place</button>
+    </div>
     <div id="lessonHint" class="float" hidden></div>
     <div id="focusControls" hidden>
       <div id="focusDock" role="group" aria-label="Focus dock" hidden>
