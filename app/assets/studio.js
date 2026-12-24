@@ -1724,8 +1724,26 @@ $('inspectorPalettes').onclick=showPalettes;
 $('trayPalettes').onclick=showPalettes;
 $('applyTransform').onclick=applyRegion;
 $('cancelTransform').onclick=clearRegion;
-$('cancelLasso').onclick=clearRegion;
-all('[data-lasso-action]').forEach(control=>control.onclick=()=>lassoAction(control.dataset.lassoAction));
+for(const control of all('#lassoControls button')){
+  const activate=control.id==='cancelLasso'?clearRegion:()=>lassoAction(control.dataset.lassoAction);
+  let tap;
+  // WebView may suppress a synthesized click immediately after a canvas gesture.
+  control.onpointerdown=event=>{
+    if(event.pointerType==='touch'&&event.isPrimary)tap={id:event.pointerId,x:event.clientX,y:event.clientY};
+  };
+  control.onpointercancel=()=>{tap=null;};
+  control.onpointerup=event=>{
+    if(tap?.id!==event.pointerId)return;
+    const down=tap;tap=null;
+    const {clientX:x,clientY:y}=event;
+    if(!control.disabled&&Math.hypot(x-down.x,y-down.y)<=TOUCH_TAP_SLOP&&
+      control.contains(document.elementFromPoint(x,y)))activate();
+  };
+  control.onclick=event=>{
+    const touch=event.pointerType?event.pointerType==='touch':event.sourceCapabilities?.firesTouchEvents;
+    if(!event.detail||!touch)activate();
+  };
+}
 $('imageFile').onchange=e=>{importImage(e.target.files[0]);e.target.value='';};
 $('panelToggle').onclick=()=>setPanel(!$('studio').classList.contains('panels-open'));
 $('closePanel').onclick=closeStudioPanel;

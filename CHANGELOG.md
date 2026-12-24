@@ -1,5 +1,10 @@
 # BlankCanvas releases
 
+## 1.11.1
+
+- Fixed missed taps on lasso actions immediately after a touch gesture.
+- Includes the lasso actions and bucket improvements introduced in 1.11.0.
+
 ## 1.11.0
 
 - Added Copy, Delete, Move, and Fill to the lasso. Copy, Delete, and Move follow connected artwork on the active layer. Fill colors the outline you drew.
