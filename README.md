@@ -1,18 +1,81 @@
 <div align="center">
-  <img src="docs/screenshots/blankcanvas-banner.jpg" width="920" alt="BlankCanvas. Where creativity meets precision. An offline sketchbook for Android." />
+  <img src="docs/screenshots/previews/1.15.21/banner.jpg" width="920" alt="BlankCanvas v1.15.21 preview: tablet workspace with a reference viewer and dark-mode phone drawing canvas" />
+  <p><strong>Where creativity meets precision.</strong></p>
+  <p>An offline drawing studio for artists, architecture students, and anyone with an idea.</p>
   <p>
-    <a href="https://github.com/seventsin08-ctrl/BLANK-CANVA-S/releases/latest"><img src="https://img.shields.io/github/v/release/seventsin08-ctrl/BLANK-CANVA-S?style=flat-square&amp;color=A34E38&amp;label=release" alt="Latest GitHub release" /></a>
-    <img src="https://img.shields.io/badge/Android-8.0%2B-5D6A51?style=flat-square" alt="Android 8.0 and later" />
-    <img src="https://img.shields.io/badge/Workspace-Offline-36362C?style=flat-square" alt="Offline workspace" />
+    <a href="https://github.com/seventsin08-ctrl/BLANK-CANVA-S/releases/latest"><img src="https://img.shields.io/github/v/release/seventsin08-ctrl/BLANK-CANVA-S?style=flat-square&amp;color=30343B&amp;label=stable" alt="Latest stable release" /></a>
+    <img src="https://img.shields.io/badge/Android-8.0%2B-30343B?style=flat-square" alt="Android 8.0 or newer" />
+    <img src="https://img.shields.io/badge/Workspace-Offline-30343B?style=flat-square" alt="Offline workspace" />
   </p>
-  <p><strong><a href="https://github.com/seventsin08-ctrl/BLANK-CANVA-S/releases/latest/download/BlankCanvas.apk">Download APK</a></strong> · <a href="#screenshots">Screenshots</a> · <a href="#highlights">Highlights</a> · <a href="#gestures">Gestures</a> · <a href="#build-from-source">Build</a></p>
+  <p><a href="#download"><img src="https://img.shields.io/badge/GET_BlankCanvas-Download_APK-1769AA?style=for-the-badge&amp;logo=android&amp;logoColor=white" alt="Get BlankCanvas downloads" /></a></p>
+  <p><a href="#whats-new">What's new</a> · <a href="#screenshots">Screenshots</a> · <a href="#highlights">Features</a> · <a href="#gestures">Gestures</a> · <a href="#build-from-source">Build</a></p>
 </div>
 
-BlankCanvas is an Android sketchbook by [BlackGate](https://blackgateofficialwebsite.onrender.com/#official-apps). Draw with brushes, layers, and rulers on a personalized canvas. Your work saves on the device and stays available offline.
+BlankCanvas is an Android sketchbook by [BlackGate](https://blackgateofficialwebsite.onrender.com/#official-apps). Make art with brushes, layers, rulers, and reference images. Your work saves on your device and stays available offline.
+
+## Download
+
+| Release channel | Get the app |
+| --- | --- |
+| **Stable** — recommended for existing users | [Download stable APK](https://github.com/seventsin08-ctrl/BLANK-CANVA-S/releases/latest/download/BlankCanvas.apk) · [Release notes](https://github.com/seventsin08-ctrl/BLANK-CANVA-S/releases/latest) |
+| **1.15.21 Preview** — different signing key | [Read warning and download](https://github.com/seventsin08-ctrl/BLANK-CANVA-S/releases/tag/v1.15.21-preview) |
+
+> [!WARNING]
+> **v1.15.21 is not an in-place update for the previous stable build.** It uses a different signing key, so Android will reject it over an existing older installation. Export a studio backup and individual editable canvases to a folder outside the app before uninstalling. Uninstalling may erase saved artwork. Keep the stable version if you cannot verify your backups.
+
+Both APKs target Android 8.0 or newer. Open the APK on Android. If prompted, allow your file manager or browser to install apps from that source. [All releases and previous APKs](https://github.com/seventsin08-ctrl/BLANK-CANVA-S/releases)
+
+## What's new
+
+**1.15.21 preview** — updated interface, appearance controls, and reference-image workflows. The release notes describe improvements to drawing performance, profile customization, sketchbook covers and ordering, and navigation.
+
+| Create | Customize | Organize |
+| :--- | :--- | :--- |
+| Drawing tools, stabilization, a resizable reference window | Light/dark/system theme, accent colors, glass strength | Custom covers, profiles, and drag-to-reorder sketchbooks |
+
+[Full preview notes and checksum](https://github.com/seventsin08-ctrl/BLANK-CANVA-S/releases/tag/v1.15.21-preview)
 
 ## Screenshots
 
-[![Latest BlankCanvas version in action](https://github.com/seventsin08-ctrl/BLANK-CANVA-S/releases/latest/download/Preview.jpg)](https://github.com/seventsin08-ctrl/BLANK-CANVA-S/releases/latest)
+The images below are captured from the **v1.15.21 APK's bundled interface** using simulated phone and tablet browser viewports. They show the actual preview UI, not an AI mockup. Native Android installation and physical-device performance have not been verified.
+
+### Tablet studio
+
+<img src="docs/screenshots/previews/1.15.21/reference.jpg" width="920" alt="Tablet art studio with a floating movable reference image" />
+
+<details>
+<summary>Layers, precision controls, and stroke stabilization</summary>
+
+<img src="docs/screenshots/previews/1.15.21/tablet.jpg" width="920" alt="Tablet art studio with layers and precision controls" />
+
+<img src="docs/screenshots/previews/1.15.21/stabilizer.jpg" width="920" alt="Stroke Stabilizer with smoothing method, strength, and Force Fade settings" />
+
+</details>
+
+### Phone studio
+
+<p align="center">
+  <img src="docs/screenshots/previews/1.15.21/studio.jpg" width="30%" alt="Light mode drawing studio" />
+  <img src="docs/screenshots/previews/1.15.21/dark.jpg" width="30%" alt="Dark mode drawing studio" />
+  <img src="docs/screenshots/previews/1.15.21/focus.jpg" width="30%" alt="Distraction-free drawing with a circular focus dock" />
+</p>
+
+<p align="center"><sub>Light mode &nbsp; · &nbsp; Dark mode &nbsp; · &nbsp; Focus dock</sub></p>
+
+### Your workspace
+
+<p align="center">
+  <img src="docs/screenshots/previews/1.15.21/library-filled.jpg" width="30%" alt="Sketchbook library with a botanical study cover" />
+  <img src="docs/screenshots/previews/1.15.21/brush.jpg" width="30%" alt="Floating brush tray with size, opacity, and palette options" />
+  <img src="docs/screenshots/previews/1.15.21/appearance.jpg" width="30%" alt="Appearance settings for theme, accent color, and glass strength" />
+</p>
+
+<p align="center"><sub>Sketchbooks &nbsp; · &nbsp; Brush tray &nbsp; · &nbsp; Appearance</sub></p>
+
+<details>
+<summary>View stable-version screenshot archive</summary>
+
+[![Latest stable BlankCanvas version in action](https://github.com/seventsin08-ctrl/BLANK-CANVA-S/releases/latest/download/Preview.jpg)](https://github.com/seventsin08-ctrl/BLANK-CANVA-S/releases/latest)
 
 <table>
   <tr><th width="33%">Sketchbook covers</th><th width="33%">Page previews</th><th width="33%">Brush tray</th></tr>
@@ -52,11 +115,9 @@ BlankCanvas is an Android sketchbook by [BlackGate](https://blackgateofficialweb
   <img src="docs/screenshots/canvas-options.jpg" width="225" alt="Canvas settings for size, paper color, guides, and sketchbook cover" />
 </details>
 
+</details>
+
 ## Highlights
-
-Special thanks to Rain (雨) for testing BlankCanvas. Her **five suggestions** helped guide the 1.8.0 update on color palettes, brushes, fill, selection and transform, and performance. Her credit appears on the first welcome screen. [@rain_quill on TikTok](https://www.tiktok.com/@rain_quill)
-
-**Drawing tool inspiration.** ibisPaint inspired how BlankCanvas approaches bucket fills, lasso selections, and drawing time-lapses. If you’re curious about those workflows, give ibisPaint X a try. [Official ibisPaint site](https://ibispaint.com/) · [Download ibisPaint X for Android](https://play.google.com/store/apps/details?id=jp.ne.ibis.ibispaintx.app)
 
 - **Sketch Studio** with pressure-sensitive drawing, a brush and color tray, layers, and precision guides. The eye button opens focus mode, where a small dot gives you access to a circular dock.
 - **Precision tools** with live symmetry, adjustable rulers, isometric and perspective guides, manuscript margins, and snapping. Use Smart Shape or draw geometric shapes and wireframe construction forms.
@@ -67,15 +128,6 @@ Special thanks to Rain (雨) for testing BlankCanvas. Her **five suggestions** h
 - **Color and selection tools** let you save custom palettes, sample a color, adjust HEX, RGB, HSB, and opacity, and fill an area. Move, resize, rotate, skew, or flip selected artwork. Open **More drawing tools** in the bottom toolbar or **Drawing tools** in the focus dock.
 - **Light and dark themes** use neutral tones throughout the interface. Brush colors and custom paper are available in both.
 - **Home and Learn** with an on-device profile, project shortcuts, usage stats, and guided drawing lessons.
-
-## Download
-
-| File | Use |
-| --- | --- |
-| [BlankCanvas.apk](https://github.com/seventsin08-ctrl/BLANK-CANVA-S/releases/latest/download/BlankCanvas.apk) | Signed APK for Android 8.0 or newer |
-| [Release history](https://github.com/seventsin08-ctrl/BLANK-CANVA-S/releases) | Version notes and previous APKs |
-
-Open the APK on your Android device. If Android asks for permission, allow your file manager or browser to install apps from that source.
 
 ## Gestures
 
@@ -108,11 +160,19 @@ Open **Settings → Backup & restore → Download studio backup** before uninsta
 
 Select the **Fill Bucket**, then tap the artwork to fill the connected region with the selected color. A gap in an outline lets the fill spread to the next boundary. Choose **More drawing tools → Lasso**, draw an outline, and tap **Copy**, **Delete**, **Move**, **Resize**, **Rotate**, or **Fill**. Copy, Delete, Move, Resize, and Rotate follow connected marks on the active layer. Copy puts them on a new layer. To move them, drag and tap **Place**. Drag a corner to resize proportionally, or use **Size** for a percentage. Rotate with a drag around the center, the angle slider, or the 90° buttons, then tap **Place**. The same rotation controls are available with **Magic Wand** and **Select & transform**. Fill colors just the inside of your outline, including empty paper.
 
+## Credits
+
+Special thanks to Rain (雨) for testing BlankCanvas. Her **five suggestions** helped guide the 1.8.0 update on color palettes, brushes, fill, selection and transform, and performance. Her credit appears on the first welcome screen. [@rain_quill on TikTok](https://www.tiktok.com/@rain_quill)
+
+**Drawing tool inspiration.** ibisPaint inspired how BlankCanvas approaches bucket fills, lasso selections, and drawing time-lapses. If you’re curious about those workflows, give ibisPaint X a try. [Official ibisPaint site](https://ibispaint.com/) · [Download ibisPaint X for Android](https://play.google.com/store/apps/details?id=jp.ne.ibis.ibispaintx.app)
+
 ## Sound effects
 
 BlankCanvas bundles [Pipiu](https://pipiu.madebyallen.fun/playground/) by Allen Labrague and contributors. The procedural effects work offline, and you can preview, mute, or adjust them in **Settings**. The bundled library is [MIT-licensed](app/assets/vendor/pipiu-LICENSE.txt).
 
 ## Build from source
+
+The source-building instructions below apply to the repository's stable source. The v1.15.21 preview is an owner-supplied binary, not a matching source release.
 
 Install a JDK, Android SDK Platform 35, and Build Tools 35.0.0. Set `ANDROID_SDK_ROOT` to the SDK directory and run:
 
@@ -135,3 +195,9 @@ Release history and validation notes are in the [changelog](CHANGELOG.md).
 © 2026 John Cristoph Mujal (BlackGate). All rights reserved in BlankCanvas’s original materials. See the [copyright notice](LICENSE) and the [terms of use and privacy notice](LEGAL.md). You can also read them in **Settings → About & legal**.
 
 Uicons by [Flaticon](https://www.flaticon.com/uicons). The bundled subset uses the [Flaticon license](app/assets/vendor/uicons-LICENSE.txt).
+
+The preview APK includes its own bundled license notices for beUI sounds and Uicons.
+
+<div align="center">
+  <a href="https://blackgateofficialwebsite.onrender.com/#official-apps">BlackGate Official Apps</a> · <a href="https://github.com/seventsin08-ctrl/BLANK-CANVA-S/releases">Release history</a>
+</div>
