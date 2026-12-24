@@ -47,72 +47,56 @@
   const action = (label, handler, icon, cls='portal-button') => button(label,handler,icon,cls);
   const launchMotion=$('launchMotion');
   const curlCanvas=$('launchCurl'),curlContext=curlCanvas.getContext('2d');
-  let lastPage=125;
-  const turns=[650,580,510,460].map((duration,sheet)=>{
-    const turn={start:lastPage,duration,sheet};
-    lastPage+=duration;
-    return turn;
-  });
-  let launchTimer,curlFrame,revealTimer;
-  function animatePages(){
-    if(!curlContext){revealDashboard();return;}
-    let lastFrame=performance.now(),elapsed=0,lastTurn;
+  const turnDelay=105,turnDuration=1480;
+  let launchTimer,curlFrame;
+  function animatePage(){
+    let lastFrame=performance.now(),elapsed=0,playedTurn=false;
     function renderFrame(now){
       if(launchMotion.hidden)return;
-      // Give even the shortest sheet time to appear when the WebView drops a frame.
+      // Keep a continuous movement when the WebView misses a frame.
       elapsed+=Math.min(Math.max(0,now-lastFrame),60);
       lastFrame=now;
-      const turn=turns.find(({start,duration})=>elapsed>=start&&elapsed<start+duration);
+      const progress=Math.max(0,(elapsed-turnDelay)/turnDuration);
+      if(progress>=1){
+        stopSketchpadOpening();
+        studioSound.play('pageReveal');
+        return;
+      }
       const {width,height}=launchMotion.getBoundingClientRect();
-      if(!width||!height){curlFrame=requestAnimationFrame(renderFrame);return;}
-      const scale=Math.min(1,Math.sqrt(920000/(width*height)));
-      const w=Math.max(1,Math.round(width*scale)),h=Math.max(1,Math.round(height*scale));
-      if(curlCanvas.width!==w)curlCanvas.width=w;
-      if(curlCanvas.height!==h)curlCanvas.height=h;
-      if(turn){
-        const progress=(elapsed-turn.start)/turn.duration;
-        drawPaperCurl(curlContext,w,h,progress,turn.sheet);
-        if(turn!==lastTurn&&progress>=.12){
+      if(width&&height){
+        const scale=Math.min(1,Math.sqrt(920000/(width*height)));
+        const w=Math.max(1,Math.round(width*scale)),h=Math.max(1,Math.round(height*scale));
+        if(curlCanvas.width!==w)curlCanvas.width=w;
+        if(curlCanvas.height!==h)curlCanvas.height=h;
+        drawPaperCurl(curlContext,w,h,progress);
+        if(!launchMotion.classList.contains('turning'))launchMotion.classList.add('turning');
+        if(!playedTurn&&progress>=.16){
           studioSound.play('pageTurn');
-          lastTurn=turn;
+          playedTurn=true;
         }
-      }else drawRuledPage(curlContext,w,h,elapsed<lastPage?0:turns.length);
-      if(elapsed<lastPage)curlFrame=requestAnimationFrame(renderFrame);
-      else revealTimer=setTimeout(revealDashboard,145);
+      }
+      curlFrame=requestAnimationFrame(renderFrame);
     }
     curlFrame=requestAnimationFrame(renderFrame);
-  }
-  function revealDashboard(){
-    if(launchMotion.hidden)return;
-    launchMotion.classList.add('finishing');
-    portal.classList.add('launch-reveal');
-    clearTimeout(launchTimer);
-    launchTimer=setTimeout(stopSketchpadOpening,1000);
-    revealTimer=setTimeout(()=>studioSound.play('pageReveal'),235);
   }
   function stopSketchpadOpening(){
     if(launchMotion.hidden)return;
     clearTimeout(launchTimer);
-    clearTimeout(revealTimer);
     cancelAnimationFrame(curlFrame);
-    curlContext?.clearRect(0,0,curlCanvas.width,curlCanvas.height);
     launchMotion.hidden=true;
-    launchMotion.classList.remove('finishing');
-    portal.classList.remove('launch-reveal');
+    launchMotion.classList.remove('turning');
     launchMotion.hidePopover?.();
+    curlContext?.clearRect(0,0,curlCanvas.width,curlCanvas.height);
   }
   function playSketchpadOpening(){
-    if(screen!=='home'||portal.hidden||!launchMotion.hidden||reduceMotion.matches)return;
+    if(!curlContext||screen!=='home'||portal.hidden||!launchMotion.hidden||reduceMotion.matches)return;
     // Start the fallback even if the WebView never paints the animation.
-    launchTimer=setTimeout(stopSketchpadOpening,lastPage+2600);
+    launchTimer=setTimeout(stopSketchpadOpening,turnDelay+turnDuration+1900);
     launchMotion.hidden=false;
     launchMotion.showPopover?.();
-    animatePages();
+    animatePage();
   }
   window.blankCanvasLaunch=playSketchpadOpening;
-  launchMotion.addEventListener('animationend',event=>{
-    if(event.target===launchMotion&&event.animationName==='sketchpad-launch')stopSketchpadOpening();
-  });
   document.addEventListener('pointerdown',stopSketchpadOpening,{capture:true,passive:true});
   document.addEventListener('keydown',stopSketchpadOpening,{capture:true});
   reduceMotion.addEventListener?.('change',stopSketchpadOpening);
@@ -511,7 +495,7 @@
       '<button class="setting-row" id="settingsProfile"><span>Profile &amp; account</span>'+glyph('forward')+'</button>'+
       '<button class="setting-row" data-plan><span>Studio Plus example</span>'+glyph('forward')+'</button>'+
       '<button class="setting-row" id="settingsLegal"><span>About &amp; legal</span>'+glyph('forward')+'</button>'+
-      '<div class="setting-row"><span>Version</span><small>1.15.3</small></div></div>');
+      '<div class="setting-row"><span>Version</span><small>1.15.4</small></div></div>');
     $('settingsBackup').onclick=()=>{backupFrom='settings';navigate('backup');};
     $('settingsShortcuts').onclick=()=>navigate('shortcutSettings');
     $('settingsFiles').onclick=showFileLocations;
@@ -730,7 +714,7 @@
   ];
   function legal(){
     portal.innerHTML=chrome('<div class="detail-back"></div>'+
-      heading('BLACKGATE OFFICIAL APPS','About &amp; legal','BlankCanvas 1.15.3 · Updated December 2026')+
+      heading('BLACKGATE OFFICIAL APPS','About &amp; legal','BlankCanvas 1.15.4 · Updated December 2026')+
       '<div class="legal-content"><section><h2>Special thanks to Rain (雨)</h2>'+
       '<p>Thank you for testing BlankCanvas and sharing five suggestions from your drawing workflow.</p>'+
       artistSuggestions+'<p>'+artistProfile+'</p></section>'+

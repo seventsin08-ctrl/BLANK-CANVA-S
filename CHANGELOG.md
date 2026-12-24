@@ -1,5 +1,10 @@
 # BlankCanvas releases
 
+## 1.15.4
+
+- A single ruled sheet lifts from the lower edge and rolls upward, progressively revealing the Sketchbooks dashboard.
+- The roughly 1.6-second opening follows the reference motion with a broad curved fold and a soft shadow.
+
 ## 1.15.3
 
 - The full-screen intro uses four slower page turns before opening Sketchbooks.

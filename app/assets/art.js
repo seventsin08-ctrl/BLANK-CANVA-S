@@ -187,12 +187,7 @@ function botanical(ctx) {
   ctx.restore();
 }
 
-function pageRuling(w,h,sheet){
-  const gap=Math.min(38,Math.max(22,h*.042));
-  return {gap,first:h*.05+gap*(1+(sheet%3)*.28),margin:w*.08};
-}
-function drawRuledPage(g,w,h,sheet){
-  const {gap,first,margin}=pageRuling(w,h,sheet);
+function drawRuledPage(g,w,h,gap,first,margin){
   g.fillStyle='#fff';
   g.fillRect(0,0,w,h);
   g.beginPath();
@@ -203,76 +198,80 @@ function drawRuledPage(g,w,h,sheet){
   g.stroke();
 }
 
-// As the corner rises, its printed underside bends and the next sheet emerges.
-function drawPaperCurl(g,w,h,progress,sheet){
-  const tilt=Math.atan2(w,h*.79),nx=Math.cos(tilt),ny=Math.sin(tilt);
-  const span=w*nx+h*ny,radius=Math.min(w,h)*.3;
-  const turn=progress*progress*(3-2*progress);
-  const crease=span-(span+radius)*turn;
-  const distance=({x,y})=>x*nx+y*ny-crease;
-  const corners=[{x:0,y:0},{x:w,y:0},{x:w,y:h},{x:0,y:h}];
-  const folded=[],front=[];
-  for(let i=0;i<corners.length;i++){
-    const a=corners[i],b=corners[(i+1)%corners.length],u=distance(a),v=distance(b);
-    (u>=0?folded:front).push(a);
-    if((u>=0)!==(v>=0)){
-      const t=u/(u-v),edge={x:a.x+(b.x-a.x)*t,y:a.y+(b.y-a.y)*t};
-      folded.push(edge);front.push(edge);
+// Lift the lower edge first. The rolled underside stays attached to that moving edge.
+function drawPaperCurl(g,w,h,progress){
+  const gap=Math.min(38,Math.max(22,h*.042)),first=h*.05+gap,margin=w*.08;
+  g.clearRect(0,0,w,h);
+  if(progress<=0){
+    drawRuledPage(g,w,h,gap,first,margin);
+    return;
+  }
+
+  const lift=Math.sin(Math.PI*progress);
+  const travel=progress*progress*(3-2*progress);
+  const depth=Math.min(w*.36,h*.23)*lift;
+  const center=h-(h+Math.min(w,h)*.12)*travel;
+  const tilt=h*.19*lift;
+  function rim(u){
+    const across=u-.5;
+    return center+tilt*across+depth*.19*(1-4*across*across);
+  }
+  function face(u,t){
+    const across=u-.5,bow=1-4*across*across;
+    return rim(u)-depth*(1-t)*(.9+.29*bow)+depth*.12*Math.sin(Math.PI*t)*bow;
+  }
+  function acrossPage(boundary,backward=false){
+    for(let i=0;i<=20;i++){
+      const u=backward?1-i/20:i/20;
+      g.lineTo(w*u,boundary(u));
     }
   }
 
-  function tone(from,to,stops){
-    const fill=g.createLinearGradient((crease+from)*nx,(crease+from)*ny,(crease+to)*nx,(crease+to)*ny);
-    for(const [at,ink] of stops)fill.addColorStop(at,ink);
-    return fill;
-  }
-  function outline(points){
-    g.beginPath();g.moveTo(points[0].x,points[0].y);
-    for(const point of points.slice(1))g.lineTo(point.x,point.y);
-    g.closePath();
-  }
-  drawRuledPage(g,w,h,sheet+1);
-  if(front.length>=3){
-    g.save();
-    outline(front);g.clip();
-    drawRuledPage(g,w,h,sheet);
-    g.restore();
-  }
-  if(folded.length<3)return;
+  // Keep the dashboard exposed below the sheet and lay a soft contact shadow over it.
+  g.save();
+  g.beginPath();
+  g.moveTo(0,0);g.lineTo(w,0);
+  acrossPage(rim,true);
+  g.closePath();
+  g.shadowColor='#14141465';
+  g.shadowBlur=Math.min(26,depth*.25);
+  g.shadowOffsetY=Math.min(12,depth*.13);
+  g.fillStyle='#fff';g.fill();
+  g.shadowColor='transparent';
+  g.clip();
+  drawRuledPage(g,w,h,gap,first,margin);
+  g.restore();
 
   g.save();
-  outline(folded);
-  g.fillStyle=tone(0,radius,[[0,'#24242468'],[.28,'#2424242c'],[1,'#24242400']]);
-  g.fill();
-  const flap=[];
-  function bend(point){
-    const d=Math.max(0,distance(point)),soft=(1-Math.exp(-d/radius))*radius;
-    const pull=1.24*d+.68*soft,slide=.44*soft;
-    return {x:point.x-pull*nx-slide*ny,y:point.y-pull*ny+slide*nx};
-  }
-  for(let i=0;i<folded.length;i++){
-    const a=folded[i],b=folded[(i+1)%folded.length];
-    for(let j=0;j<12;j++){
-      const t=j/12;
-      flap.push(bend({x:a.x+(b.x-a.x)*t,y:a.y+(b.y-a.y)*t}));
-    }
-  }
-  outline(flap);
-  g.shadowColor='#16161662';g.shadowBlur=Math.min(24,radius*.24);
-  g.shadowOffsetX=radius*.095;g.shadowOffsetY=radius*.075;
-  g.fillStyle=tone(-radius,0,[[0,'#f9f9f9'],[.39,'#fff'],[.69,'#f4f4f4'],[.9,'#d7d7d7'],[1,'#bdbdbd']]);
-  g.fill();g.shadowColor='transparent';
-  g.clip();
-  const {gap,first,margin}=pageRuling(w,h,sheet);
-  function curveLine(x,y,dx,dy){
-    for(let i=0;i<=16;i++){
-      const point=bend({x:x+dx*i/16,y:y+dy*i/16});
-      if(i===0)g.moveTo(point.x,point.y);else g.lineTo(point.x,point.y);
-    }
-  }
   g.beginPath();
-  for(let y=first;y<h;y+=gap)curveLine(0,y,w,0);
-  curveLine(margin,0,0,h);
-  g.strokeStyle='#42424248';g.lineWidth=.85;g.stroke();
+  g.moveTo(0,face(0,0));
+  acrossPage(u=>face(u,0));
+  acrossPage(rim,true);
+  g.closePath();
+  const normal=-tilt/w;
+  const gradient=g.createLinearGradient(w/2,face(.5,0),w/2+normal*depth,rim(.5));
+  gradient.addColorStop(0,'#d2d2d2');
+  gradient.addColorStop(.16,'#fdfdfd');
+  gradient.addColorStop(.43,'#f8f8f8');
+  gradient.addColorStop(.73,'#e6e6e6');
+  gradient.addColorStop(1,'#a8a8a8');
+  g.fillStyle=gradient;g.fill();
+  g.clip();
+
+  // The paper's ruling curves with the roll, including the line along its margin.
+  g.beginPath();
+  const rolledDepth=depth*2.6;
+  for(let y=first;y<h;y+=gap){
+    const t=(y-(center-rolledDepth))/rolledDepth;
+    if(t<0||t>1)continue;
+    g.moveTo(0,face(0,t));
+    acrossPage(u=>face(u,t));
+  }
+  for(let i=0;i<=16;i++){
+    const t=i/16,u=margin/w+.038*Math.sin(Math.PI*t)*lift;
+    const x=w*u,y=face(u,t);
+    if(i===0)g.moveTo(x,y);else g.lineTo(x,y);
+  }
+  g.strokeStyle='#59595955';g.lineWidth=.85;g.stroke();
   g.restore();
 }
