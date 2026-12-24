@@ -1,9 +1,9 @@
 <div align="center">
   <img src="docs/readme/cover.svg" alt="BlankCanvas by BlackGate — Where creativity meets precision" width="100%" />
   <p>
-    <a href="https://github.com/seventsin08-ctrl/BLANK-CANVA-S/stargazers"><img src="https://img.shields.io/github/stars/seventsin08-ctrl/BLANK-CANVA-S?style=for-the-badge&amp;label=Stars&amp;color=CE2627&amp;labelColor=16171A" alt="Repository stars" /></a>
-    <a href="https://github.com/seventsin08-ctrl/BLANK-CANVA-S/forks"><img src="https://img.shields.io/github/forks/seventsin08-ctrl/BLANK-CANVA-S?style=for-the-badge&amp;label=Forks&amp;color=CE2627&amp;labelColor=16171A" alt="Repository forks" /></a>
-    <a href="https://github.com/seventsin08-ctrl/BLANK-CANVA-S/releases/latest"><img src="https://img.shields.io/github/v/release/seventsin08-ctrl/BLANK-CANVA-S?style=for-the-badge&amp;label=Stable&amp;color=CE2627&amp;labelColor=16171A" alt="Stable release" /></a>
+    <a href="https://github.com/seventsin08-ctrl/BLANK-CANVA-S/stargazers"><img src="https://img.shields.io/github/stars/seventsin08-ctrl/BLANK-CANVA-S?style=for-the-badge&amp;label=Stars&amp;color=096DD0&amp;labelColor=1C1C1E" alt="Repository stars" /></a>
+    <a href="https://github.com/seventsin08-ctrl/BLANK-CANVA-S/forks"><img src="https://img.shields.io/github/forks/seventsin08-ctrl/BLANK-CANVA-S?style=for-the-badge&amp;label=Forks&amp;color=096DD0&amp;labelColor=1C1C1E" alt="Repository forks" /></a>
+    <a href="https://github.com/seventsin08-ctrl/BLANK-CANVA-S/releases/latest"><img src="https://img.shields.io/github/v/release/seventsin08-ctrl/BLANK-CANVA-S?style=for-the-badge&amp;label=Stable&amp;color=096DD0&amp;labelColor=1C1C1E" alt="Stable release" /></a>
   </p>
   <p><strong>Make the first mark.</strong> An offline sketchbook for artists, architecture students, and anyone with an idea.</p>
   <p><a href="#download">Download</a> &nbsp; / &nbsp; <a href="#whats-new">What's new</a> &nbsp; / &nbsp; <a href="#screenshots">Gallery</a> &nbsp; / &nbsp; <a href="#highlights">Tools</a> &nbsp; / &nbsp; <a href="#build-from-source">Build</a></p>
@@ -27,8 +27,8 @@
 </table>
 
 <p align="center">
-  <a href="#download"><img src="https://img.shields.io/badge/GET_BlankCanvas-Android_APK-CE2627?style=for-the-badge&amp;logo=android&amp;logoColor=white&amp;labelColor=16171A" alt="Get BlankCanvas" /></a>
-  <a href="https://github.com/seventsin08-ctrl/BLANK-CANVA-S/releases"><img src="https://img.shields.io/badge/RELEASES-View_history-41454B?style=for-the-badge&amp;logo=github&amp;logoColor=white&amp;labelColor=16171A" alt="Release history" /></a>
+  <a href="#download"><img src="https://img.shields.io/badge/GET_BlankCanvas-Android_APK-096DD0?style=for-the-badge&amp;logo=android&amp;logoColor=white&amp;labelColor=1C1C1E" alt="Get BlankCanvas" /></a>
+  <a href="https://github.com/seventsin08-ctrl/BLANK-CANVA-S/releases"><img src="https://img.shields.io/badge/RELEASES-View_history-414144?style=for-the-badge&amp;logo=github&amp;logoColor=white&amp;labelColor=1C1C1E" alt="Release history" /></a>
 </p>
 
 <img src="docs/readme/downloads.svg" alt="02 — Get BlankCanvas" width="100%" />
@@ -192,7 +192,7 @@ Select the **Fill Bucket**, then tap the artwork to fill the connected region wi
 
 <table>
 <tr><th width="50%">Development</th><th width="50%">Release channels</th></tr>
-<tr><td valign="top"><p><img src="https://img.shields.io/badge/Android-SDK_35-41454B?style=flat-square&amp;logo=android&amp;logoColor=white" alt="Android compile SDK 35" /> <img src="https://img.shields.io/badge/HTML5-41454B?style=flat-square&amp;logo=html5&amp;logoColor=white" alt="HTML5" /> <img src="https://img.shields.io/badge/CSS-41454B?style=flat-square&amp;logo=css&amp;logoColor=white" alt="CSS" /> <img src="https://img.shields.io/badge/JavaScript-41454B?style=flat-square&amp;logo=javascript&amp;logoColor=white" alt="JavaScript" /></p><p><a href="https://github.com/seventsin08-ctrl/BLANK-CANVA-S/commits/main"><img src="https://img.shields.io/github/last-commit/seventsin08-ctrl/BLANK-CANVA-S/main?style=flat-square&amp;label=Last_update&amp;color=CE2627" alt="Last repository update" /></a></p><p><a href="https://github.com/seventsin08-ctrl/BLANK-CANVA-S/commits/main">Commit history →</a><br/><a href="https://github.com/seventsin08-ctrl/BLANK-CANVA-S/issues">Issues &amp; feedback →</a></p></td><td valign="top"><p><strong>Latest stable</strong><br/>Recommended for existing users.</p><p><strong>Preview · 1.15.21</strong><br/>Different signing key; read the warning above.</p><a href="https://github.com/seventsin08-ctrl/BLANK-CANVA-S/releases">View all builds →</a></td></tr>
+<tr><td valign="top"><p><img src="https://img.shields.io/badge/Android-SDK_35-414144?style=flat-square&amp;logo=android&amp;logoColor=white" alt="Android compile SDK 35" /> <img src="https://img.shields.io/badge/HTML5-414144?style=flat-square&amp;logo=html5&amp;logoColor=white" alt="HTML5" /> <img src="https://img.shields.io/badge/CSS-414144?style=flat-square&amp;logo=css&amp;logoColor=white" alt="CSS" /> <img src="https://img.shields.io/badge/JavaScript-414144?style=flat-square&amp;logo=javascript&amp;logoColor=white" alt="JavaScript" /></p><p><a href="https://github.com/seventsin08-ctrl/BLANK-CANVA-S/commits/main"><img src="https://img.shields.io/github/last-commit/seventsin08-ctrl/BLANK-CANVA-S/main?style=flat-square&amp;label=Last_update&amp;color=096DD0" alt="Last repository update" /></a></p><p><a href="https://github.com/seventsin08-ctrl/BLANK-CANVA-S/commits/main">Commit history →</a><br/><a href="https://github.com/seventsin08-ctrl/BLANK-CANVA-S/issues">Issues &amp; feedback →</a></p></td><td valign="top"><p><strong>Latest stable</strong><br/>Recommended for existing users.</p><p><strong>Preview · 1.15.21</strong><br/>Different signing key; read the warning above.</p><a href="https://github.com/seventsin08-ctrl/BLANK-CANVA-S/releases">View all builds →</a></td></tr>
 </table>
 
 > [!NOTE]
