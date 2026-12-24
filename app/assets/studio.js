@@ -377,6 +377,7 @@ function loadBrushPreferences(){
       if(Number.isFinite(size))brushSizes[key]=clamp(size,1,brushSizeLimit(key));
     }
   }catch{}
+  loadStrokePreferences();
   if(!Object.hasOwn(brushes,brush)&&!Object.hasOwn(customBrushes,brush))brush='graphite';
   inkSize=preferredBrushSize(currentBrushKey());
   refreshShortcutLayouts();
@@ -401,14 +402,14 @@ function brushStamp(tip,color){
   if(brushStamps.size>24)brushStamps.delete(brushStamps.keys().next().value);
   return stamp;
 }
-function stampBrush(g,op,points,widthAt,texture){
+function stampBrush(g,op,points,segmentWidth,texture){
   const random=texture?.random??randomSource(op.seed),rough=(op.rough??0)/100;
   const stamp=op.tip?brushStamp(op.tip,op.color):null;
   for(let i=texture?.first??0;i<points.length;i++){
     const a=points[Math.max(0,i-1)],b=points[i];
     const steps=Math.max(1,Math.ceil(Math.hypot(b.x-a.x,b.y-a.y)/Math.max(1,op.size*.23)));
     for(let step=1;step<=steps;step++){
-      const t=step/steps,size=widthAt(b)*(1-rough*random()*.45);
+      const t=step/steps,size=segmentWidth(a,b,t)*(1-rough*random()*.45);
       const x=a.x+(b.x-a.x)*t+(random()-.5)*size*rough*.6;
       const y=a.y+(b.y-a.y)*t+(random()-.5)*size*rough*.6;
       g.globalAlpha=op.opacity*(1-rough*random()*.65);
@@ -437,11 +438,13 @@ function strokeShape(g,op,points,texture) {
   }else{
     const kind=op.brush;
     if(kind==='eraser')g.globalCompositeOperation='destination-out';
-    const widthAt=p=>op.size*(kind==='fineliner'||kind==='gel'?1:
+    const widthAt=p=>op.size*(p.taper??1)*(kind==='fineliner'||kind==='gel'||kind==='techpen'&&p.taper!==undefined?1:
       kind==='ballpoint'?.65+.35*p.p:kind==='brushpen'?.14+1.4*p.p*p.p:
       kind==='marker'||kind==='highlighter'?.9:.32+1.03*p.p);
+    const segmentWidth=(a,b,t)=>a.taper===undefined&&b.taper===undefined?
+      widthAt(b):(1-t)*widthAt(a)+t*widthAt(b);
     if(op.tip||op.rough>0&&kind!=='eraser'){
-      stampBrush(g,op,points,widthAt,texture);
+      stampBrush(g,op,points,segmentWidth,texture);
     }else if(texturedBrushes.includes(kind)){
       const random=texture?.random??randomSource(op.seed);
       const wool=kind==='watercolor';
@@ -451,7 +454,7 @@ function strokeShape(g,op,points,texture) {
         const a=points[Math.max(0,i-1)],b=points[i],distance=Math.hypot(b.x-a.x,b.y-a.y);
         const steps=Math.max(1,Math.ceil(distance/Math.max(1,op.size*(wool?.23:.22))));
         for(let step=1;step<=steps;step++){
-          const t=step/steps, x=a.x+(b.x-a.x)*t,y=a.y+(b.y-a.y)*t,r=widthAt(b)/2;
+          const t=step/steps, x=a.x+(b.x-a.x)*t,y=a.y+(b.y-a.y)*t,r=segmentWidth(a,b,t)/2;
           if(wool){
             const spread=r*(.8+random()*.32);
             g.beginPath();g.ellipse(x+(random()-.5)*r*.45,y+(random()-.5)*r*.45,spread,spread*.84,random(),0,Math.PI*2);g.fill();
@@ -459,7 +462,8 @@ function strokeShape(g,op,points,texture) {
             const grains=pastel?18:charcoal?13:spray?11:7;
             for(let j=0;j<grains;j++){
               const angle=random()*Math.PI*2, scatter=r*Math.sqrt(random())*(spray?1.35:1);
-              const size=(.45+random())*(pastel?2.5:charcoal?1.45:spray?1.3:.95);
+              const size=(.45+random())*(pastel?2.5:charcoal?1.45:spray?1.3:.95)*
+                ((a.taper??1)*(1-t)+(b.taper??1)*t);
               g.fillRect(x+Math.cos(angle)*scatter,y+Math.sin(angle)*scatter,size,size);
             }
           }
@@ -469,14 +473,15 @@ function strokeShape(g,op,points,texture) {
       g.globalAlpha=1;
       g.beginPath();
       points.forEach((p,i)=>{
-        const a=points[Math.max(0,i-1)], w=widthAt(p)*.47,h=w*(kind==='calligraphy'?.87:.47);
-        const edge=op.size*(kind==='calligraphy'?.15:.47);
-        g.moveTo(a.x-w,a.y+h);g.lineTo(a.x+w,a.y-h);
-        g.lineTo(p.x+w,p.y-h);g.lineTo(p.x+w+1,p.y-h+edge);
-        g.lineTo(p.x-w+1,p.y+h+edge);g.lineTo(a.x-w+1,a.y+h+edge);g.closePath();
+        const a=points[Math.max(0,i-1)],w=widthAt(p)*.47,aw=a.taper===undefined?w:widthAt(a)*.47;
+        const slant=kind==='calligraphy'?.87:.47,h=w*slant,ah=aw*slant;
+        const edge=op.size*(kind==='calligraphy'?.15:.47),tip=p.taper??1,tail=a.taper??1;
+        g.moveTo(a.x-aw,a.y+ah);g.lineTo(a.x+aw,a.y-ah);
+        g.lineTo(p.x+w,p.y-h);g.lineTo(p.x+w+tip,p.y-h+edge*tip);
+        g.lineTo(p.x-w+tip,p.y+h+edge*tip);g.lineTo(a.x-aw+tail,a.y+ah+edge*tail);g.closePath();
       });
       g.globalAlpha=op.opacity*(kind==='marker'?.61:kind==='highlighter'?.30:1);g.fill();
-    }else if(kind==='techpen'){
+    }else if(kind==='techpen'&&start.taper===undefined){
       g.lineCap='square';
       if(points.length===1)g.fillRect(start.x-op.size/2,start.y-op.size/2,op.size,op.size);
       else{
@@ -848,7 +853,12 @@ cv.addEventListener('pointerdown',event=>{
     if(type==='special')preview.style=specialPen;
     if(preview.type==='frame-cut')frameGuide(point,begin.start);
     if(event.button===5){preview.brush='eraser';delete preview.tip;delete preview.rough;}
-    gesture={...begin,type:'draw'};invalidate();
+    gesture={...begin,type:'draw'};
+    if(preview.type==='stroke'){
+      gesture.stabilizer=strokeSettingsFor(preview.brush==='eraser'?'eraser':currentBrushKey());
+      gesture.strokeViewScale=position().scale;
+    }
+    invalidate();
   }
 });
 function annotate(point){
@@ -910,7 +920,10 @@ cv.addEventListener('pointermove',event=>{
       const events=event.getCoalescedEvents?.()??[];
       for(const input of events.length?events:[event]){
         const raw=toPaper(localPoint(input,rect));
-        const p=preview.type==='effect-guide'?raw:freehandPoint(raw,gesture.rawStart),last=preview.points.at(-1);
+        let p=preview.type==='effect-guide'?raw:freehandPoint(raw,gesture.rawStart);
+        const last=preview.points.at(-1),settings=gesture.stabilizer;
+        if(settings?.strength&&settings.method==='realtime'&&project.precision.ruler==='off')
+          p=stabilizedPoint(last,p,settings,gesture.strokeViewScale);
         if(Math.hypot(p.x-last.x,p.y-last.y)>.3)preview.points.push(p);
       }
     }else if(preview.type==='frame-cut')frameGuide(point,gesture.start);
@@ -988,7 +1001,11 @@ function finishPointer(event,canceled=false) {
         const last=preview.points.at(-1);
         const end=freehandPoint(endpoint,gesture.rawStart);
         if(Math.hypot(end.x-last.x,end.y-last.y)>.3)preview.points.push({...end,p:last.p});
+        const settings=gesture.stabilizer;
+        if(settings?.strength&&settings.method==='after'&&project.precision.ruler==='off')
+          preview.points=stabilizeFinishedStroke(preview.points,settings,gesture.strokeViewScale);
         if(preview.type==='stroke'&&smartShapes&&project.precision.ruler==='off')preview=recognizeShape(preview);
+        if(preview.type==='stroke'&&settings?.fade)preview.points=fadeFinishedStroke(preview.points,settings);
       }else if(preview.type==='frame-cut')frameGuide(endpoint,gesture.start);
       else preview.points[1]=snapAt(endpoint,(preview.type==='line'||preview.type==='shape'&&preview.shape==='line')?gesture.start:undefined);
       if((preview.type==='frame'||preview.type==='frame-cut')&&
@@ -1105,12 +1122,10 @@ function layerMenu(){
 }
 function updateBrush(){
   const real=currentBrushKey(),profile=configBrush(real);
-  $('brushPreview').innerHTML=glyph(profile.icon);
   const brushButton=document.querySelector('.dock [data-tool="brush"]');
   brushButton.innerHTML=glyph(configBrush(brush).icon);
-  $('currentBrush').textContent=profile.name;$('brushName').textContent=profile.name;
+  $('currentBrush').textContent=profile.name;
   $('trayToggle').setAttribute('aria-label','Brush tray · '+profile.name);
-  $('brushDescription').textContent=profile.desc;
   $('brushDot').style.background=tool==='eraser'?'#909090':color;
   $('focusColor').style.background=$('brushDot').style.background;
   $('focusBrush').textContent=profile.name;
@@ -1121,7 +1136,7 @@ function updateBrush(){
   for(const b of all('[data-shortcut-tool]'))selection(b,b.dataset.shortcutTool===tool);
   selection($('mobileTools'),['drop','select','lasso','wand','special','smudge','blur','vector','frame','shape'].includes(tool));
   for(const b of all('[data-brush]'))selection(b,b.dataset.brush===real);
-  for(const input of all('.palette input[type=color]'))input.value=color;
+  for(const input of all(':is(.palette,.tray-colors) input[type=color]'))input.value=color;
   if(document.querySelector('.wheel-center'))document.querySelector('.wheel-center').textContent=profile.name;
   cv.style.cursor=tool==='pan'?'grab':'crosshair';
 }
@@ -1138,9 +1153,21 @@ function paintBrushSample(canvas,key,size,alpha,value,profile=configBrush(key)){
 }
 function updateSizeControls(){
   const key=currentBrushKey(),max=brushSizeLimit(key);
-  for(const input of [$('size'),$('traySize')]){input.max=max;input.value=inkSize;}
-  $('sizeValue').value=$('traySizeValue').value=inkSize+' px';
+  $('traySize').max=max;
+  $('traySize').value=inkSize;
+  $('traySizeValue').value=inkSize+' px';
+  $('traySizeDown').disabled=inkSize<=1;
+  $('traySizeUp').disabled=inkSize>=max;
   if(!$('brushTray').hidden)paintBrushSample($('trayStroke'),key,Math.sqrt(inkSize)*1.74,opacity,color);
+}
+function setBrushSize(value){
+  const key=currentBrushKey();
+  inkSize=clamp(value,1,brushSizeLimit(key));
+  brushSizes[key]=inkSize;
+  updateSizeControls();
+}
+function saveBrushSizes(){
+  activePref('brushSizes',JSON.stringify(brushSizes));
 }
 function chooseBrush(key){
   clearRegion();
@@ -1159,7 +1186,7 @@ function chooseTool(next){
   if(next==='select')showToast('Drag around the artwork on the active layer.');
   if(next==='drop')showToast('Tap the artwork to sample a color.');
   if(next==='fill')showToast('Tap an area to fill it with the current color.');
-  if(next==='lasso')showToast('Draw around artwork to copy, delete, move, rotate, or fill.');
+  if(next==='lasso')showToast('Draw around artwork to copy, move, resize, rotate, or fill.');
   if(next==='wand')showToast('Tap a connected color on the active layer to select it.');
   if(next==='shape')showToast('Drag on the canvas to draw a '+shapeNames[activeShape].toLowerCase()+'.');
   if(next==='vector')showToast('Tap to add nodes. Tap a saved node to edit its path.');
@@ -1507,7 +1534,8 @@ function readBackup(data){
       requireValid(hex(op.color)&&between(op.size,1,240)&&between(op.opacity,0,1)&&
         Array.isArray(op.points)&&op.points.length>0);
       for(const point of op.points)requireValid(point&&between(point.x,-1000000,1000000)&&
-        between(point.y,-1000000,1000000)&&between(point.p,0,1));
+        between(point.y,-1000000,1000000)&&between(point.p,0,1)&&
+        (point.taper===undefined||between(point.taper,0,1)));
       if(op.type==='text')requireValid(typeof op.text==='string');
       if(op.type==='shape')requireValid(data.version>=6&&Object.hasOwn(shapeNames,op.shape)&&op.points.length===2);
       const copies=data.version>=6?op.copies:undefined;
@@ -1891,17 +1919,18 @@ $('referenceArtwork').onclick=()=>{
 };
 for(const control of all('[data-region-flip]'))bindSelectionTap(control,()=>flipRegion(control.dataset.regionFlip));
 for(const control of all('[data-lasso-flip]'))bindSelectionTap(control,()=>flipLasso(control.dataset.lassoFlip));
-addSwatches($('trayColors'));addSwatches($('palette'));addCustomColor($('palette'));
+addSwatches($('trayColors'));addCustomColor($('trayColors'));
 all('[data-tool]').forEach(b=>b.addEventListener('click',()=>chooseTool(b.dataset.tool)));
-for(const input of [$('size'),$('traySize')]){
-  input.oninput=()=>{inkSize=Number(input.value);brushSizes[currentBrushKey()]=inkSize;updateSizeControls();};
-  input.onchange=()=>activePref('brushSizes',JSON.stringify(brushSizes));
+$('traySize').oninput=event=>setBrushSize(Number(event.target.value));
+$('traySize').onchange=saveBrushSizes;
+for(const [id,step] of [['traySizeDown',-1],['traySizeUp',1]]){
+  bindSelectionTap($(id),()=>{setBrushSize(inkSize+step);saveBrushSizes();});
 }
+$('trayStabilizer').onclick=showStrokeStabilizer;
 $('opacity').oninput=()=>{opacity=Number($('opacity').value)/100;$('opacityValue').value=Math.round(opacity*100)+'%';updateSizeControls();};
 $('brushToggle').onclick=()=>toggleWheel();
 $('trayToggle').onclick=()=>toggleTray();
 $('closeTray').onclick=()=>{toggleTray(false);$('trayToggle').focus();};
-$('galleryBtn').onclick=gallery;
 $('trayGallery').onclick=gallery;
 $('theme').onclick=toggleTheme;
 $('focus').onclick=toggleFocus;
@@ -1921,7 +1950,6 @@ $('layerOptions').onclick=layerMenu;
 $('export').onclick=()=>showExport();
 $('closeDialog').onclick=closeDialog;
 $('import').onclick=()=>$('imageFile').click();
-$('inspectorPalettes').onclick=showPalettes;
 $('trayPalettes').onclick=showPalettes;
 bindSelectionTap($('applyTransform'),applyRegion);
 bindSelectionTap($('cancelTransform'),clearRegion);
@@ -1929,6 +1957,7 @@ $('vectorCancel').onclick=()=>{clearVector();invalidate();};
 $('vectorOpen').onclick=()=>finishVector(false);
 $('vectorClosed').onclick=()=>finishVector(true);
 bindSelectionTap($('cancelLasso'),clearRegion);
+Object.assign($('lassoSize'),{min:LASSO_MIN_SIZE,max:LASSO_MAX_SIZE,value:100,oninput:setLassoSizeFromInput});
 for(const control of all('[data-lasso-action]'))bindSelectionTap(control,()=>lassoAction(control.dataset.lassoAction));
 setupAngleControls('regionRotation',()=>region?regionAngle(region.op):null,angle=>{
   const op=region.op;

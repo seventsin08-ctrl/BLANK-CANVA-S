@@ -1,0 +1,148 @@
+'use strict';
+
+const defaultStrokeSettings={strength:0,method:'realtime',legacy:false,fade:false,startFade:20,endFade:20};
+let strokePreferences={shared:defaultStrokeSettings,brushes:Object.create(null)};
+
+function validStrokeSettings(value){
+  return value&&typeof value==='object'&&Number.isInteger(value.strength)&&value.strength>=0&&value.strength<=100&&
+    ['realtime','after'].includes(value.method)&&typeof value.legacy==='boolean'&&typeof value.fade==='boolean'&&
+    [value.startFade,value.endFade].every(n=>Number.isInteger(n)&&n>=0&&n<=50);
+}
+function validStrokePreferences(value){
+  return validStrokeSettings(value?.shared)&&value.brushes&&typeof value.brushes==='object'&&!Array.isArray(value.brushes)&&
+    Object.entries(value.brushes).every(([key,settings])=>/^[a-z0-9:-]{1,140}$/i.test(key)&&validStrokeSettings(settings));
+}
+function loadStrokePreferences(){
+  try{
+    const saved=JSON.parse(activePref('strokeStabilizer'));
+    if(validStrokePreferences(saved)){strokePreferences=saved;return;}
+  }catch{}
+  strokePreferences={shared:defaultStrokeSettings,brushes:Object.create(null)};
+}
+function strokeSettingsFor(key){
+  return Object.hasOwn(strokePreferences.brushes,key)?strokePreferences.brushes[key]:strokePreferences.shared;
+}
+
+function stabilizedPoint(last,point,settings,viewScale){
+  const dx=point.x-last.x,dy=point.y-last.y,amount=settings.strength/100;
+  const distance=Math.hypot(dx,dy)*viewScale;
+  const response=settings.legacy?1/(1+8*amount):1-.74*amount;
+  // A fast stroke stays close to the tip. Legacy mode weights each sample more evenly.
+  const maxLag=(settings.legacy?38:17)*amount;
+  const weight=Math.max(response,1-maxLag/Math.max(.01,distance));
+  return {...point,x:last.x+dx*weight,y:last.y+dy*weight};
+}
+function stabilizeFinishedStroke(points,settings,viewScale){
+  if(points.length<3)return points;
+  const stable=points.slice(),last=points.length-1;
+  for(let i=1;i<last;i++)stable[i]=stabilizedPoint(stable[i-1],points[i],settings,viewScale);
+  let backward=points[last];
+  for(let i=last-1;i>0;i--){
+    const point=stable[i];
+    backward=stabilizedPoint(backward,points[i],settings,viewScale);
+    stable[i]={...point,x:(point.x+backward.x)/2,y:(point.y+backward.y)/2};
+  }
+  return stable;
+}
+
+function fadeFinishedStroke(points,settings){
+  if(points.length<2||!settings.startFade&&!settings.endFade)return points;
+  const offsets=[0];
+  for(let i=1;i<points.length;i++)
+    offsets.push(offsets[i-1]+Math.hypot(points[i].x-points[i-1].x,points[i].y-points[i-1].y));
+  const length=offsets.at(-1);
+  if(length<.3)return points;
+  const start=length*settings.startFade/100,end=length*settings.endFade/100;
+  const fade=(distance,span)=>span?Math.min(1,distance/span):1;
+  const taperAt=distance=>{
+    const t=Math.min(fade(distance,start),fade(length-distance,end));
+    return .05+.95*t*t*(3-2*t);
+  };
+  // Insert a few samples in sparse, fast strokes so both tapers have a smooth profile.
+  const extra=[];
+  for(let step=1;step<=5;step++){
+    if(start)extra.push(start*step/5);
+    if(end)extra.push(length-end*step/5);
+  }
+  extra.sort((a,b)=>a-b);
+  const faded=[{...points[0],taper:taperAt(0)}];
+  let sample=0;
+  for(let i=1;i<points.length;i++){
+    const a=points[i-1],b=points[i],from=offsets[i-1],to=offsets[i];
+    while(sample<extra.length&&extra[sample]<to){
+      const distance=extra[sample++];
+      if(distance<=from+.001||to-distance<=.001)continue;
+      const t=(distance-from)/(to-from);
+      faded.push({x:a.x+(b.x-a.x)*t,y:a.y+(b.y-a.y)*t,p:a.p+(b.p-a.p)*t,taper:taperAt(distance)});
+    }
+    faded.push({...b,taper:taperAt(to)});
+  }
+  return faded;
+}
+
+function showStrokeStabilizer(){
+  const key=currentBrushKey(),brushName=configBrush(key).name;
+  let shared={...strokePreferences.shared};
+  let override=Object.hasOwn(strokePreferences.brushes,key)?{...strokePreferences.brushes[key]}:null;
+  let scoped=Boolean(override);
+  const scope=document.createElement('input'),legacy=document.createElement('input'),fade=document.createElement('input');
+  for(const toggle of [scope,legacy,fade])toggle.type='checkbox';
+  scope.checked=scoped;
+  const strength=range(0,100,0),startFade=range(0,50,20),endFade=range(0,50,20);
+  const method=selectFrom([['realtime','Real Time'],['after','After']],defaultStrokeSettings.method);
+  const summary=document.createElement('p'),pathHint=document.createElement('p');
+  summary.className='stroke-settings-note';
+  pathHint.className='stroke-settings-note';
+  const fadeLengths=document.createElement('div');fadeLengths.className='stroke-settings-lengths';
+  function settingRange(label,control,unit){
+    const caption=document.createElement('label'),output=document.createElement('output');
+    caption.className='stroke-setting-range';
+    control.setAttribute('aria-label',label);
+    caption.append(label,output,control);
+    control.addEventListener('input',()=>{output.value=control.value+unit;});
+    return caption;
+  }
+  const strengthRow=settingRange('Strength',strength,'%');
+  fadeLengths.append(settingRange('Start length',startFade,'%'),settingRange('End length',endFade,'%'));
+  function readFields(){
+    return {strength:Number(strength.value),method:method.value,legacy:legacy.checked,fade:fade.checked,
+      startFade:Number(startFade.value),endFade:Number(endFade.value)};
+  }
+  function updateHints(){
+    fadeLengths.hidden=!fade.checked;
+    pathHint.textContent=method.value==='realtime'?'Smooths the line as you draw.':'Smooths the line when you lift the pen.';
+  }
+  function showFields(){
+    const current=scoped?override:shared;
+    for(const [field,input] of [['strength',strength],['startFade',startFade],['endFade',endFade]]){
+      input.value=current[field];
+      input.dispatchEvent(new Event('input'));
+    }
+    method.value=current.method;
+    legacy.checked=current.legacy;
+    fade.checked=current.fade;
+    summary.textContent=scoped?'Settings for '+brushName:'Shared settings for brushes without an override.';
+    updateHints();
+  }
+  scope.onchange=()=>{
+    if(scoped)override=readFields();else shared=readFields();
+    scoped=scope.checked;
+    if(scoped&&!override)override={...shared};
+    showFields();
+  };
+  method.onchange=fade.onchange=updateHints;
+  const fields=document.createElement('div');fields.className='stroke-settings';
+  fields.append(formField('Set for current brush',scope),summary,strengthRow,formField('Method',method),pathHint,
+    formField('Legacy Stabilization',legacy),formField('Force Fade',fade),fadeLengths);
+  showFields();
+  dialog('Stroke Stabilizer',[fields,button('Save settings',()=>{
+    const brushes={...strokePreferences.brushes};
+    if(scoped)brushes[key]=readFields();
+    else{shared=readFields();delete brushes[key];}
+    const next={shared,brushes};
+    const value=JSON.stringify(next);
+    if(activePref('strokeStabilizer',value)!==value){showToast('Could not save stabilizer settings.');return;}
+    strokePreferences=next;
+    closeDialog();
+  },'check','primary')]);
+}

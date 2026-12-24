@@ -1,5 +1,11 @@
 # BlankCanvas releases
 
+## 1.15.8
+
+- Resize artwork held by Lasso or Magic Wand. Drag a corner to keep the opposite corner anchored, or use the percentage slider to resize around the center.
+- The Brush Tray now holds brush controls together, including Opacity and 1 px size buttons. The Studio panel holds Layers and Precision.
+- Added a Stroke Stabilizer with Real Time and After smoothing, adjustable strength, a Legacy option, per-brush settings, and Force Fade for tapered stroke ends.
+
 ## 1.15.7
 
 - The opening starts directly on one lined sheet with “BlankCanvas” written on it. The sheet curls upward to reveal Sketchbooks.

@@ -92,6 +92,8 @@ Tap the eye inside the focus dock to return to the full studio. Tap the canvas o
 
 Use **Settings → Brush tray & focus dock** to add and reorder favorites. Tray favorites appear ahead of the rest of your brushes. The focus dock has room for seven shortcuts alongside the eye button. Drag the bottom dot or the center of the open dock to move it, or use the arrow keys when either control has focus. Studio backups retain both layouts and the dock position.
 
+Tap the current brush name to open the **Brush Tray**. Use the size slider or the **−** and **+** buttons to change size by 1 px. Adjust **Opacity** in the same tray. Open **Stabilizer** to set smoothing strength, pick **Real Time** or **After**, and set overrides for the current brush. **Force Fade** tapers the start and end of finished strokes.
+
 ## Canvases and export
 
 **More drawing tools** contains Magic Wand for connected color selection, layer filters, Smudge, Blur, Special Pen effects, editable Vector paths, Frame Divider, and styled Text.
@@ -104,7 +106,7 @@ Export PNG with paper, transparent PNG, or JPEG to share a finished image. Choos
 
 Open **Settings → Backup & restore → Download studio backup** before uninstalling if you want to keep your studio. Save the file to Downloads or another folder you can access after reinstalling. Restore it through Settings or the first welcome screen. Restore keeps existing canvases and applies the settings and progress in the backup. The studio backup limit is 48 MB. Larger libraries can export canvases individually from Sketchbooks.
 
-Select the **Fill Bucket**, then tap the artwork to fill the connected region with the selected color. A gap in an outline lets the fill spread to the next boundary. Choose **More drawing tools → Lasso**, draw an outline, and tap **Copy**, **Delete**, **Move**, **Rotate**, or **Fill**. Copy, Delete, Move, and Rotate follow connected marks on the active layer. Copy puts them on a new layer. To move them, drag and tap **Place**. Rotate with a drag around the center, the angle slider, or the 90° buttons, then tap **Place**. The same rotation controls are available with **Magic Wand** and **Select & transform**. Fill colors just the inside of your outline, including empty paper.
+Select the **Fill Bucket**, then tap the artwork to fill the connected region with the selected color. A gap in an outline lets the fill spread to the next boundary. Choose **More drawing tools → Lasso**, draw an outline, and tap **Copy**, **Delete**, **Move**, **Resize**, **Rotate**, or **Fill**. Copy, Delete, Move, Resize, and Rotate follow connected marks on the active layer. Copy puts them on a new layer. To move them, drag and tap **Place**. Drag a corner to resize proportionally, or use **Size** for a percentage. Rotate with a drag around the center, the angle slider, or the 90° buttons, then tap **Place**. The same rotation controls are available with **Magic Wand** and **Select & transform**. Fill colors just the inside of your outline, including empty paper.
 
 ## Sound effects
 

@@ -16,6 +16,7 @@
 <script src="drawing-tools.js" defer></script>
 <script src="studio-extras.js" defer></script>
 <script src="studio-precision.js" defer></script>
+<script src="stroke-stabilizer.js" defer></script>
 <script src="studio.js" defer></script>
 <script src="studio-export.js" defer></script>
 <script src="workspace-backup.js" defer></script>
@@ -53,6 +54,7 @@
         <button class="text-button" data-lasso-action="copy">Copy</button>
         <button class="text-button" data-lasso-action="delete">Delete</button>
         <button class="text-button" data-lasso-action="move">Move</button>
+        <button class="text-button" data-lasso-action="resize">Resize</button>
         <button class="text-button" data-lasso-action="rotate">Rotate</button>
         <button class="text-button" data-lasso-action="fill">Fill</button>
       </span>
@@ -64,6 +66,10 @@
         <button class="text-button" data-lasso-flip="y">Flip up/down</button>
       </div>
       <div class="lasso-placement selection-rotation" id="lassoRotation"></div>
+      <label class="lasso-placement selection-size" for="lassoSize">
+        Size <input id="lassoSize" type="range" value="100" aria-label="Selection size">
+        <output id="lassoSizeValue" for="lassoSize" aria-hidden="true">100%</output>
+      </label>
     </div>
     <div id="vectorControls" class="transform-controls" role="group" aria-label="Vector controls" hidden>
       <button id="vectorCancel" class="icon" aria-label="Cancel vector path" data-icon="close"></button>
@@ -85,16 +91,6 @@
     <aside id="inspector" inert aria-label="Studio panels">
       <div class="inspector-head"><span data-icon="sliders"></span><strong>Studio</strong><button class="icon" data-icon="close" id="closePanel" aria-label="Close studio panels"></button></div>
       <div id="sketchPanels">
-        <details open>
-          <summary><span data-icon="pencil"></span> Brush <span class="chevron" data-icon="chevron"></span></summary>
-          <div class="section-body">
-            <div class="brush-card"><div id="brushPreview" class="brush-glyph"></div><div><strong id="brushName">Graphite</strong><small id="brushDescription">Grainy pencil</small></div><button class="icon" data-icon="grid" id="galleryBtn" aria-label="Brush gallery"></button></div>
-            <label class="range-label" for="size">Size <output id="sizeValue">6 px</output></label><input type="range" id="size" min="1" max="90" value="6">
-            <label class="range-label" for="opacity">Opacity <output id="opacityValue">100%</output></label><input type="range" id="opacity" min="5" max="100" value="100">
-            <div id="palette" class="palette" aria-label="Brush colors"></div>
-            <button class="text-button" id="inspectorPalettes">Saved palettes</button>
-          </div>
-        </details>
         <details open>
           <summary><span data-icon="layers"></span> Layers <span class="chevron" data-icon="chevron"></span></summary>
           <div class="section-body">
@@ -125,12 +121,24 @@
       <section id="brushTray" class="brush-tray" aria-label="Brush tray" hidden inert>
         <div class="tray-head"><strong>Brush tray</strong><button class="icon" data-icon="grid" id="trayGallery" aria-label="Browse all brushes"></button><button class="icon" data-icon="close" id="closeTray" aria-label="Close brush tray"></button></div>
         <div class="tray-size">
-          <div><label class="range-label" for="traySize">Brush size <output id="traySizeValue">6 px</output></label><input id="traySize" type="range" min="1" max="160" value="6"></div>
+          <div>
+            <label class="range-label" for="traySize">Brush size <output id="traySizeValue" for="traySize">6 px</output></label>
+            <div class="tray-size-row">
+              <button type="button" class="icon" id="traySizeDown" data-icon="minus" aria-label="Decrease brush size"></button>
+              <input id="traySize" type="range" min="1" max="160" value="6">
+              <button type="button" class="icon" id="traySizeUp" data-icon="plus" aria-label="Increase brush size"></button>
+            </div>
+          </div>
           <canvas id="trayStroke" width="112" height="42" aria-label="Scaled stroke size preview"></canvas>
+        </div>
+        <div class="tray-opacity">
+          <label class="range-label" for="opacity">Opacity <output id="opacityValue" for="opacity">100%</output></label>
+          <input id="opacity" type="range" min="5" max="100" value="100">
         </div>
         <div id="trayColors" class="tray-colors" aria-label="Quick colors"></div>
         <button class="text-button tray-palettes" id="trayColorPicker">Color wheel</button>
         <button class="text-button tray-palettes" id="trayPalettes">Saved palettes</button>
+        <button class="text-button tray-palettes" id="trayStabilizer">Stabilizer</button>
         <div id="trayBrushes" class="tray-brushes" aria-label="Brushes"></div>
       </section>
     </div>
