@@ -187,6 +187,49 @@ function botanical(ctx) {
   ctx.restore();
 }
 
+function drawOpeningCover(g,w,h,artwork){
+  const side=Math.min(w,h),inset=side*.073;
+  const navy=g.createLinearGradient(0,0,w,h);
+  navy.addColorStop(0,'#1c3046');
+  navy.addColorStop(1,'#0e1727');
+  g.fillStyle=navy;g.fillRect(0,0,w,h);
+  g.fillStyle='#0b122454';g.fillRect(0,0,side*.026,h);
+  g.strokeStyle='#c9bc8c59';
+  g.lineWidth=1;g.strokeRect(inset*.58,inset*.58,w-inset*1.16,h-inset*1.16);
+
+  g.textAlign='center';
+  g.textBaseline='middle';
+  g.fillStyle='#efd79a';
+  g.font='600 '+Math.round(Math.max(12,side*.035))+'px sans-serif';
+  g.fillText('BlackGate',w/2,h*.15,w-2*inset);
+  g.fillStyle='#fff8e9';
+  g.font=Math.round(side*.147)+'px Georgia, serif';
+  g.fillText('BlankCanvas',w/2,h*.25,w-2*inset);
+
+  const aspect=artwork?artwork.naturalWidth/artwork.naturalHeight:1.6;
+  const pictureWidth=Math.min(w-2*inset,h*.45*aspect);
+  const pictureHeight=pictureWidth/aspect;
+  const x=(w-pictureWidth)/2,y=h*.55-pictureHeight/2;
+  if(artwork){
+    g.save();
+    g.shadowColor='#070c19a0';
+    g.shadowBlur=side*.051;
+    g.shadowOffsetY=side*.018;
+    g.fillStyle='#0a1423';
+    g.fillRect(x,y,pictureWidth,pictureHeight);
+    g.restore();
+    g.drawImage(artwork,x,y,pictureWidth,pictureHeight);
+    g.strokeStyle='#e8d5a597';
+    g.strokeRect(x-.5,y-.5,pictureWidth+1,pictureHeight+1);
+    g.fillStyle='#fff8e9';
+    g.font='italic '+Math.round(Math.max(13,side*.045))+'px Georgia, serif';
+    g.fillText('The Starry Night',w/2,Math.min(h*.82,y+pictureHeight+side*.071),w-2*inset);
+    g.fillStyle='#ebd5a6';
+    g.font=Math.round(Math.max(10,side*.028))+'px sans-serif';
+    g.fillText('Vincent van Gogh · 1889',w/2,Math.min(h*.87,y+pictureHeight+side*.127),w-2*inset);
+  }
+}
+
 function drawRuledPage(g,w,h,gap,first,margin){
   g.fillStyle='#fff';
   g.fillRect(0,0,w,h);
@@ -199,13 +242,13 @@ function drawRuledPage(g,w,h,gap,first,margin){
 }
 
 // Lift the lower edge first. The rolled underside stays attached to that moving edge.
-function drawPaperCurl(g,w,h,progress){
+function drawPaperCurl(g,w,h,progress,cover=null){
   const gap=Math.min(38,Math.max(22,h*.042)),first=h*.05+gap,margin=w*.08;
   g.clearRect(0,0,w,h);
-  if(progress<=0){
-    drawRuledPage(g,w,h,gap,first,margin);
-    return;
-  }
+  const drawPaper=()=>drawRuledPage(g,w,h,gap,first,margin);
+  const drawFace=cover?()=>g.drawImage(cover,0,0):drawPaper;
+  if(progress<=0){drawFace();return;}
+  if(cover)drawPaper();
 
   const lift=Math.sin(Math.PI*progress);
   const travel=progress*progress*(3-2*progress);
@@ -227,7 +270,7 @@ function drawPaperCurl(g,w,h,progress){
     }
   }
 
-  // Keep the dashboard exposed below the sheet and lay a soft contact shadow over it.
+  // Cast a soft shadow onto the surface revealed beneath the moving sheet.
   g.save();
   g.beginPath();
   g.moveTo(0,0);g.lineTo(w,0);
@@ -236,10 +279,10 @@ function drawPaperCurl(g,w,h,progress){
   g.shadowColor='#14141465';
   g.shadowBlur=Math.min(26,depth*.25);
   g.shadowOffsetY=Math.min(12,depth*.13);
-  g.fillStyle='#fff';g.fill();
+  g.fillStyle=cover?'#152436':'#fff';g.fill();
   g.shadowColor='transparent';
   g.clip();
-  drawRuledPage(g,w,h,gap,first,margin);
+  drawFace();
   g.restore();
 
   g.save();
@@ -250,12 +293,11 @@ function drawPaperCurl(g,w,h,progress){
   g.closePath();
   const normal=-tilt/w;
   const gradient=g.createLinearGradient(w/2,face(.5,0),w/2+normal*depth,rim(.5));
-  gradient.addColorStop(0,'#d2d2d2');
-  gradient.addColorStop(.16,'#fdfdfd');
-  gradient.addColorStop(.43,'#f8f8f8');
-  gradient.addColorStop(.73,'#e6e6e6');
-  gradient.addColorStop(1,'#a8a8a8');
+  const tones=cover?['#24364b','#617a8e','#546c83','#3a5266','#172638']:
+    ['#d2d2d2','#fdfdfd','#f8f8f8','#e6e6e6','#a8a8a8'];
+  [0,.16,.43,.73,1].forEach((offset,i)=>gradient.addColorStop(offset,tones[i]));
   g.fillStyle=gradient;g.fill();
+  if(cover){g.restore();return;}
   g.clip();
 
   // The paper's ruling curves with the roll, including the line along its margin.

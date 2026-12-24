@@ -1,5 +1,10 @@
 # BlankCanvas releases
 
+## 1.15.5
+
+- A new BlackGate and BlankCanvas cover lifts upward to reveal a ruled sheet. That sheet then lifts to open Sketchbooks.
+- The cover features Vincent van Gogh’s public-domain painting [The Starry Night (1889)](https://www.moma.org/collection/works/79802), bundled offline from the [digital artwork file](https://github.com/jcjohnson/neural-style/blob/master/examples/inputs/starry_night.jpg).
+
 ## 1.15.4
 
 - A single ruled sheet lifts from the lower edge and rolls upward, progressively revealing the Sketchbooks dashboard.
