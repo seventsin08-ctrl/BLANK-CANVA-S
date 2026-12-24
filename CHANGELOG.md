@@ -1,5 +1,10 @@
 # BlankCanvas releases
 
+## 1.15.1
+
+- Fixed an Android startup error that showed a white screen by loading all drawing scripts in the same order as the web app.
+- The lined-page intro curls from the bottom-right corner, plays soft effects at the saved sound volume, and has a timed fallback. Android offers a retry if the drawing workspace cannot start.
+
 ## 1.15.0
 
 - Flip Lasso, Magic Wand, and rectangular selections left/right or up/down, with a live preview and undo.

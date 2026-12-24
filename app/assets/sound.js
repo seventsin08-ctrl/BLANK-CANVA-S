@@ -3,6 +3,8 @@
 const studioSound = (() => {
   const cues = {
     navigation: ['swipe', .44],
+    pageTurn: ['swipe', .18],
+    pageReveal: ['select', .23],
     select: ['select', .56],
     sketch: ['tap', .27],
     undo: ['back', .62],

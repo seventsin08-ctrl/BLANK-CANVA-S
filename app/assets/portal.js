@@ -46,36 +46,64 @@
   const dateKey = date => [date.getFullYear(),date.getMonth()+1,date.getDate()].join('-');
   const action = (label, handler, icon, cls='portal-button') => button(label,handler,icon,cls);
   const launchMotion=$('launchMotion');
-  const leaves=$('launchLeaves');
+  const curlCanvas=$('launchCurl'),curlContext=curlCanvas.getContext('2d');
+  const turns=[];
   let lastPage=180;
   for(let i=0;i<20;i++){
     const turn=Math.round(84+268*(1-i/19)**1.65);
-    const page=document.createElement('i');page.className='launch-leaf';
-    page.style.setProperty('--page-start',lastPage+'ms');
-    page.style.setProperty('--page-duration',turn+'ms');
-    leaves.append(page);lastPage+=turn;
+    turns.push({start:lastPage,duration:turn});
+    lastPage+=turn;
   }
   const revealTime=lastPage+145,launchDuration=revealTime+610;
   launchMotion.style.setProperty('--launch-duration',launchDuration+'ms');
   portal.style.setProperty('--launch-reveal-delay',revealTime+235+'ms');
-  let launchFrame,launchTimer;
+  let launchTimer,curlFrame,revealTimer;
+  function animatePages(){
+    if(!curlContext)return;
+    const started=performance.now();
+    let lastTurn;
+    function renderFrame(now){
+      if(launchMotion.hidden)return;
+      const elapsed=now-started;
+      const turn=turns.find(({start,duration})=>elapsed>=start&&elapsed<start+duration);
+      const {width,height}=launchMotion.getBoundingClientRect();
+      const scale=Math.min(1,Math.sqrt(920000/(width*height)));
+      if(!width||!height){curlFrame=requestAnimationFrame(renderFrame);return;}
+      const w=Math.max(1,Math.round(width*scale)),h=Math.max(1,Math.round(height*scale));
+      if(curlCanvas.width!==w)curlCanvas.width=w;
+      if(curlCanvas.height!==h)curlCanvas.height=h;
+      curlContext.clearRect(0,0,w,h);
+      if(turn){
+        const progress=(elapsed-turn.start)/turn.duration;
+        drawPaperCurl(curlContext,w,h,progress);
+        if(turn!==lastTurn&&progress>=.12){
+          studioSound.play('pageTurn');
+          lastTurn=turn;
+        }
+      }
+      if(elapsed<lastPage)curlFrame=requestAnimationFrame(renderFrame);
+    }
+    curlFrame=requestAnimationFrame(renderFrame);
+  }
   function stopSketchpadOpening(){
     if(launchMotion.hidden)return;
-    cancelAnimationFrame(launchFrame);
     clearTimeout(launchTimer);
-    launchMotion.hidePopover?.();
+    clearTimeout(revealTimer);
+    cancelAnimationFrame(curlFrame);
+    curlContext?.clearRect(0,0,curlCanvas.width,curlCanvas.height);
     launchMotion.hidden=true;
     portal.classList.remove('launch-reveal');
+    launchMotion.hidePopover?.();
   }
   function playSketchpadOpening(){
     if(!launchMotion.hidden||reduceMotion.matches)return;
-    // A native return can arrive before the WebView has painted its first foreground frame.
+    // Start the fallback even if the WebView never paints the animation.
+    launchTimer=setTimeout(stopSketchpadOpening,launchDuration+500);
+    revealTimer=setTimeout(()=>studioSound.play('pageReveal'),revealTime+235);
     launchMotion.hidden=false;
     if(!portal.hidden)portal.classList.add('launch-reveal');
     launchMotion.showPopover?.();
-    launchFrame=requestAnimationFrame(()=>{
-      launchTimer=setTimeout(stopSketchpadOpening,launchDuration+500);
-    });
+    animatePages();
   }
   window.blankCanvasLaunch=playSketchpadOpening;
   launchMotion.addEventListener('animationend',event=>{
@@ -478,7 +506,7 @@
       '<button class="setting-row" id="settingsProfile"><span>Profile &amp; account</span>'+glyph('forward')+'</button>'+
       '<button class="setting-row" data-plan><span>Studio Plus example</span>'+glyph('forward')+'</button>'+
       '<button class="setting-row" id="settingsLegal"><span>About &amp; legal</span>'+glyph('forward')+'</button>'+
-      '<div class="setting-row"><span>Version</span><small>1.15.0</small></div></div>');
+      '<div class="setting-row"><span>Version</span><small>1.15.1</small></div></div>');
     $('settingsBackup').onclick=()=>{backupFrom='settings';navigate('backup');};
     $('settingsShortcuts').onclick=()=>navigate('shortcutSettings');
     $('settingsFiles').onclick=showFileLocations;
@@ -697,7 +725,7 @@
   ];
   function legal(){
     portal.innerHTML=chrome('<div class="detail-back"></div>'+
-      heading('BLACKGATE OFFICIAL APPS','About &amp; legal','BlankCanvas 1.15.0 · Updated December 2026')+
+      heading('BLACKGATE OFFICIAL APPS','About &amp; legal','BlankCanvas 1.15.1 · Updated December 2026')+
       '<div class="legal-content"><section><h2>Special thanks to Rain (雨)</h2>'+
       '<p>Thank you for testing BlankCanvas and sharing five suggestions from your drawing workflow.</p>'+
       artistSuggestions+'<p>'+artistProfile+'</p></section>'+

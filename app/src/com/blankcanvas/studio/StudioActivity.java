@@ -34,6 +34,8 @@ import java.io.InputStream;
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 public final class StudioActivity extends Activity {
     private static final int OPEN_IMAGE = 10;
@@ -45,6 +47,10 @@ public final class StudioActivity extends Activity {
     private static final String START_PAGE = "https://blankcanvas.invalid/studio/";
     private static final String ICON_CREDIT = "https://www.flaticon.com/uicons";
     private static final String ARTIST_CREDIT = "https://www.tiktok.com/@rain_quill";
+    private static final Pattern DEFERRED_SCRIPT = Pattern.compile(
+            "<script src=\"([a-zA-Z0-9./_-]+)\" defer></script>");
+    private static final long STARTUP_TIMEOUT_MS = 20_000;
+    private final Runnable startupTimeout = this::showStartupFailure;
     private WebView studio;
     private ValueCallback<Uri[]> imagePicker;
     private File pendingExport;
@@ -98,7 +104,18 @@ public final class StudioActivity extends Activity {
         settings.setAllowContentAccess(false);
         settings.setBlockNetworkLoads(true);
         settings.setTextZoom(100);
+        settings.setMediaPlaybackRequiresUserGesture(false);
         studio.setWebViewClient(new WebViewClient() {
+            @Override
+            public void onPageFinished(WebView view, String url) {
+                if (view != studio || !START_PAGE.equals(url)) return;
+                view.evaluateJavascript("document.querySelector('#appPortal[data-screen]') !== null", ready -> {
+                    if (view != studio) return;
+                    view.removeCallbacks(startupTimeout);
+                    if (!"true".equals(ready)) showStartupFailure();
+                });
+            }
+
             @Override
             public boolean onRenderProcessGone(WebView view, RenderProcessGoneDetail detail) {
                 if (view != studio) return true;
@@ -153,6 +170,7 @@ public final class StudioActivity extends Activity {
         studio.addJavascriptInterface(new StudioBridge(), "AndroidStudio");
         setContentView(studio);
         applyChrome();
+        studio.postDelayed(startupTimeout, STARTUP_TIMEOUT_MS);
         loadStudio();
     }
 
@@ -160,6 +178,7 @@ public final class StudioActivity extends Activity {
         if (studio == null) return;
         WebView previous = studio;
         studio = null;
+        previous.removeCallbacks(startupTimeout);
         imagePicker = null;
         if (previous.getParent() instanceof ViewGroup) ((ViewGroup) previous.getParent()).removeView(previous);
         previous.destroy();
@@ -209,30 +228,32 @@ public final class StudioActivity extends Activity {
                     .replace("<link rel=\"stylesheet\" href=\"studio.css\">",
                             "<style>" + readAsset("studio.css") + "</style>")
                     .replace("<link rel=\"stylesheet\" href=\"portal.css\">",
-                            "<style>" + readAsset("portal.css") + "</style>")
-                    .replace("<script src=\"portal.js\" defer></script>", "")
-                    .replace("<script src=\"vendor/pipiu-0.1.1.js\" defer></script>", "")
-                    .replace("<script src=\"sound.js\" defer></script>", "")
-                    .replace("<script src=\"art.js\" defer></script>", "")
-                    .replace("<script src=\"drawing-tools.js\" defer></script>", "")
-                    .replace("<script src=\"studio-extras.js\" defer></script>", "")
-                    .replace("<script src=\"studio.js\" defer></script>", "")
-                    .replace("<script src=\"studio-export.js\" defer></script>", "")
-                    .replace("<script src=\"workspace-backup.js\" defer></script>", "")
-                    .replace("</body>", "<script>" + readAsset("vendor/pipiu-0.1.1.js") + "</script><script>"
-                            + readAsset("sound.js") + "</script><script>"
-                            + readAsset("art.js") + "</script><script>"
-                            + readAsset("drawing-tools.js") + "</script><script>"
-                            + readAsset("studio-extras.js") + "</script><script>"
-                            + readAsset("studio.js") + "</script><script>"
-                            + readAsset("studio-export.js") + "</script><script>"
-                            + readAsset("workspace-backup.js") + "</script><script>"
-                            + readAsset("portal.js") + "</script></body>");
-            studio.loadDataWithBaseURL(START_PAGE, page, "text/html", "UTF-8", START_PAGE);
+                            "<style>" + readAsset("portal.css") + "</style>");
+            studio.loadDataWithBaseURL(START_PAGE, inlineStudioScripts(page), "text/html", "UTF-8", START_PAGE);
         } catch (IOException unavailable) {
-            discardStudio();
-            showRecovery("BlankCanvas could not load its drawing workspace.");
+            showStartupFailure();
         }
+    }
+
+    private void showStartupFailure() {
+        if (studio == null || isFinishing() || isDestroyed()) return;
+        discardStudio();
+        showRecovery("BlankCanvas could not open the drawing workspace. Your saved canvases are still on this device.");
+    }
+
+    private String inlineStudioScripts(String page) throws IOException {
+        // Blocked network loads make the web entry point the source of truth for script order.
+        Matcher tags = DEFERRED_SCRIPT.matcher(page);
+        StringBuffer html = new StringBuffer(page.length());
+        StringBuilder scripts = new StringBuilder();
+        while (tags.find()) {
+            scripts.append("<script>").append(readAsset(tags.group(1))).append("</script>\n");
+            tags.appendReplacement(html, "");
+        }
+        tags.appendTail(html);
+        int end = html.lastIndexOf("</body>");
+        if (end < 0 || scripts.length() == 0) throw new IOException("Missing studio entry point");
+        return html.insert(end, scripts).toString();
     }
 
     private String readAsset(String name) throws IOException {

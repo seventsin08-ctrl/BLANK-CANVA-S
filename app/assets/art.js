@@ -186,3 +186,67 @@ function botanical(ctx) {
   ctx.font='15px monospace';ctx.fillText('SOFT PASTEL',107,891);
   ctx.restore();
 }
+
+// Fold a ruled sheet diagonally, using a curved reflection for the turned underside.
+function drawPaperCurl(g,w,h,progress){
+  const tilt=Math.atan2(w,h*.84),nx=Math.cos(tilt),ny=Math.sin(tilt);
+  const span=w*nx+h*ny,radius=Math.min(w,h)*.24;
+  const turn=progress*progress*(3-2*progress);
+  const crease=span-(span+radius)*turn;
+  const distance=({x,y})=>x*nx+y*ny-crease;
+  const corners=[{x:0,y:0},{x:w,y:0},{x:w,y:h},{x:0,y:h}];
+  const folded=[];
+  for(let i=0;i<corners.length;i++){
+    const a=corners[i],b=corners[(i+1)%corners.length],u=distance(a),v=distance(b);
+    if(u>=0)folded.push(a);
+    if((u>=0)!==(v>=0)){
+      const t=u/(u-v);
+      folded.push({x:a.x+(b.x-a.x)*t,y:a.y+(b.y-a.y)*t});
+    }
+  }
+  if(folded.length<3)return;
+
+  function tone(from,to,stops){
+    const fill=g.createLinearGradient((crease+from)*nx,(crease+from)*ny,(crease+to)*nx,(crease+to)*ny);
+    for(const [at,ink] of stops)fill.addColorStop(at,ink);
+    return fill;
+  }
+  function outline(points){
+    g.beginPath();g.moveTo(points[0].x,points[0].y);
+    for(const point of points.slice(1))g.lineTo(point.x,point.y);
+    g.closePath();
+  }
+  g.save();
+  outline(folded);
+  g.fillStyle=tone(0,radius,[[0,'#16161629'],[.3,'#16161615'],[1,'#16161600']]);
+  g.fill();
+  const flap=[];
+  function bend(point){
+    const d=Math.max(0,distance(point)),soft=(1-Math.exp(-d/radius))*radius;
+    const pull=1.12*d+.46*soft,slide=.29*soft;
+    return {x:point.x-pull*nx-slide*ny,y:point.y-pull*ny+slide*nx};
+  }
+  for(let i=0;i<folded.length;i++){
+    const a=folded[i],b=folded[(i+1)%folded.length];
+    for(let j=0;j<8;j++){
+      const t=j/8;
+      flap.push(bend({x:a.x+(b.x-a.x)*t,y:a.y+(b.y-a.y)*t}));
+    }
+  }
+  outline(flap);
+  g.shadowColor='#18181844';g.shadowBlur=Math.min(20,radius*.26);
+  g.shadowOffsetX=radius*.07;g.shadowOffsetY=radius*.08;
+  g.fillStyle=tone(-radius,0,[[0,'#fcfcfc'],[.43,'#fff'],[.76,'#ededed'],[1,'#cfcfcf']]);
+  g.fill();g.shadowColor='transparent';
+  g.clip();
+  const gap=Math.min(38,Math.max(22,h*.042));
+  g.beginPath();
+  for(let y=h*.05+gap;y<h;y+=gap){
+    for(let i=0;i<=14;i++){
+      const point={x:w*i/14,y},p=bend(point);
+      if(i===0)g.moveTo(p.x,p.y);else g.lineTo(p.x,p.y);
+    }
+  }
+  g.strokeStyle='#60606024';g.lineWidth=.65;g.stroke();
+  g.restore();
+}
