@@ -1,5 +1,13 @@
 # BlankCanvas releases
 
+## 1.15.30
+
+- The Studio panel, Brush Tray, and selection tools have their own space beside or below the canvas. On compact screens, the color picker docks, with a separate confirmation button and scrollable controls.
+- Workspace panels use simpler backgrounds to reduce the work needed while drawing.
+- Graphite, spray, pastel, and other textured brushes reuse their live render at pen lift. Symmetry copies share pen outlines, and copies outside the zoomed viewport can skip drawing until they come into view.
+- Lasso Copy moves large pixel reads and image encoding to a background worker. Copies keep their connected pixels, layer opacity, and blend mode.
+- Copying artwork reuses the existing layer images and thumbnails. Saved custom brush strokes keep the base brush they were drawn with.
+
 ## 1.15.29
 
 - The triangle color picker is upright and centered inside the hue ring. The top point shows the selected hue, and the bottom corners blend toward white and black.

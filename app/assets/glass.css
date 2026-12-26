@@ -179,6 +179,11 @@ dialog,
   box-shadow: var(--glass-shadow);
 }
 
+#referenceWindow,
+#focusDock::before {
+  background: var(--surface);
+}
+
 .brush-tray {
   border-color: rgba(255, 255, 255, .22);
   background: rgba(30, 30, 30, .84);
@@ -341,13 +346,7 @@ dialog,
 @supports (backdrop-filter: blur(1px)) {
   #header,
   #studioTools,
-  .float,
-  .transform-controls,
-  #referenceWindow,
-  #inspector,
   dialog,
-  #focusDock::before,
-  .brush-tray,
   .portal-rail {
     backdrop-filter: blur(var(--glass-blur)) saturate(1.35);
   }
@@ -360,13 +359,7 @@ dialog,
 @supports (-webkit-backdrop-filter: blur(1px)) {
   #header,
   #studioTools,
-  .float,
-  .transform-controls,
-  #referenceWindow,
-  #inspector,
   dialog,
-  #focusDock::before,
-  .brush-tray,
   .portal-rail {
     -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(1.35);
   }

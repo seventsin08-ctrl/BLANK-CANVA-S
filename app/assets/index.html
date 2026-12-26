@@ -52,8 +52,58 @@
   <div class="top-actions"><button class="icon" data-icon="sliders" id="canvasOptions" aria-label="Canvas options"></button><button class="icon" data-icon="moon" id="theme" aria-label="Toggle dark mode"></button><button class="primary" id="export" aria-label="Export" title="Export"><span data-icon="export"></span><span>Export</span></button><button class="icon" data-icon="eye" id="focus" aria-label="Hide drawing controls" aria-controls="focusControls"></button></div>
 </header>
 <main id="studio">
-  <section id="workspace" aria-label="Drawing workspace">
-    <canvas id="canvas" aria-label="Drawing canvas" tabindex="0"></canvas>
+  <div id="drawingArea">
+    <section id="workspace" aria-label="Drawing workspace">
+      <canvas id="canvas" aria-label="Drawing canvas" tabindex="0"></canvas>
+      <section id="referenceWindow" aria-label="Reference image" hidden>
+        <div id="referenceViewport" class="reference-viewport">
+          <div id="referenceImageSurface" class="reference-image-surface">
+            <img id="referenceImage" alt="Reference image" hidden draggable="false">
+          </div>
+        </div>
+        <header id="referenceControls" class="reference-zoom-controls" role="group" aria-label="Reference image controls">
+          <button class="icon" id="referenceClose" data-icon="close" aria-label="Close reference image" title="Close reference image"></button>
+          <button class="icon" id="referenceZoomOut" data-icon="minus" aria-label="Zoom out" title="Zoom out"></button>
+          <button class="icon" id="referenceZoomIn" data-icon="plus" aria-label="Zoom in" title="Zoom in"></button>
+          <button class="icon" id="referenceImageButton" data-icon="image" aria-label="Choose another reference image" title="Choose another reference image"></button>
+        </header>
+      </section>
+      <button id="referenceMoveHandle" type="button" aria-label="Move reference image window" aria-keyshortcuts="ArrowLeft ArrowRight ArrowUp ArrowDown" title="Drag to move reference image window" hidden></button>
+      <section id="colorPickerPanel" aria-label="Color wheel" hidden inert></section>
+      <button id="colorPaletteMoveHandle" type="button" aria-label="Move floating color palette" aria-keyshortcuts="ArrowLeft ArrowRight ArrowUp ArrowDown" title="Drag to move floating color palette" hidden></button>
+      <div id="focusControls" hidden inert>
+        <div id="focusDock" role="group" aria-label="Focus dock" hidden inert>
+          <button class="focus-current" id="moveFocusDock" aria-label="Move focus dock" aria-description="Drag or use the arrow keys" title="Drag or use arrow keys to move the focus dock"><i id="focusColor" aria-hidden="true"></i><span id="focusBrush" aria-hidden="true"></span></button>
+        </div>
+        <button class="icon" id="focusDot" aria-label="Open focus dock" aria-expanded="false" aria-controls="focusDock"></button>
+      </div>
+    </section>
+    <aside id="inspector" inert aria-label="Studio panels">
+      <div class="inspector-head"><span data-icon="sliders"></span><strong>Studio</strong><button class="icon" data-icon="close" id="closePanel" aria-label="Close studio panels"></button></div>
+      <div id="sketchPanels">
+        <details open>
+          <summary><span data-icon="layers"></span> Layers <span class="chevron" data-icon="chevron"></span></summary>
+          <div class="section-body">
+            <div id="layers"></div>
+            <div class="layer-actions"><button class="text-button" id="newLayer"><span data-icon="plus"></span> Layer</button><button class="icon" id="import" data-icon="image" aria-label="Import reference image"></button><button class="icon" id="layerOptions" data-icon="more" aria-label="Layer options"></button></div>
+          </div>
+        </details>
+        <details id="precisionPanel" open>
+          <summary><span data-icon="ruler"></span> Precision <span class="chevron" data-icon="chevron"></span></summary>
+          <div class="section-body precision">
+            <label class="field">Guides<select id="guide" aria-label="Guides"><option value="off">Off</option><option value="dots">Dot grid</option><option value="grid">Square grid</option><option value="iso">Isometric</option><option value="one">One-point perspective</option><option value="two">Two-point perspective</option><option value="three">Three-point perspective</option></select></label>
+            <div class="chips"><button id="snap">Snap</button><button id="symmetry" title="Toggle left/right mirror">Mirror</button><button id="measure">Measure</button></div>
+            <button class="text-button" id="guideSettings"><span data-icon="sliders"></span> Ruler &amp; guide settings</button>
+            <button class="text-button" id="referenceOpen"><span data-icon="image"></span> Reference image</button>
+            <button class="text-button" id="precisionShapes"><span data-icon="square"></span> Shapes &amp; forms</button>
+            <label class="field">Surface<select id="surface" aria-label="Surface"><option value="fixed">Fixed paper</option><option value="infinite">Infinite canvas</option></select></label>
+          </div>
+        </details>
+      </div>
+    </aside>
+  </div>
+  <div id="workspaceExtras">
+    <div id="lessonHint" class="float" hidden></div>
     <div id="transformControls" class="transform-controls" role="group" aria-label="Selection controls" hidden>
       <small>Drag to move · □ Resize · ◇ Skew</small>
       <button class="text-button" id="cancelTransform">Cancel</button>
@@ -91,62 +141,10 @@
       <button id="vectorOpen" class="text-button">Open path</button>
       <button id="vectorClosed" class="primary">Close path</button>
     </div>
-    <section id="referenceWindow" aria-label="Reference image" hidden>
-      <div id="referenceViewport" class="reference-viewport">
-        <div id="referenceImageSurface" class="reference-image-surface">
-          <img id="referenceImage" alt="Reference image" hidden draggable="false">
-        </div>
-      </div>
-      <header id="referenceControls" class="reference-zoom-controls" role="group" aria-label="Reference image controls">
-        <button class="icon" id="referenceClose" data-icon="close" aria-label="Close reference image" title="Close reference image"></button>
-        <button class="icon" id="referenceZoomOut" data-icon="minus" aria-label="Zoom out" title="Zoom out"></button>
-        <button class="icon" id="referenceZoomIn" data-icon="plus" aria-label="Zoom in" title="Zoom in"></button>
-        <button class="icon" id="referenceImageButton" data-icon="image" aria-label="Choose another reference image" title="Choose another reference image"></button>
-      </header>
-    </section>
-    <button id="referenceMoveHandle" type="button" aria-label="Move reference image window" aria-keyshortcuts="ArrowLeft ArrowRight ArrowUp ArrowDown" title="Drag to move reference image window" hidden></button>
-    <section id="colorPickerPanel" aria-label="Color wheel" hidden inert></section>
-    <button id="colorPaletteMoveHandle" type="button" aria-label="Move floating color palette" aria-keyshortcuts="ArrowLeft ArrowRight ArrowUp ArrowDown" title="Drag to move floating color palette" hidden></button>
-    <div id="lessonHint" class="float" hidden></div>
-    <div id="focusControls" hidden inert>
-      <div id="focusDock" role="group" aria-label="Focus dock" hidden inert>
-        <button class="focus-current" id="moveFocusDock" aria-label="Move focus dock" aria-description="Drag or use the arrow keys" title="Drag or use arrow keys to move the focus dock"><i id="focusColor" aria-hidden="true"></i><span id="focusBrush" aria-hidden="true"></span></button>
-      </div>
-      <button class="icon" id="focusDot" aria-label="Open focus dock" aria-expanded="false" aria-controls="focusDock"></button>
-    </div>
-    <aside id="inspector" inert aria-label="Studio panels">
-      <div class="inspector-head"><span data-icon="sliders"></span><strong>Studio</strong><button class="icon" data-icon="close" id="closePanel" aria-label="Close studio panels"></button></div>
-      <div id="sketchPanels">
-        <details open>
-          <summary><span data-icon="layers"></span> Layers <span class="chevron" data-icon="chevron"></span></summary>
-          <div class="section-body">
-            <div id="layers"></div>
-            <div class="layer-actions"><button class="text-button" id="newLayer"><span data-icon="plus"></span> Layer</button><button class="icon" id="import" data-icon="image" aria-label="Import reference image"></button><button class="icon" id="layerOptions" data-icon="more" aria-label="Layer options"></button></div>
-          </div>
-        </details>
-        <details id="precisionPanel" open>
-          <summary><span data-icon="ruler"></span> Precision <span class="chevron" data-icon="chevron"></span></summary>
-          <div class="section-body precision">
-            <label class="field">Guides<select id="guide" aria-label="Guides"><option value="off">Off</option><option value="dots">Dot grid</option><option value="grid">Square grid</option><option value="iso">Isometric</option><option value="one">One-point perspective</option><option value="two">Two-point perspective</option><option value="three">Three-point perspective</option></select></label>
-            <div class="chips"><button id="snap">Snap</button><button id="symmetry" title="Toggle left/right mirror">Mirror</button><button id="measure">Measure</button></div>
-            <button class="text-button" id="guideSettings"><span data-icon="sliders"></span> Ruler &amp; guide settings</button>
-            <button class="text-button" id="referenceOpen"><span data-icon="image"></span> Reference image</button>
-            <button class="text-button" id="precisionShapes"><span data-icon="square"></span> Shapes &amp; forms</button>
-            <label class="field">Surface<select id="surface" aria-label="Surface"><option value="fixed">Fixed paper</option><option value="infinite">Infinite canvas</option></select></label>
-          </div>
-        </details>
-      </div>
-    </aside>
-  </section>
-  <div id="studioTools" role="group" aria-label="Studio tools">
-    <div id="brushDock">
-      <div id="wheel" class="wheel float" hidden inert></div>
-      <div class="brush-switch float">
-        <button id="trayToggle" class="brush-toggle" aria-expanded="false" aria-controls="brushTray"><i id="brushDot"></i><span id="currentBrush">Graphite</span><span data-icon="chevron"></span></button>
-        <button id="brushToggle" class="icon" data-icon="circle" aria-label="Brush wheel" aria-expanded="false" aria-controls="wheel"></button>
-      </div>
-      <section id="brushTray" class="brush-tray" aria-label="Brush tray" hidden inert>
-        <div class="tray-head"><strong>Brush tray</strong><button class="icon" data-icon="grid" id="trayGallery" aria-label="Browse all brushes"></button><button class="icon" data-icon="close" id="closeTray" aria-label="Close brush tray"></button></div>
+    <div id="wheel" class="wheel float" hidden inert></div>
+    <section id="brushTray" class="brush-tray" aria-label="Brush tray" hidden inert>
+      <div class="tray-head"><strong>Brush tray</strong><button class="icon" data-icon="grid" id="trayGallery" aria-label="Browse all brushes"></button><button class="icon" data-icon="close" id="closeTray" aria-label="Close brush tray"></button></div>
+      <div class="tray-scroll">
         <div class="tray-size">
           <div>
             <label class="range-label" for="traySize">Brush size <output id="traySizeValue" for="traySize">6 px</output></label>
@@ -167,7 +165,15 @@
         <button class="text-button tray-palettes" id="trayPalettes">Saved palettes</button>
         <button class="text-button tray-palettes" id="trayStabilizer">Stabilizer</button>
         <div id="trayBrushes" class="tray-brushes" aria-label="Brushes"></div>
-      </section>
+      </div>
+    </section>
+  </div>
+  <div id="studioTools" role="group" aria-label="Studio tools">
+    <div id="brushDock">
+      <div class="brush-switch float">
+        <button id="trayToggle" class="brush-toggle" aria-expanded="false" aria-controls="brushTray"><i id="brushDot"></i><span id="currentBrush">Graphite</span><span data-icon="chevron"></span></button>
+        <button id="brushToggle" class="icon" data-icon="circle" aria-label="Brush wheel" aria-expanded="false" aria-controls="wheel"></button>
+      </div>
     </div>
     <div class="dock" role="group" aria-label="Drawing tools">
       <button class="icon selected" data-tool="brush" data-icon="pencil" aria-label="Brush"></button>

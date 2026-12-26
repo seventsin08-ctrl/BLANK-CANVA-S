@@ -332,6 +332,10 @@ function showShapeTools(){
   ]);
 }
 function showReference(open){
+  if(open){
+    setPanel(false);
+    if(!$('colorPickerPanel').classList.contains('docked-picker'))closeColorPicker();
+  }
   $('referenceWindow').hidden=!open;
   $('referenceMoveHandle').hidden=!open;
   if(open){positionReferenceWindow();invalidate();}
@@ -488,7 +492,7 @@ function closeColorPicker(){
   $('trayColorPicker').setAttribute('aria-expanded','false');
 }
 function showColorPicker(){
-  closeDialog();toggleTray(false);
+  closeDialog();toggleTray(false);toggleWheel(false);setPanel(false);
   let [h,s,v]=hsbFromHex(color),alpha=opacity,mode='hsb';
   const floating=activePref('floatingColorPaletteEnabled')!=='no';
   const closePicker=()=>floating?closeColorPicker():closeDialog();
@@ -534,11 +538,12 @@ function showColorPicker(){
     mode=key;render();
   },null,'text-button'));
   modes.append(...tabs,button('Saved palettes',showPalettes,'palette','text-button'));
-  const apply=button('Use color',()=>{
+  const apply=button('Use color',null,'check','primary');
+  bindSelectionTap(apply,()=>{
     const next=hexFromHsb(h,s,v);
     if(next!==color){history();applyColor(next);}
     opacity=alpha;updateBrush();closePicker();
-  },'check','primary');
+  });
   function render(){
     const raw=hexFromHsb(h,s,v);
     hex.value=raw.toUpperCase();tint.style.background=raw;tint.style.opacity=alpha;
@@ -627,7 +632,12 @@ function showColorPicker(){
     const [x,y]=relativePoint(surface,event);
     return y>=0&&y<=1&&Math.abs(x-.5)<=y/2;
   });
-  picker.append(head,paletteStrip,wheel,valueRow,modes,channels,opacityControl,apply);
+  const scroll=document.createElement('div');scroll.className='color-picker-scroll';
+  const adjustments=document.createElement('div');adjustments.className='color-adjustments';
+  adjustments.append(valueRow,modes,channels,opacityControl);
+  scroll.append(paletteStrip,wheel,adjustments);
+  if(floating)picker.append(head);
+  picker.append(scroll,apply);
   if(floating){
     const panel=$('colorPickerPanel');
     panel.replaceChildren(picker);
@@ -635,6 +645,8 @@ function showColorPicker(){
     setPopupVisibility('colorPaletteMoveHandle',true);
     $('trayColorPicker').setAttribute('aria-expanded','true');
     positionColorPaletteWindow();
+    if(panel.classList.contains('docked-picker'))revealWorkspaceExtra(panel);
+    else if(!$('referenceWindow').hidden)showReference(false);
   }else dialog('Color wheel',[picker]);
   render();
 }

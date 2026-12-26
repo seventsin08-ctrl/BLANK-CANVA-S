@@ -163,7 +163,6 @@ function makeProject(sample=false) {
 
 const cv = $('canvas'), ctx = cv.getContext('2d', {alpha:true});
 const views = new Map(), paperLayers=new Map(), activePaperLayer=new Map(), imageCache = new Map();
-let imageRevision=0;
 const sampleCanvas = document.createElement('canvas');
 sampleCanvas.width=PAPER.width; sampleCanvas.height=PAPER.height;
 pavilion(sampleCanvas.getContext('2d'));
@@ -187,7 +186,6 @@ const TOUCH_TAP_SLOP=10;
 const TOUCH_TAP_TIME=320;
 const selectedLayer = () => project.layers.find(layer=>layer.id===project.active) ?? project.layers.at(-1);
 const configBrush = k => customBrushes[k]??brushes[k]??brushes.graphite;
-const brushBehavior = k => configBrush(k).base??k;
 const currentBrushKey=()=>tool==='eraser'?'eraser':brush;
 const brushSizeLimit=key=>['spray','eraser'].includes(configBrush(key).base??key)?240:160;
 const preferredBrushSize=key=>clamp(brushSizes[key]??configBrush(key).size,1,brushSizeLimit(key));
@@ -226,7 +224,7 @@ function onCanvasResize(){
   if(cv.width!==pixelsWide||cv.height!==pixelsHigh){cv.width=pixelsWide;cv.height=pixelsHigh;}
   fit=Math.max(.025,Math.min((width-(width<550?32:110))/canvasPaper().width,(height-(height<500?60:139))/canvasPaper().height));
   const anchor=toScreen(center);panX+=width/2-anchor.x;panY+=height/2-anchor.y;
-  positionFocusDock();positionReferenceWindow();positionColorPaletteWindow();
+  positionFocusDock();positionReferenceWindow();positionColorPaletteWindow();positionBrushTray();positionSelectionControls();
   updateViewIndicator();invalidate();
 }
 function showToast(str){
@@ -410,7 +408,7 @@ function loadBrushPreferences(){
 function getBitmap(src) {
   if(!imageCache.has(src)){
     const bitmap=new Image();
-    bitmap.onload=()=>{if(imageCache.get(src)===bitmap){imageRevision++;invalidate();}};
+    bitmap.onload=()=>{if(imageCache.get(src)===bitmap)invalidate();};
     bitmap.onerror=()=>{if(imageCache.get(src)===bitmap)showToast('A reference image could not be loaded.');};
     imageCache.set(src,bitmap); bitmap.src=src;
   }
@@ -443,7 +441,28 @@ function stampBrush(g,op,points,segmentWidth,texture){
   }
 }
 
-function strokeShape(g,op,points,texture) {
+function penCenterline(points){
+  const path=new Path2D();path.moveTo(points[0].x,points[0].y);
+  for(let i=1;i<points.length;i++)path.lineTo(points[i].x,points[i].y);
+  return path;
+}
+
+function penOutline(points,widthAt){
+  const path=new Path2D(),right=new Float64Array(points.length*2);
+  for(let i=0;i<points.length;i++){
+    const p=points[i],previous=points[Math.max(0,i-1)],next=points[Math.min(points.length-1,i+1)];
+    const dx=next.x-previous.x,dy=next.y-previous.y;
+    const length=Math.hypot(dx,dy),radius=widthAt(p)/2;
+    const nx=length?-dy/length*radius:0,ny=length?dx/length*radius:-radius;
+    if(i)path.lineTo(p.x+nx,p.y+ny);else path.moveTo(p.x+nx,p.y+ny);
+    right[i*2]=p.x-nx;right[i*2+1]=p.y-ny;
+  }
+  for(let i=right.length-2;i>=0;i-=2)path.lineTo(right[i],right[i+1]);
+  path.closePath();
+  return path;
+}
+
+function strokeShape(g,op,points,texture,paths={}) {
   if (!points.length) return;
   const start=points[0], end=points.at(-1);
   g.save();g.strokeStyle=op.color;g.fillStyle=op.color;
@@ -460,7 +479,8 @@ function strokeShape(g,op,points,texture) {
   }else if(op.type==='ellipse'){
     g.beginPath();g.ellipse((end.x+start.x)/2,(end.y+start.y)/2,Math.abs(end.x-start.x)/2,Math.abs(end.y-start.y)/2,0,0,Math.PI*2);g.stroke();
   }else{
-    const brushKey=op.brush==='eraser'?'eraser':op.brushKey??op.brush,kind=brushBehavior(brushKey);
+    const brushKey=op.brush==='eraser'?'eraser':op.brushKey??op.brush;
+    const kind=brushes[op.brush]?.base??op.brush;
     const soft=brushKey==='soft',draft=brushKey==='draft',washWide=brushKey==='washWide';
     const chalkDust=brushKey==='chalkDust',mist=brushKey==='mist',spot=brushKey==='spot';
     const dry=brushKey==='dry',broad=brushKey==='broad';
@@ -501,38 +521,21 @@ function strokeShape(g,op,points,texture) {
     }else if(['marker','flat','highlighter','calligraphy'].includes(kind)){
       const nibWidth=kind==='calligraphy'?op.size*.65:op.size*.9;
       g.lineWidth=nibWidth;g.lineCap='butt';g.lineJoin='round';
-      g.beginPath();g.moveTo(start.x,start.y);
-      for(const point of points.slice(1))g.lineTo(point.x,point.y);
       g.globalAlpha=op.opacity*(kind==='marker'?(broad?.38:.61):kind==='highlighter'?.30:1);
-      g.stroke();
+      g.stroke(paths.centerline??=penCenterline(points));
     }else if(kind==='techpen'){
       g.lineCap='square';
       if(points.length===1)g.fillRect(start.x-op.size/2,start.y-op.size/2,op.size,op.size);
       else{
-        g.lineWidth=op.size;g.beginPath();g.moveTo(start.x,start.y);
-        for(const point of points.slice(1))g.lineTo(point.x,point.y);
-        g.stroke();
+        g.lineWidth=op.size;g.stroke(paths.centerline??=penCenterline(points));
       }
     }else if(['fineliner','gel','eraser'].includes(kind)){
       g.globalAlpha=kind==='eraser'?1:op.opacity;
-      g.lineCap='round';g.lineWidth=op.size;g.beginPath();g.moveTo(start.x,start.y);
-      if(points.length===1){g.arc(start.x,start.y,op.size/2,0,Math.PI*2);g.fill();}
-      else{for(const point of points.slice(1))g.lineTo(point.x,point.y);g.stroke();}
+      g.lineCap='round';g.lineWidth=op.size;
+      if(points.length===1){g.beginPath();g.arc(start.x,start.y,op.size/2,0,Math.PI*2);g.fill();}
+      else g.stroke(paths.centerline??=penCenterline(points));
     }else if(['ink','ballpoint','brushpen'].includes(kind)){
-      const left=[],right=[];
-      for(let i=0;i<points.length;i++){
-        const previous=points[Math.max(0,i-1)],next=points[Math.min(points.length-1,i+1)];
-        const tangent={x:next.x-previous.x,y:next.y-previous.y};
-        const length=Math.hypot(tangent.x,tangent.y);
-        const normal=length?{x:-tangent.y/length,y:tangent.x/length}:{x:0,y:-1};
-        const radius=widthAt(points[i])/2;
-        left.push({x:points[i].x+normal.x*radius,y:points[i].y+normal.y*radius});
-        right.push({x:points[i].x-normal.x*radius,y:points[i].y-normal.y*radius});
-      }
-      g.beginPath();g.moveTo(left[0].x,left[0].y);
-      for(const point of left.slice(1))g.lineTo(point.x,point.y);
-      for(const point of right.slice().reverse())g.lineTo(point.x,point.y);
-      g.closePath();g.fill();
+      g.fill(paths.outline??=penOutline(points,widthAt));
       const radius=widthAt(start)/2;
       g.beginPath();g.arc(start.x,start.y,radius,0,Math.PI*2);g.fill();
       const endRadius=widthAt(end)/2;
@@ -554,7 +557,7 @@ function strokeShape(g,op,points,texture) {
   }
   g.restore();
 }
-function drawOp(g,op,texture){
+function drawOp(g,op,texture,crop){
   if(op.type==='effect-guide'){
     g.save();g.lineCap='round';g.lineJoin='round';g.lineWidth=op.size;g.strokeStyle='#77777755';
     const first=op.points[0];g.beginPath();g.moveTo(first.x,first.y);
@@ -582,41 +585,59 @@ function drawOp(g,op,texture){
         g.transform(...op.matrix);g.drawImage(im,0,0,op.w,op.h);
       }else g.drawImage(im,op.x,op.y,op.w,op.h);
       g.restore();
-    }
+    }else if(!im.complete)g.canvas.waitingImages?.add(im);
     return;
   }
   if(op.type==='transform'){
     const pixels=op.bitmap??getBitmap(op.src);
-    if(!op.bitmap&&(!pixels.complete||!pixels.naturalWidth))return;
+    if(!op.bitmap&&(!pixels.complete||!pixels.naturalWidth)){
+      if(!pixels.complete)g.canvas.waitingImages?.add(pixels);
+      return;
+    }
     g.save();g.clearRect(op.x,op.y,op.w,op.h);
     g.transform(...op.matrix);g.drawImage(pixels,0,0,op.w,op.h);g.restore();
     return;
   }
-  const drawPath=sample=>op.type==='special'?drawSpecialPen(g,op):strokeShape(g,op,op.points,sample);
-  drawPath(texture?.normal);
+  const paths={};
+  const drawPath=sample=>op.type==='special'?drawSpecialPen(g,op):strokeShape(g,op,op.points,sample,paths);
+  // Incremental brushes still advance each texture sequence through every sample.
+  const bounds=crop&&!texture&&op.type==='stroke'&&op.copies?.length?strokeArea(op):null;
+  if(!bounds||overlapsRaster(bounds,crop))drawPath(texture?.normal);
   if(op.mirror&&op.type!=='text'&&op.type!=='special')
     strokeShape(g,op,op.points.map(p=>({...p,x:(op.mirrorWidth??PAPER.width)-p.x})),texture?.mirror);
   op.copies?.forEach((matrix,i)=>{
+    if(bounds&&!copyOverlapsRaster(bounds,matrix,crop))return;
     g.save();g.transform(...matrix);drawPath(texture?.copies[i]);g.restore();
   });
 }
 const strokeBounds=new WeakMap();
-function intersectsRaster(op,crop){
-  if(!crop||op.type!=='stroke'||op.mirror||op.copies?.length||!op.points.length)return true;
-  let bounds=strokeBounds.get(op);
-  if(!bounds){
-    let left=Infinity,top=Infinity,right=-Infinity,bottom=-Infinity;
-    for(const p of op.points){
-      left=Math.min(left,p.x);top=Math.min(top,p.y);right=Math.max(right,p.x);bottom=Math.max(bottom,p.y);
-    }
-    const pad=op.size*3+4;
-    bounds=[left-pad,top-pad,right+pad,bottom+pad];strokeBounds.set(op,bounds);
+function strokeArea(op){
+  const cached=strokeBounds.get(op);
+  if(cached?.points===op.points&&cached.count===op.points.length)return cached.bounds;
+  let left=Infinity,top=Infinity,right=-Infinity,bottom=-Infinity;
+  for(const p of op.points){
+    left=Math.min(left,p.x);top=Math.min(top,p.y);right=Math.max(right,p.x);bottom=Math.max(bottom,p.y);
   }
+  const pad=op.size*3+4;
+  const bounds=[left-pad,top-pad,right+pad,bottom+pad];
+  strokeBounds.set(op,{bounds,points:op.points,count:op.points.length});
+  return bounds;
+}
+function overlapsRaster(bounds,crop){
   return bounds[0]<=crop[2]&&bounds[1]<=crop[3]&&bounds[2]>=crop[0]&&bounds[3]>=crop[1];
+}
+function copyOverlapsRaster([left,top,right,bottom],[a,b,c,d,tx,ty],crop){
+  const cx=(left+right)/2,cy=(top+bottom)/2,rx=(right-left)/2,ry=(bottom-top)/2;
+  const x=a*cx+c*cy+tx,y=b*cx+d*cy+ty;
+  const dx=Math.abs(a)*rx+Math.abs(c)*ry,dy=Math.abs(b)*rx+Math.abs(d)*ry;
+  return overlapsRaster([x-dx,y-dy,x+dx,y+dy],crop);
+}
+function intersectsRaster(op,crop){
+  return !crop||op.type!=='stroke'||op.mirror||op.copies?.length||!op.points.length||overlapsRaster(strokeArea(op),crop);
 }
 function renderLayer(g, layer, pending,crop){
   if(layer.sample)g.drawImage(layer.sample==='botanical'?botanicalCanvas:sampleCanvas,0,0);
-  for(const op of layer.ops)if(intersectsRaster(op,crop))drawOp(g,op);
+  for(const op of layer.ops)if(intersectsRaster(op,crop))drawOp(g,op,null,crop);
   if(pending)drawOp(g,pending);
 }
 function invalidate(){
@@ -639,7 +660,12 @@ const liveTipBuffer=makeBuffer(1,1);
 function sameSignature(a,b){
   return a?.length===b.length&&b.every((value,i)=>value===a[i]);
 }
-function layerBuffer(layer,raster,signature,configure,w,h,crop){
+function rasterHasNewImages(buffer){
+  if(buffer?.waitingImages)for(const image of buffer.waitingImages)
+    if(image.complete&&image.naturalWidth)return true;
+  return false;
+}
+function layerBuffer(layer,raster,signature,configure,w,h,crop,draft){
   const limit=clamp(Math.floor(4200000/(w*h)),1,6);
   while(raster.size>limit)raster.delete(raster.keys().next().value);
   let buffer=raster.get(layer.id);
@@ -647,24 +673,32 @@ function layerBuffer(layer,raster,signature,configure,w,h,crop){
     buffer=raster.size<limit?makeBuffer(w,h):overflowBuffer;
     if(buffer!==overflowBuffer)raster.set(layer.id,buffer);
   }
-  const stable=buffer.width===w&&buffer.height===h&&sameSignature(buffer.signature,signature);
+  const stable=buffer.width===w&&buffer.height===h&&sameSignature(buffer.signature,signature)&&!rasterHasNewImages(buffer);
   if(!stable||buffer.ops!==layer.ops||buffer.layerId!==layer.id){
     if(buffer.width!==w||buffer.height!==h){buffer.width=w;buffer.height=h;}
     const g=buffer.getContext('2d');
     const version=operationVersion(layer.ops),cached=buffer.operationsVersion;
     const append=stable&&buffer.layerId===layer.id&&buffer.ops&&cached&&
       cached.count===buffer.ops.length&&extendsOperations(version,cached);
-    if(!append)resetContext(g,w,h);
-    configure(g);
-    if(append){
-      for(let i=buffer.ops.length;i<layer.ops.length;i++)if(intersectsRaster(layer.ops[i],crop))drawOp(g,layer.ops[i]);
-    }else renderLayer(g,layer,null,crop);
+    const last=layer.ops.at(-1);
+    const promoted=append&&layer.ops.length===cached.count+1&&last===draft?.pending&&last.points===draft.points&&
+      draft.base===buffer&&draft.baseSignature===buffer.signature&&draft.baseOps===buffer.ops;
+    if(promoted){
+      // Finish the few samples after the cached preview instead of painting the entire stroke again.
+      const pen=draft.getContext('2d');configure(pen);drawOp(pen,last,draft.texture);
+      resetContext(g,w,h);g.drawImage(draft,0,0);draft.pending=null;
+    }else if(append){
+      configure(g);
+      for(let i=buffer.ops.length;i<layer.ops.length;i++)if(intersectsRaster(layer.ops[i],crop))drawOp(g,layer.ops[i],null,crop);
+    }else{
+      resetContext(g,w,h);buffer.waitingImages=new Set();configure(g);renderLayer(g,layer,null,crop);
+    }
     buffer.signature=signature;buffer.ops=layer.ops;buffer.operationsVersion=version;buffer.layerId=layer.id;
   }
   return buffer;
 }
 function layerImage(layer,raster,signature,configure,w,h,draft,pending,crop){
-  const buffer=layerBuffer(layer,raster,signature,configure,w,h,crop);
+  const buffer=layerBuffer(layer,raster,signature,configure,w,h,crop,draft);
   if(!pending)return buffer;
   if(draft.width!==w||draft.height!==h){draft.width=w;draft.height=h;}
   const g=draft.getContext('2d');
@@ -673,18 +707,19 @@ function layerImage(layer,raster,signature,configure,w,h,draft,pending,crop){
   const tail=live?realtimeStrokeTail(pending.points,live.raw,live.viewScale):[];
   const textured=!fade&&pending.type==='stroke'&&pending.brush!=='eraser'&&
     (pending.tip||pending.rough>0||texturedBrushes.includes(pending.brush));
-  const display=fade||tail.length?{...pending,points:pending.points.concat(tail)}:pending;
+  const display=fade||tail.length&&!textured?{...pending,points:pending.points.concat(tail)}:pending;
   if(fade)display.points=fadeFinishedStroke(display.points,gesture.stabilizer);
   if(!textured||draft.pending!==pending||draft.base!==buffer||draft.baseSignature!==buffer.signature||draft.baseOps!==buffer.ops){
     resetContext(g,w,h);g.drawImage(buffer,0,0);
     draft.pending=textured?pending:null;
+    draft.points=pending.points;
     draft.base=buffer;draft.baseSignature=buffer.signature;draft.baseOps=buffer.ops;
     draft.texture=textured?{
       normal:{first:0,random:randomSource(pending.seed)},mirror:{first:0,random:randomSource(pending.seed)},
       copies:(pending.copies??[]).map(()=>({first:0,random:randomSource(pending.seed)}))
     }:null;
   }
-  configure(g);drawOp(g,textured?pending:display,draft.texture);
+  configure(g);drawOp(g,textured?pending:display,draft.texture,crop);
   if(textured)for(const sample of [draft.texture.normal,draft.texture.mirror,...draft.texture.copies])
     sample.first=pending.points.length;
   if(textured&&tail.length){
@@ -692,9 +727,10 @@ function layerImage(layer,raster,signature,configure,w,h,draft,pending,crop){
     if(liveTipBuffer.width!==w||liveTipBuffer.height!==h){liveTipBuffer.width=w;liveTipBuffer.height=h;}
     const tip=liveTipBuffer.getContext('2d');
     resetContext(tip,w,h);tip.drawImage(draft,0,0);configure(tip);
-    const clone=sample=>({first:sample.first,random:sample.random.clone()});
+    const clone=sample=>({first:1,random:sample.random.clone()});
     const {normal,mirror,copies}=draft.texture;
-    drawOp(tip,display,{normal:clone(normal),mirror:clone(mirror),copies:copies.map(clone)});
+    drawOp(tip,{...pending,points:[pending.points.at(-1),...tail]},
+      {normal:clone(normal),mirror:clone(mirror),copies:copies.map(clone)});
     return liveTipBuffer;
   }
   return draft;
@@ -702,13 +738,21 @@ function layerImage(layer,raster,signature,configure,w,h,draft,pending,crop){
 function stackImage(stack,layers,raster,background){
   const {width,height,configure,signature:frame,buffers,crop}=raster;
   if(stack.width!==width||stack.height!==height){stack.width=width;stack.height=height;stack.signature=null;}
-  const signature=[imageRevision,background,...frame,...layers.flatMap(layer=>[layer.id,layer.ops,layer.opacity,layer.sample,layer.blend])];
-  if(sameSignature(stack.signature,signature))return stack;
-  const g=stack.getContext('2d');resetContext(g,width,height);
-  if(background){g.fillStyle=background;g.fillRect(0,0,width,height);}
-  for(const layer of layers){
+  const signature=[background,...frame,...layers.flatMap(layer=>[layer.id,layer.ops,layer.opacity,layer.sample,layer.blend])];
+  const cached=stack.signature;
+  const samePrefix=cached&&cached.length<=signature.length&&cached.every((value,i)=>value===signature[i])&&!rasterHasNewImages(stack);
+  if(samePrefix&&cached.length===signature.length)return stack;
+  const start=samePrefix?(cached.length-frame.length-1)/5:0;
+  const g=stack.getContext('2d');
+  if(!samePrefix){
+    resetContext(g,width,height);stack.waitingImages=new Set();
+    if(background){g.fillStyle=background;g.fillRect(0,0,width,height);}
+  }
+  for(const layer of layers.slice(start)){
     g.globalAlpha=layer.opacity;g.globalCompositeOperation=layer.blend;
-    g.drawImage(layerBuffer(layer,buffers,[imageRevision,layer.sample,...frame],configure,width,height,crop),0,0);
+    const buffer=layerBuffer(layer,buffers,[layer.sample,...frame],configure,width,height,crop);
+    g.drawImage(buffer,0,0);
+    for(const image of buffer.waitingImages)stack.waitingImages.add(image);
   }
   g.globalAlpha=1;stack.signature=signature;
   return stack;
@@ -718,7 +762,13 @@ function drawCachedLayers(g,raster,draw,pending,background){
   const layers=project.layers.filter(layer=>layer.visible);
   const live=new Set(layers.map(layer=>layer.id));
   const activeId=pending?.layerId??project.active;
-  for(const key of active.keys())if(key!==activeId||!live.has(key))active.delete(key);
+  for(const [key,buffer] of active){
+    if(key===activeId&&live.has(key))continue;
+    active.delete(key);
+    if(live.has(key)){
+      buffers.delete(key);buffers.set(key,buffer);
+    }
+  }
   for(const cache of [buffers,blended])for(const key of cache.keys())if(!live.has(key))cache.delete(key);
   let group=[],index=0;
   const drawGroup=base=>{
@@ -741,7 +791,7 @@ function drawCachedLayers(g,raster,draw,pending,background){
     if(!current&&layer.blend==='source-over'){group.push(layer);continue;}
     drawGroup();
     g.globalAlpha=layer.opacity;g.globalCompositeOperation=layer.blend;
-    draw(layerImage(layer,current?active:blended,[imageRevision,layer.sample,...signature],configure,width,height,
+    draw(layerImage(layer,current?active:blended,[layer.sample,...signature],configure,width,height,
       draft,pending?.layerId===layer.id?pending:null,crop));
     g.globalAlpha=1;g.globalCompositeOperation='source-over';
   }
@@ -923,7 +973,6 @@ cv.addEventListener('pointerdown',event=>{
   const navigating=event.button!==5&&(tool==='pan'||event.button===1||event.pointerType==='touch'&&!fingerDrawing);
   if(project.surface==='fixed'&&!navigating&&tool!=='lasso'&&!(tool==='wand'&&lassoSelection?.move)&&!(tool==='select'&&region)
     &&(point.x<0||point.y<0||point.x>canvasPaper().width||point.y>canvasPaper().height))return;
-  if(!$('wheel').hidden)toggleWheel(false);
   cv.setPointerCapture(event.pointerId);
   const begin={id:event.pointerId,pointerType:event.pointerType,start:snapAt(point),rawStart:point,local};
   if(navigating)gesture={...begin,type:'pan',last:local};
@@ -1215,9 +1264,9 @@ function enableLayerReorder(main,handle,row,layer){
     document.body.classList.remove('layer-reordering');
     if(node.hasPointerCapture(id))node.releasePointerCapture(id);
   };
-  const inspector=$('inspector'),list=$('layers');
+  const inspector=$('inspector'),scrollPanel=$('sketchPanels'),list=$('layers');
   const updateTarget=()=>{
-    const shift=drag.y-drag.originY+inspector.scrollTop-drag.scrollTop;
+    const shift=drag.y-drag.originY+scrollPanel.scrollTop-drag.scrollTop;
     row.style.setProperty('--layer-drag-y',shift+'px');
     const siblings=[...list.children].filter(item=>item!==row);
     const slot=siblings.findIndex(item=>{
@@ -1233,11 +1282,11 @@ function enableLayerReorder(main,handle,row,layer){
   };
   const scrollDuringDrag=()=>{
     if(!drag?.active||!row.isConnected||inspector.inert){clear();return;}
-    const bounds=inspector.getBoundingClientRect(),stack=list.getBoundingClientRect();
+    const bounds=scrollPanel.getBoundingClientRect(),stack=list.getBoundingClientRect();
     const edge=44;
     const distance=drag.y<bounds.top+edge&&stack.top<bounds.top+12?drag.y-bounds.top-edge:
       stack.bottom>bounds.bottom-12?Math.max(0,drag.y-bounds.bottom+edge):0;
-    if(distance){inspector.scrollTop+=clamp(distance/4,-14,14);updateTarget();}
+    if(distance){scrollPanel.scrollTop+=clamp(distance/4,-14,14);updateTarget();}
     drag.frame=requestAnimationFrame(scrollDuringDrag);
   };
   const start=()=>{
@@ -1251,7 +1300,7 @@ function enableLayerReorder(main,handle,row,layer){
     const node=event.currentTarget;
     const startIndex=[...list.children].indexOf(row);
     drag={id:event.pointerId,node,x:event.clientX,originY:event.clientY,y:event.clientY,
-      scrollTop:inspector.scrollTop,startIndex,index:startIndex,active:false,scrolling:false,target:null};
+      scrollTop:scrollPanel.scrollTop,startIndex,index:startIndex,active:false,scrolling:false,target:null};
     cancelLayerReorder=clear;
     node.setPointerCapture(event.pointerId);
     if(node===main)drag.timer=setTimeout(start,2000);
@@ -1268,7 +1317,7 @@ function enableLayerReorder(main,handle,row,layer){
       if(!drag.scrolling&&Math.hypot(event.clientX-drag.x,drag.y-drag.originY)>10){
         clearTimeout(drag.timer);drag.scrolling=true;
       }
-      if(drag.scrolling&&event.pointerType==='touch')inspector.scrollTop+=previous-drag.y;
+      if(drag.scrolling&&event.pointerType==='touch')scrollPanel.scrollTop+=previous-drag.y;
       return;
     }
     updateTarget();
@@ -1317,10 +1366,11 @@ function refreshLayers(focusLayerId){
     const thumb=document.createElement('canvas');thumb.className='layer-thumb';thumb.width=52;thumb.height=52;
     thumb.setAttribute('aria-hidden','true');
     const paper=canvasPaper(),scale=Math.min(52/paper.width,52/paper.height);
-    const signature=[imageRevision,layer.sample,scale];
+    const signature=[layer.sample,scale];
     let thumbnail=layerThumbnails.get(layer.ops);
-    if(!sameSignature(thumbnail?.signature,signature)){
+    if(!sameSignature(thumbnail?.signature,signature)||rasterHasNewImages(thumbnail)){
       thumbnail=makeBuffer(52,52);thumbnail.signature=signature;
+      thumbnail.waitingImages=new Set();
       const g=thumbnail.getContext('2d');g.scale(scale,scale);renderLayer(g,layer,null);
       layerThumbnails.set(layer.ops,thumbnail);
     }
@@ -1461,15 +1511,45 @@ function chooseTool(next){
   if(next==='fill')showToast('Tap an area to fill it with the current color.');
 }
 function toggleWheel(open=$('wheel').hidden){
-  if(open){toggleTray(false);closeColorPicker();}
+  if(open){toggleTray(false);closeColorPicker();setPanel(false);}
   setPopupVisibility('wheel',open);
   $('brushToggle').setAttribute('aria-expanded',String(open));
+  if(open)revealWorkspaceExtra($('wheel'));
 }
 function toggleTray(open=$('brushTray').hidden){
   if(open){toggleWheel(false);closeColorPicker();setPanel(false);}
   setPopupVisibility('brushTray',open);
   $('trayToggle').setAttribute('aria-expanded',String(open));
-  if(open){$('trayBrushes').scrollLeft=0;updateSizeControls();}
+  if(open){
+    $('trayBrushes').scrollLeft=0;updateSizeControls();positionBrushTray();revealWorkspaceExtra($('brushTray'));
+  }
+}
+const sidePanelLayout=matchMedia('(min-width: 760px), (min-width: 568px) and (orientation: landscape)');
+const shortLandscape=matchMedia('(min-width: 568px) and (max-height: 440px) and (orientation: landscape)');
+function positionBrushTray(){
+  const tray=$('brushTray');
+  if(tray.hidden)return;
+  const side=sidePanelLayout.matches;
+  tray.classList.toggle('side-tray',side);
+  const parent=$(side?'drawingArea':'workspaceExtras');
+  if(tray.parentNode!==parent)parent.append(tray);
+}
+function positionSelectionControls(){
+  const side=shortLandscape.matches&&$('inspector').inert&&
+    ($('brushTray').hidden||!$('brushTray').classList.contains('side-tray'))&&
+    ($('colorPickerPanel').hidden||!$('colorPickerPanel').classList.contains('side-picker'));
+  for(const panel of [$('transformControls'),$('lassoControls')]){
+    const docked=side&&!panel.hidden&&(panel.id==='transformControls'||panel.classList.contains('placing'));
+    const parent=$(docked?'drawingArea':'workspaceExtras');
+    panel.classList.toggle('side-selection',docked);
+    if(panel.parentNode!==parent)parent.prepend(panel);
+  }
+}
+function revealWorkspaceExtra(panel){
+  const extras=$('workspaceExtras');
+  if(panel.parentNode!==extras)return;
+  const top=panel.offsetTop;
+  if(top<extras.scrollTop||top+panel.offsetHeight>extras.scrollTop+extras.clientHeight)extras.scrollTop=top;
 }
 function setPanel(open){
   if(open){toggleTray(false);toggleWheel(false);closeColorPicker();}
@@ -1499,7 +1579,7 @@ function activateCanvas(next,draft=false){
   saveCanvasView();
   cancelGesture();showReference(false);
   for(const cache of [views,paperLayers,activePaperLayer,activeViewLayer,paperBlendLayers,viewBlendLayers,imageCache])cache.clear();
-  viewStacks.length=0;paperStacks.length=0;cachedView=null;imageRevision++;
+  viewStacks.length=0;paperStacks.length=0;cachedView=null;
   project=normalizeCanvas(next);draftProject=draft;color=project.inkColor??palette[0];
   activePref('projectId',draft?'':project.id);undo=[];redo=[];measure=false;
   resetView();if(!draft)loadCanvasView();refreshUI();onCanvasResize();
@@ -2004,7 +2084,7 @@ function toggleFocusDock(open=$('focusDock').hidden){
 }
 function toggleFocus(){
   const focused=document.body.classList.toggle('focus');
-  toggleFocusDock(false);toggleTray(false);toggleWheel(false);setPanel(false);
+  toggleFocusDock(false);toggleTray(false);toggleWheel(false);setPanel(false);closeColorPicker();
   setPopupVisibility('focusControls',focused);
   if(focused)positionFocusDock();
   if(window.AndroidStudio)window.AndroidStudio.setFocus(focused);
@@ -2083,8 +2163,11 @@ function savedColorPalettePosition(){
 }
 function positionColorPaletteMoveHandle(){
   const panel=$('colorPickerPanel'),handle=$('colorPaletteMoveHandle'),workspace=$('workspace');
-  if(panel.hidden||!workspace.clientWidth||!workspace.clientHeight){handle.hidden=true;return;}
+  if(panel.hidden||panel.classList.contains('docked-picker')||!workspace.clientWidth||!workspace.clientHeight){
+    handle.hidden=true;handle.inert=true;return;
+  }
   handle.hidden=false;
+  handle.inert=false;
   const maxLeft=Math.max(0,workspace.clientWidth-handle.offsetWidth);
   const maxTop=Math.max(0,workspace.clientHeight-handle.offsetHeight);
   handle.style.left=clamp(panel.offsetLeft+(panel.offsetWidth-handle.offsetWidth)/2,0,maxLeft)+'px';
@@ -2093,6 +2176,22 @@ function positionColorPaletteMoveHandle(){
 function positionColorPaletteWindow(position=savedColorPalettePosition()){
   const panel=$('colorPickerPanel'),handle=$('colorPaletteMoveHandle'),workspace=$('workspace');
   if(panel.hidden||!workspace.clientWidth||!workspace.clientHeight)return;
+  const docked=matchMedia('(max-width: 700px), (max-height: 520px)').matches;
+  const side=docked&&sidePanelLayout.matches;
+  const parent=docked?$(side?'drawingArea':'workspaceExtras'):workspace;
+  const moved=panel.parentNode!==parent;
+  panel.classList.toggle('docked-picker',docked);
+  panel.classList.toggle('side-picker',side);
+  if(moved)parent.append(panel);
+  if(docked){
+    if(moved){
+      for(const property of ['left','top','right','bottom','width','height'])panel.style.removeProperty(property);
+      revealWorkspaceExtra(panel);
+    }
+    positionColorPaletteMoveHandle();return;
+  }
+  if(moved&&!$('referenceWindow').hidden)showReference(false);
+  positionColorPaletteMoveHandle();
   const maxX=Math.max(0,workspace.clientWidth-panel.offsetWidth-18);
   const maxY=Math.max(0,workspace.clientHeight-panel.offsetHeight-handle.offsetHeight-24);
   if(position){
@@ -2166,7 +2265,7 @@ function enableColorPaletteWindowDrag(){
 }
 function positionReferenceMoveHandle(){
   const reference=$('referenceWindow'),handle=$('referenceMoveHandle'),workspace=$('workspace');
-  if(reference.hidden||!workspace.clientWidth||!workspace.clientHeight){handle.hidden=true;return;}
+  if(reference.hidden||!reference.offsetWidth||!workspace.clientWidth||!workspace.clientHeight){handle.hidden=true;return;}
   handle.hidden=false;
   const maxLeft=Math.max(0,workspace.clientWidth-handle.offsetWidth);
   const maxTop=Math.max(0,workspace.clientHeight-handle.offsetHeight);
@@ -2449,7 +2548,7 @@ function refreshShortcutLayouts(){
 const wheelBrushes=Object.entries(brushes).filter(([,profile])=>!profile.extra);
 for(const [i,[key,profile]] of wheelBrushes.entries()){
   const angle=(i/wheelBrushes.length)*2*Math.PI-Math.PI/2;
-  const b=iconButton(profile.name,profile.icon,()=>chooseBrush(key));
+  const b=iconButton(profile.name,profile.icon,()=>{chooseBrush(key);toggleWheel(false);});
   setMotionOrder(b,i);
   b.style.setProperty('--x',Math.round(Math.cos(angle)*75)+'px');
   b.style.setProperty('--y',Math.round(Math.sin(angle)*75)+'px');

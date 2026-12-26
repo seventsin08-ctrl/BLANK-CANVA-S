@@ -11,6 +11,7 @@ function clearRegion(){
   if(preview?.type==='transform'||preview?.type==='lasso-move')preview=null;
   $('lassoControls').hidden=true;
   $('transformControls').hidden=true;
+  positionSelectionControls();
   invalidate();
 }
 
@@ -135,6 +136,7 @@ function makeRegion(a,b){
   region={...toolLayerState(),op:{type:'transform',x,y,w,h,matrix:[1,0,0,1,x,y],bitmap,layerId:layer.id}};
   setAngleDisplay('regionRotation',0);
   $('transformControls').hidden=false;
+  positionSelectionControls();
 }
 
 function paintRegion(g){
@@ -489,6 +491,7 @@ function updateLassoControls(){
   if(!state)return;
   panel.setAttribute('aria-label',state.selection?'Magic wand selection':'Lasso selection');
   panel.classList.toggle('placing',Boolean(state.move));
+  positionSelectionControls();
   panel.setAttribute('aria-busy',String(Boolean(state.busy)));
   for(const control of panel.querySelectorAll('button:not(#cancelLasso),input'))
     control.disabled=Boolean(state.busy);
@@ -502,7 +505,7 @@ function lassoCurrent(state){
   return lassoSelection===state&&toolLayerIsCurrent(state);
 }
 
-function readLassoRaster(state){
+function makeLassoRaster(state){
   const {item,layer,points,bounds}=state;
   const [x,y,right,bottom]=exportBounds({...item,layers:[layer]}).map((n,i)=>i<2?Math.floor(n):Math.ceil(n));
   const w=right-x,h=bottom-y;
@@ -512,18 +515,27 @@ function readLassoRaster(state){
   if(sw<=0||sh<=0)return null;
   const stencil=makeBuffer(sw,sh),shape=stencil.getContext('2d',{willReadFrequently:true});
   polygonPath(shape,points,left,top);shape.fill();
-  const enclosed=shape.getImageData(0,0,sw,sh).data;
-  stencil.width=1;
-
   const cached=activePaperLayer.get(layer.id);
   const exact=state.surface==='fixed'&&cached?.width===w&&cached.height===h&&cached.ops===layer.ops&&
-    sameSignature(cached.signature,[imageRevision,layer.sample,item.paper.width,item.paper.height]);
+    sameSignature(cached.signature,[layer.sample,item.paper.width,item.paper.height])&&!rasterHasNewImages(cached);
   const raster=exact?cached:makeBuffer(w,h);
-  const g=exact?raster.getContext('2d'):raster.getContext('2d',{willReadFrequently:true});
-  if(!exact){g.translate(-x,-y);renderLayer(g,layer,null);}
-  const pixels=g.getImageData(0,0,w,h).data;
-  if(!exact)raster.width=1;
-  return {x,y,w,h,left,top,sw,sh,pixels,enclosed};
+  if(!exact){
+    const g=raster.getContext('2d',{willReadFrequently:true});
+    g.translate(-x,-y);renderLayer(g,layer,null);
+  }
+  return {raster,stencil,exact,dimensions:{x,y,w,h,left,top,sw,sh}};
+}
+
+function readLassoRaster(source){
+  const {raster,stencil,dimensions}=source;
+  const {w,h,sw,sh}=dimensions;
+  return {...dimensions,pixels:raster.getContext('2d').getImageData(0,0,w,h).data,
+    enclosed:stencil.getContext('2d').getImageData(0,0,sw,sh).data};
+}
+
+function releaseLassoRaster(source){
+  source.stencil.width=1;
+  if(!source.exact)source.raster.width=1;
 }
 
 function extractLassoPixels(source,wantInk,wantMask){
@@ -568,39 +580,55 @@ function lassoBitmap(data,w,h){
   return bitmap;
 }
 function lassoPixels(state,wantInk,wantMask){
-  const source=readLassoRaster(state);
-  const result=source&&extractLassoPixels(source,wantInk,wantMask);
-  if(!result)return null;
-  const {copy,erase,x,y,w,h}=result;
-  return {bitmap:lassoBitmap(copy,w,h),mask:lassoBitmap(erase,w,h),x,y,w,h};
+  const source=makeLassoRaster(state);
+  if(!source)return null;
+  try{
+    const result=extractLassoPixels(readLassoRaster(source),wantInk,wantMask);
+    if(!result)return null;
+    const {copy,erase,x,y,w,h}=result;
+    return {bitmap:lassoBitmap(copy,w,h),mask:lassoBitmap(erase,w,h),x,y,w,h};
+  }finally{releaseLassoRaster(source);}
 }
 
 async function lassoCopyPixels(state){
-  let source=readLassoRaster(state);
+  const source=makeLassoRaster(state);
   if(!source)return null;
-  if(source.w*source.h>450000){
-    try{
-      return await runRasterWorker(extractLassoPixels.toString()+`
-        onmessage=async({data})=>{
-          try{
-            const result=extractLassoPixels(data,true,false);
-            if(!result){postMessage(null);return;}
-            const {copy,x,y,w,h}=result;
-            const bitmap=new OffscreenCanvas(w,h);
-            bitmap.getContext('2d').putImageData(new ImageData(copy,w,h),0,0);
-            postMessage({blob:await bitmap.convertToBlob(),x,y,w,h});
-          }catch{postMessage({failed:true});}
-        };
-      `,()=>({data:source,transfer:[source.pixels.buffer,source.enclosed.buffer]}));
-    }catch{
-      if(!lassoCurrent(state))return null;
-      if(!source.pixels.byteLength||!source.enclosed.byteLength)source=readLassoRaster(state);
+  const {dimensions}=source;
+  try{
+    if(dimensions.w*dimensions.h>450000&&typeof createImageBitmap==='function'&&
+      typeof Worker==='function'&&typeof OffscreenCanvas==='function'){
+      let snapshot,outline;
+      try{
+        snapshot=await createImageBitmap(source.raster);
+        if(!lassoCurrent(state))return null;
+        outline=await createImageBitmap(source.stencil);
+        if(!lassoCurrent(state))return null;
+        return await runRasterWorker(extractLassoPixels.toString()+`
+          function pixelsFrom(image){
+            const {width,height}=image,canvas=new OffscreenCanvas(width,height);
+            const g=canvas.getContext('2d',{willReadFrequently:true});
+            g.drawImage(image,0,0);image.close();
+            return g.getImageData(0,0,width,height).data;
+          }
+          onmessage=async({data:{snapshot,outline,dimensions}})=>{
+            try{
+              const result=extractLassoPixels({...dimensions,pixels:pixelsFrom(snapshot),enclosed:pixelsFrom(outline)},true,false);
+              if(!result){postMessage(null);return;}
+              const {copy,x,y,w,h}=result;
+              const bitmap=new OffscreenCanvas(w,h);
+              bitmap.getContext('2d').putImageData(new ImageData(copy,w,h),0,0);
+              postMessage({blob:await bitmap.convertToBlob(),x,y,w,h});
+            }catch{postMessage({failed:true});}
+          };
+        `,()=>({data:{snapshot,outline,dimensions},transfer:[snapshot,outline]}));
+      }catch{if(!lassoCurrent(state))return null;}
+      finally{snapshot?.close();outline?.close();}
     }
-  }
-  const result=source&&extractLassoPixels(source,true,false);
-  if(!result)return null;
-  const {copy,x,y,w,h}=result;
-  return {bitmap:lassoBitmap(copy,w,h),x,y,w,h};
+    const result=extractLassoPixels(readLassoRaster(source),true,false);
+    if(!result)return null;
+    const {copy,x,y,w,h}=result;
+    return {bitmap:lassoBitmap(copy,w,h),x,y,w,h};
+  }finally{releaseLassoRaster(source);}
 }
 
 function appendLassoOps(state,...ops){

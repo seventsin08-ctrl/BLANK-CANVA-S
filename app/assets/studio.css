@@ -19,8 +19,13 @@
 *{box-sizing:border-box}body{margin:0;height:100vh;height:100dvh;display:flex;flex-direction:column;overflow:hidden}button,input,select{font:inherit;color:inherit}button{border:0;background:none;cursor:pointer}button:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}button:disabled{opacity:.4;cursor:default}button:not(:disabled){transition:background-color var(--motion-tap),color var(--motion-tap),border-color var(--motion-tap),scale var(--motion-tap) var(--motion-ease)}button:not(:disabled):active{scale:.96}.ui-icon{display:inline-grid;place-items:center;flex:none;width:var(--icon-size,19px);height:var(--icon-size,19px);font:400 var(--icon-size,19px)/1 "BlankCanvas UIcons";font-synthesis:none;text-align:center}img{display:block;width:100%}[hidden]{display:none!important}.icon{height:44px;min-width:44px;padding:0;display:inline-grid;place-items:center;border:1px solid transparent;border-radius:12px;background:var(--button)}.icon:not(:disabled):hover,.text-button:hover,.chips button:hover{background:var(--button-hover)}.divider{display:block;height:24px;width:1px;background:var(--line);flex:none}
 #header{height:68px;flex:none;display:flex;align-items:center;padding:0 21px;gap:15px;background:var(--surface);border-bottom:1px solid var(--line);position:relative;z-index:2}.brand{background:var(--accent-bg);padding:10px;width:44px;height:44px;border-radius:14px}.brand img{width:24px}.document{min-width:0;display:grid;gap:3px}.document button{text-align:left;padding:0;font-size:15px;font-weight:740;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.document>span,#footer>span:first-child{display:flex;align-items:center;gap:6px;color:var(--muted);font-size:11px}.document i,#footer i{display:inline-block;width:6px;height:6px;border-radius:50%;background:#757575}.top-actions{margin-left:auto;display:flex;align-items:center;gap:4px}.primary{display:inline-flex;align-items:center;gap:8px;justify-content:center;border-radius:999px;padding:0 17px;background:var(--solid);color:var(--on-solid);min-height:44px;font-weight:680}.primary:hover{background:var(--solid-hover)}
 #studio{flex:1;min-height:0;display:flex;flex-direction:column;position:relative;animation:studio-reveal var(--motion-in) var(--motion-ease) both}
-#workspace{position:relative;min-width:0;min-height:0;flex:1;overflow:hidden;background-color:var(--desk);background-image:radial-gradient(#6969693d .7px,transparent .95px);background-size:23px 23px}
+#drawingArea{display:flex;flex:1;min-width:0;min-height:0}
+#workspace{position:relative;min-width:0;min-height:0;flex:1;overflow:hidden;container-type:size;
+  background-color:var(--desk);background-image:radial-gradient(#6969693d .7px,transparent .95px);background-size:23px 23px}
 #canvas{display:block;width:100%;height:100%;touch-action:none;cursor:crosshair;outline:none}
+#workspaceExtras{position:relative;display:flex;flex-direction:column;flex:none;min-width:0;
+  max-height:min(44dvh,420px);overflow:auto;overscroll-behavior:contain;scrollbar-width:thin}
+#workspaceExtras>*{flex:none}
 .float{background:var(--surface);border:1px solid var(--line);box-shadow:var(--shadow);border-radius:13px}
 .dock,.history,.zoom{display:flex;align-items:center;gap:3px}
 .dock .divider{margin:0 4px}
@@ -65,25 +70,28 @@ dialog{width:min(420px,calc(100% - 28px));max-height:85dvh;padding:0;border:1px 
 .brush-switch .brush-toggle[aria-expanded="true"]{background:var(--accent-bg);color:var(--accent)}
 #currentBrush{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #brushDot{flex:none}
-.dock{grid-area:tools;justify-self:center}
+.dock{grid-area:tools;justify-self:center;max-width:100%;min-width:0;overflow-x:auto;scrollbar-width:none}
+.dock .icon{flex:none}
 .history{grid-area:history;justify-self:end}
 .zoom{grid-area:zoom;justify-self:end}
 .left-handed #studioTools{grid-template-columns:auto auto auto 1fr;grid-template-areas:"zoom history tools brush"}
 .left-handed #brushDock{justify-self:end}
-.left-handed .brush-tray,.left-handed .wheel{left:auto;right:0}
-#inspector{position:absolute;display:block;top:10px;bottom:10px;left:auto;right:10px;max-width:calc(100% - 20px);width:305px;z-index:5;
-  border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow);opacity:0;visibility:hidden;pointer-events:none;
-  transform:translateX(12px);transition:opacity var(--motion-out) var(--motion-exit),
-  transform var(--motion-out) var(--motion-exit),visibility 0s linear var(--motion-out)}
-.panels-open #inspector{opacity:1;visibility:visible;pointer-events:auto;transform:translateX(0);
-  transition:opacity var(--motion-in) var(--motion-ease),transform var(--motion-in) var(--motion-ease)}
-.left-handed #inspector{left:10px;right:auto;border:1px solid var(--line);transform:translateX(-12px)}
-.left-handed .panels-open #inspector{transform:translateX(0)}
+.left-handed .brush-tray{align-self:flex-end}
+#inspector{display:none;flex-direction:column;width:clamp(228px,34vw,305px);min-height:0;overflow:hidden;
+  border:0;border-inline-start:1px solid var(--line)}
+.panels-open #inspector{display:flex;animation:motion-fade var(--motion-in) var(--motion-ease) both}
+.left-handed #inspector{order:-1;border-inline:none;border-inline-end:1px solid var(--line)}
+#inspector .inspector-head{flex:none}
+#sketchPanels{min-height:0;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin}
 #closePanel{display:grid}
-.brush-tray{width:min(490px,calc(100vw - 24px));max-height:calc(100dvh - 160px);position:absolute;bottom:56px;left:0;overflow:auto;
-  background:#262626;color:#f9f9f9;border:1px solid #464646;border-radius:20px;padding:8px 10px 10px;
+.brush-tray{display:flex;flex-direction:column;align-self:flex-start;width:min(520px,100%);max-height:min(38dvh,320px);overflow:hidden;
+  background:#262626;color:#f9f9f9;border:1px solid #464646;border-radius:14px;padding:0;
   box-shadow:0 14px 36px #17171755}
-.tray-head{display:flex;align-items:center;justify-content:space-between;padding-left:8px;font-size:14px}
+.tray-head{display:flex;align-items:center;justify-content:space-between;gap:4px;padding:4px 8px 4px 12px;font-size:14px;flex:none}
+.tray-scroll{min-height:0;overflow:auto;overscroll-behavior:contain;padding:0 10px 8px}
+.brush-tray.side-tray{flex:none;align-self:stretch;width:clamp(228px,36vw,350px);max-height:none;border-radius:0}
+.left-handed .brush-tray.side-tray,.left-handed #colorPickerPanel.side-picker{order:-1;align-self:stretch}
+#workspaceExtras>.wheel{position:relative;inset:auto;align-self:center;height:204px;margin:3px 0}
 .tray-head .icon{background:#383838;color:#f9f9f9}
 .tray-head .icon:not(:disabled):hover{background:#494949}
 .tray-colors,.tray-brushes{display:flex;gap:3px;overflow-x:auto;scrollbar-width:thin;padding:1px 4px 5px}
@@ -138,8 +146,13 @@ dialog{width:min(420px,calc(100% - 28px));max-height:85dvh;padding:0;border:1px 
   .left-handed #studioTools{grid-template-columns:auto auto minmax(0,1fr);grid-template-areas:"zoom history brush" "tools tools tools"}
   .dock .optional{display:none}
   .mobile-tools{display:inline-grid!important}
-  #brushDock .brush-tray,#brushDock .wheel{bottom:calc(100% + 7px)}
-  .brush-tray{width:min(490px,calc(100vw - 16px))}
+}
+@media(max-width:740px) and (orientation:portrait), (max-width:567px){
+  #drawingArea{flex-direction:column}
+  #inspector,.left-handed #inspector{order:0;width:100%;height:min(32dvh,250px);max-height:45%;
+    flex:0 1 auto;border:0;border-top:1px solid var(--line)}
+  #inspector .inspector-head{height:46px}
+  #inspector summary{min-height:40px}
 }
 @media(max-width:600px){
   #header{height:58px;padding:0 6px;gap:6px}
@@ -161,11 +174,17 @@ dialog{width:min(420px,calc(100% - 28px));max-height:85dvh;padding:0;border:1px 
   .dock,.history,.zoom{gap:0}
   .brush-switch{padding:0;border:0}
   #currentBrush,.brush-toggle>span:last-child{display:none}
+  .zoom #zoomReadout{width:64px;min-width:48px;white-space:normal;line-height:1.05;font-size:11px}
 }
 @media(max-height:520px) and (orientation:landscape){
   #header{height:53px}
   #footer{display:none}
-  .brush-tray{max-height:calc(100dvh - 156px)}
+  #workspaceExtras{max-height:38dvh}
+  .brush-tray{max-height:34dvh}
+  #workspaceExtras>.wheel{display:flex;justify-content:center;gap:4px;width:max-content;max-width:100%;height:auto;
+    overflow-x:auto;padding:4px;scrollbar-width:thin}
+  .wheel::before,.wheel-center{display:none}
+  .wheel .icon{position:static;transform:none;width:44px;min-width:44px;height:44px}
 }
 @media(min-width:650px) and (max-width:880px) and (max-height:520px) and (orientation:landscape){
   #studioTools,.left-handed #studioTools{grid-template-columns:1fr auto auto auto;grid-template-areas:"brush tools history zoom"}
@@ -175,12 +194,15 @@ dialog{width:min(420px,calc(100% - 28px));max-height:85dvh;padding:0;border:1px 
 /* Color libraries and selection handles */
 .tray-palettes{color:inherit;margin:2px 4px 6px;border:1px solid #666}
 .tray-palettes:hover{background:#444}
-.transform-controls{position:absolute;top:10px;left:50%;transform:translateX(-50%);z-index:2;display:flex;gap:6px;
-  flex-wrap:wrap;justify-content:center;align-items:center;width:max-content;max-width:calc(100% - 20px);
-  padding:4px;border:1px solid var(--line);border-radius:14px;background:var(--surface);box-shadow:var(--shadow)}
+.transform-controls{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;align-items:center;
+  align-self:center;width:max-content;max-width:100%;padding:4px 8px;border:1px solid var(--line);
+  border-radius:10px;background:var(--surface)}
+.transform-controls.side-selection{flex:none;align-self:stretch;align-content:flex-start;align-items:center;
+  width:clamp(196px,35vw,260px);min-height:0;overflow:auto;overscroll-behavior:contain;border-radius:0}
+.left-handed .transform-controls.side-selection{order:-1}
 .transform-controls small{padding:0 8px;color:var(--muted);font-size:11px}
 .transform-controls .text-button{padding-inline:12px}
-.lasso-actions{display:flex;gap:2px;flex-wrap:wrap;justify-content:center}
+.lasso-actions{display:flex;gap:2px;flex:0 1 auto;min-width:0;flex-wrap:wrap;justify-content:center}
 #lassoControls .lasso-actions .text-button{padding-inline:8px}
 #lassoControls .lasso-placement,#lassoControls.placing .lasso-actions{display:none}
 #lassoControls.placing .lasso-placement{display:revert}
@@ -201,6 +223,17 @@ dialog{width:min(420px,calc(100% - 28px));max-height:85dvh;padding:0;border:1px 
 }
 .selection-size input{width:100%;height:44px}
 .selection-size output{text-align:right;font-variant-numeric:tabular-nums;color:var(--ink)}
+@media(max-height:440px) and (orientation:landscape){
+  #lassoControls.placing:not(.side-selection){display:grid;width:min(650px,100%);
+    grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto auto;
+    grid-template-areas:"help flips cancel place" "turn turn size size";gap:2px}
+  #lassoControls:not(.side-selection) #lassoPlacementHint{grid-area:help}
+  #lassoControls.placing:not(.side-selection) .selection-flips{grid-area:flips}
+  #lassoControls.placing:not(.side-selection) #cancelLasso{grid-area:cancel}
+  #lassoControls.placing:not(.side-selection) [data-lasso-action='place']{grid-area:place}
+  #lassoControls.placing:not(.side-selection) .selection-rotation{grid-area:turn}
+  #lassoControls.placing:not(.side-selection) .selection-size{grid-area:size}
+}
 
 .brush-glyph{display:grid;place-items:center}
 .brush-glyph .ui-icon,.tray-brush .ui-icon{--icon-size:25px}
@@ -224,10 +257,12 @@ dialog{width:min(420px,calc(100% - 28px));max-height:85dvh;padding:0;border:1px 
 .stroke-settings-lengths{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 @media(max-width:360px){
   .tray-size{grid-template-columns:minmax(0,1fr) 85px}
-  .tray-size canvas{width:85px}
+  .tray-size #trayStroke{width:85px}
 }
 .tray-size input[type=range]{accent-color:#f5f5f5;min-height:28px}
 .tray-size canvas,.brush-gallery-row canvas{width:112px;height:42px;border-radius:6px;background:#f5f5f5}
+.side-tray .tray-size{grid-template-columns:minmax(0,1fr) minmax(40px,25%);gap:6px}
+.side-tray #trayStroke{width:100%}
 .brush-gallery{display:grid;gap:5px;max-height:min(54vh,450px);overflow-y:auto;padding:2px 3px}
 .brush-gallery-row{display:grid;grid-template-columns:21px minmax(0,1fr) 112px;align-items:center;width:100%;min-height:57px}
 .brush-gallery-row.selected{background:var(--accent-bg);border-color:var(--accent)}
@@ -411,7 +446,7 @@ body:not(.focus):not(.portal) :is(.top-actions,.dock) button:nth-child(even) .ui
 #referenceWindow[hidden],#referenceImage[hidden]{display:none}
 #referenceWindow header{display:flex;flex:none;align-items:center;justify-content:center;gap:4px;padding:4px}
 #referenceWindow .icon{width:30px;min-width:30px;height:30px;min-height:30px}
-.reference-viewport{flex:1;min-width:0;min-height:70px;overflow:auto;background:var(--desk);overscroll-behavior:contain;touch-action:none}
+.reference-viewport{flex:1;min-width:0;min-height:0;overflow:auto;background:var(--desk);overscroll-behavior:contain;touch-action:none}
 .reference-image-surface{display:grid;width:max-content;min-width:100%;min-height:100%;place-items:center}
 #referenceImage{display:block;max-width:none;max-height:none;user-select:none;pointer-events:none}
 .reference-zoom-controls{display:flex;flex:none;align-items:center;justify-content:center}
@@ -424,11 +459,15 @@ body:not(.focus):not(.portal) :is(.top-actions,.dock) button:nth-child(even) .ui
 #referenceMoveHandle:active{transform:scale(.94)}
 #referenceMoveHandle[hidden]{display:none}
 #referenceMoveHandle:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-.color-picker{display:grid;gap:8px}
+.color-picker{display:flex;flex-direction:column;min-height:0;width:100%;gap:8px}
+.color-picker-scroll,.color-adjustments{display:grid;gap:8px;min-width:0}
 #colorPickerPanel{position:absolute;z-index:6;left:12px;bottom:72px;width:min(440px,calc(100% - 24px));min-width:min(320px,calc(100% - 24px));
-  max-width:calc(100% - 18px);min-height:min(260px,calc(100% - 62px));max-height:calc(100% - 62px);overflow:auto;resize:both;
-  background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:12px;box-shadow:var(--shadow)}
+  display:flex;max-width:calc(100% - 18px);min-height:min(224px,calc(100% - 62px));max-height:calc(100% - 62px);overflow:hidden;resize:both;
+  background:var(--surface);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow)}
 #colorPickerPanel[hidden]{display:none}
+#colorPickerPanel .color-picker{gap:0}
+#colorPickerPanel .color-picker-scroll{overflow:auto;min-height:0;padding:4px 12px 8px;overscroll-behavior:contain}
+#colorPickerPanel .color-picker-head{flex:none;padding:7px 12px}
 .color-picker-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .color-picker-head strong{font-size:15px}
 .color-picker-head .icon{width:38px;height:38px;min-width:38px}
@@ -448,12 +487,27 @@ body:not(.focus):not(.portal) :is(.top-actions,.dock) button:nth-child(even) .ui
 .sv-triangle{display:block;width:100%;height:100%;clip-path:polygon(50% 0,100% 100%,0 100%);pointer-events:none}
 .hue-dot,.sv-dot{position:absolute;width:16px;height:16px;border:2px solid #fff;border-radius:50%;box-shadow:0 0 0 1px #1a1a1a,0 1px 6px #0008;pointer-events:none}
 .hue-dot,.sv-dot{transform:translate(-50%,-50%)}
-.color-value{display:grid;grid-template-columns:54px 1fr;gap:8px}
+.color-value{display:grid;grid-template-columns:54px minmax(0,1fr);gap:8px}
+.color-value input{min-width:0;width:100%}
 .color-proof{border-radius:7px;overflow:hidden;border:1px solid var(--line);min-height:38px;
   background:repeating-conic-gradient(#cdcdcd 0% 25%,#f1f1f1 0% 50%) 50%/12px 12px}
 .color-proof i{display:block;width:100%;height:100%}
 .color-picker>.primary{justify-content:center;min-height:44px}
-#colorPickerPanel .color-picker>.primary{position:sticky;bottom:0;z-index:1}
+#colorPickerPanel .color-picker>.primary{flex:none;margin:4px 12px 8px}
+#colorPickerPanel.docked-picker{position:static;align-self:center;width:min(660px,100%);max-width:100%;
+  min-width:0;min-height:0;max-height:min(39dvh,310px);resize:none;border-radius:12px}
+.docked-picker .color-picker{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto minmax(0,1fr)}
+.docked-picker .color-picker-head{grid-area:1/1}
+.docked-picker .color-picker>.primary{grid-area:1/2;align-self:center;margin:4px 10px 4px 0}
+.docked-picker .color-picker-scroll{grid-area:2/1/3/-1;grid-template-columns:minmax(100px,160px) minmax(0,1fr);align-content:start}
+.docked-picker .hue-wheel{grid-area:1/1/3/2;align-self:start;margin:1px auto 0}
+.docked-picker .color-palette-strip{grid-area:1/2;grid-auto-flow:column;grid-template-columns:none;
+  grid-auto-columns:minmax(27px,1fr);padding:2px;overflow-x:auto;scrollbar-width:thin}
+.docked-picker .color-adjustments{grid-area:2/2}
+.docked-picker .color-value{grid-template-columns:34px minmax(0,1fr);gap:5px}
+#colorPickerPanel.side-picker{flex:none;align-self:stretch;width:clamp(244px,38vw,360px);max-height:none;border-radius:0}
+.side-picker .color-picker-scroll{grid-template-columns:minmax(82px,38%) minmax(0,1fr)}
+.side-picker .color-picker-head .icon{min-width:32px;width:32px}
 #colorPaletteMoveHandle{position:absolute;z-index:2;display:grid;place-items:center;width:36px;height:36px;
   min-width:36px;min-height:36px;padding:0;border:1px solid var(--line);border-radius:50%;
   background:var(--surface);box-shadow:0 2px 9px #0003;cursor:move;touch-action:none;
@@ -463,8 +517,17 @@ body:not(.focus):not(.portal) :is(.top-actions,.dock) button:nth-child(even) .ui
 #colorPaletteMoveHandle:active{transform:scale(.94)}
 #colorPaletteMoveHandle[hidden]{display:none}
 #colorPaletteMoveHandle:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-@media(max-width:700px){
-  #colorPickerPanel{bottom:68px}
+@media(max-width:480px){
+  #referenceWindow{width:56%;min-width:140px;height:min(220px,44%);min-height:min(115px,calc(100% - 58px))}
+  .docked-picker .color-picker-scroll{grid-template-columns:minmax(98px,42%) minmax(0,1fr)}
+}
+@media(max-height:520px) and (orientation:landscape){
+  #colorPickerPanel.docked-picker:not(.side-picker){max-height:34dvh}
+  .docked-picker .hue-wheel{width:min(100%,110px)}
+  #referenceWindow{width:min(215px,62%);min-height:min(115px,calc(100% - 58px))}
+}
+@container (max-height:165px) or (max-width:170px){
+  #referenceWindow,#referenceMoveHandle{display:none}
 }
 .ui-icon{fill:currentColor}
 .dark .brand img,.dark .portal-mark img{filter:brightness(0) invert(1)}
