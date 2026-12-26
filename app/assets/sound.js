@@ -2,18 +2,18 @@
 
 const studioSound = (() => {
   const cues = {
-    navigation: ['swipe', .44],
-    pageTurn: ['swipe', .18],
-    pageReveal: ['select', .23],
-    select: ['select', .56],
-    sketch: ['tap', .27],
-    undo: ['back', .62],
-    redo: ['pop', .50],
-    open: ['open', .55],
-    complete: ['complete', .65],
-    save: ['success', .66],
-    preview: ['bubble', .82],
-    enabled: ['toggle-on', .58]
+    navigation: ['swipe', .44, .95],
+    pageTurn: ['swipe', .18, 1],
+    pageReveal: ['check', .23, 1.1],
+    select: ['select', .56, 1],
+    sketch: ['tap', .27, .9],
+    undo: ['swipe', .62, .8],
+    redo: ['pop', .50, 1],
+    open: ['open', .55, 1],
+    complete: ['check', .65, 1],
+    save: ['success', .66, 1],
+    preview: ['bubble', .82, 1],
+    enabled: ['toggleOn', .58, 1]
   };
   function read(key) {
     try { return localStorage.getItem(key); } catch { return null; }
@@ -33,10 +33,10 @@ const studioSound = (() => {
     const now = performance.now();
     if (now - (previous.get(event) ?? -Infinity) < (event === 'sketch' ? 110 : 38)) return;
     try {
-      engine ??= window.Pipiu?.createPipiu({spatial:false, overlap:true, maxPolyphony:3});
-      if (!engine) return;
+      engine ??= window.BeuiSounds;
+      if (!engine || !engine[cue[0]]) return;
       previous.set(event, now);
-      void Promise.resolve(engine.play(cue[0], {volume:cue[1] * volume / 100})).catch(() => {});
+      engine[cue[0]].play({volume:cue[1] * volume / 100,pitch:cue[2]});
     } catch { /* Audio is optional on devices without Web Audio support. */ }
   }
   document.addEventListener('visibilitychange', () => {

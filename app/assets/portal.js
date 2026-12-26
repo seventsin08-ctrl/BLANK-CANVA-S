@@ -36,6 +36,17 @@
     try{return JSON.parse(activePref(key))??fallback;}catch{return fallback;}
   }
   function store(key,value){return activePref(key,JSON.stringify(value))===JSON.stringify(value);}
+  function orderCanvasRecords(records){
+    const saved=read('canvasOrder',[]);
+    if(!Array.isArray(saved))return records;
+    const remaining=new Map(records.map(item=>[item.id,item]));
+    const ordered=[];
+    for(const id of saved){
+      const item=remaining.get(id);
+      if(item){ordered.push(item);remaining.delete(id);}
+    }
+    return [...remaining.values(),...ordered];
+  }
   const stats = read('usageStats',{sessions:0,exports:0,days:{},completed:[]});
   let profile = read('localProfile',null);
   let screen = 'home', slide = 0, lessonIndex = null, lastSection = 'home';
@@ -244,8 +255,9 @@
       '<div><h1 tabindex="-1">Sketchbooks</h1><p id="canvasCount">Your offline canvas library</p></div>'+
       '<div class="library-actions"></div></header>'+
       '<section class="library" aria-label="Canvas library"><div class="library-tools">'+
-      '<div class="library-views" role="group" aria-label="Library view"></div>'+
+      '<div class="library-views" role="radiogroup" aria-label="Library view"></div>'+
       '<label class="library-search"><span>Find a canvas</span><input type="search" id="searchCanvas" placeholder="Search canvases"></label></div>'+
+      '<p class="library-reorder-hint">Hold and drag a canvas to change its place.</p>'+
       '<div id="gallerySelection" class="gallery-selection" hidden></div>'+
       '<div class="project-grid" id="projectCards" aria-live="polite"><p>Loading canvases…</p></div>'+
       '<details class="canvas-trash" id="canvasTrash" hidden><summary>Recently deleted</summary><div id="deletedCards"></div></details></section>'+
@@ -269,11 +281,14 @@
     const grid=$('projectCards');
     const selectionBar=$('gallerySelection');
     let libraryItems=[];
+    let draggedTile=null,draggedOrderChanged=false,suppressCardClickUntil=0;
+    let touchReorder=null;
     function refreshSelection(){
       selectionBar.hidden=!selecting;
       setPressed(selectionButton,selecting);
       selectionButton.lastChild.textContent=selecting?'Done':'Select';
       for(const card of grid.querySelectorAll('.project-card')){
+        card.draggable=!selecting;
         if(selecting)setPressed(card,selected.has(card.dataset.id));
         else card.removeAttribute('aria-pressed');
       }
@@ -308,19 +323,121 @@
       copies.disabled=remove.disabled=!selected.size;
       selectionBar.replaceChildren(count,selectAll,copies,remove);
     }
+    function moveCanvasTile(target,clientX,clientY){
+      if(!draggedTile||!target||target===draggedTile||target.hidden)return;
+      const rect=target.getBoundingClientRect(),middleY=rect.top+rect.height/2;
+      const before=clientY<middleY||
+        Math.abs(clientY-middleY)<rect.height*.25&&clientX<rect.left+rect.width/2;
+      const destination=before?target:target.nextElementSibling;
+      if(destination===draggedTile||destination===draggedTile.nextElementSibling)return;
+      grid.insertBefore(draggedTile,destination);
+      draggedOrderChanged=true;
+    }
+    function finishCanvasReorder(){
+      if(!draggedTile)return;
+      draggedTile.classList.remove('is-dragging');
+      if(draggedOrderChanged){
+        const order=[...grid.querySelectorAll('.canvas-tile')].map(tile=>tile.querySelector('.project-card').dataset.id);
+        if(store('canvasOrder',order)){
+          const byId=new Map(libraryItems.map(item=>[item.id,item]));
+          libraryItems=order.map(id=>byId.get(id)).filter(Boolean);
+          suppressCardClickUntil=Date.now()+500;
+          showToast('Canvas order saved.');
+        }else showToast('Could not save the canvas order.');
+      }
+      draggedTile=null;draggedOrderChanged=false;
+    }
+    grid.addEventListener('dragstart',event=>{
+      const card=event.target.closest('.project-card');
+      const tile=card?.closest('.canvas-tile');
+      if(!tile||selecting)return;
+      if($('searchCanvas').value.trim()){
+        event.preventDefault();showToast('Clear search before reordering canvases.');return;
+      }
+      if(touchReorder){clearTimeout(touchReorder.timer);touchReorder=null;}
+      draggedTile=tile;draggedOrderChanged=false;tile.classList.add('is-dragging');
+      if(event.dataTransfer){
+        event.dataTransfer.effectAllowed='move';
+        event.dataTransfer.setData('text/plain',card.dataset.id);
+      }
+    });
+    grid.addEventListener('dragover',event=>{
+      if(!draggedTile)return;
+      const target=event.target.closest('.canvas-tile');
+      if(!target||target===draggedTile||target.hidden)return;
+      event.preventDefault();
+      if(event.dataTransfer)event.dataTransfer.dropEffect='move';
+      moveCanvasTile(target,event.clientX,event.clientY);
+    });
+    grid.addEventListener('drop',event=>{
+      if(draggedTile)event.preventDefault();
+    });
+    grid.addEventListener('dragend',event=>{
+      finishCanvasReorder();
+    });
+    grid.addEventListener('touchstart',event=>{
+      const card=event.target.closest('.project-card');
+      if(!card||selecting||$('searchCanvas').value.trim()||event.touches.length!==1)return;
+      const touch=event.changedTouches[0],tile=card.closest('.canvas-tile');
+      touchReorder={tile,id:touch.identifier,x:touch.clientX,y:touch.clientY,ready:false,timer:null};
+      touchReorder.timer=setTimeout(()=>{
+        if(!touchReorder||touchReorder.tile!==tile)return;
+        touchReorder.ready=true;draggedTile=tile;draggedOrderChanged=false;tile.classList.add('is-dragging');
+      },420);
+    },{passive:true});
+    grid.addEventListener('touchmove',event=>{
+      if(!touchReorder)return;
+      const touch=[...event.changedTouches].find(point=>point.identifier===touchReorder.id);
+      if(!touch)return;
+      if(!touchReorder.ready){
+        if(Math.hypot(touch.clientX-touchReorder.x,touch.clientY-touchReorder.y)>12){
+          clearTimeout(touchReorder.timer);touchReorder=null;
+        }
+        return;
+      }
+      event.preventDefault();
+      const target=document.elementFromPoint(touch.clientX,touch.clientY)?.closest('.canvas-tile');
+      moveCanvasTile(target,touch.clientX,touch.clientY);
+    },{passive:false});
+    const finishTouchReorder=()=>{
+      if(!touchReorder)return;
+      const ready=touchReorder.ready;clearTimeout(touchReorder.timer);touchReorder=null;
+      if(ready)finishCanvasReorder();
+    };
+    grid.addEventListener('touchend',finishTouchReorder);
+    grid.addEventListener('touchcancel',finishTouchReorder);
     const covers=action('Covers',()=>changeView('covers'),'book','library-view');
     const pages=action('Pages',()=>changeView('pages'),'grid','library-view');
+    const libraryViews=portal.querySelector('.library-views');
+    covers.setAttribute('role','radio');
+    pages.setAttribute('role','radio');
     function changeView(view){
       grid.dataset.view=view;
+      libraryViews.dataset.selectedView=view;
       activePref('galleryView',view);
-      setPressed(covers,view==='covers');setPressed(pages,view==='pages');
+      for(const [value,button] of [['covers',covers],['pages',pages]]){
+        const selected=value===view;
+        button.classList.toggle('active',selected);
+        button.setAttribute('aria-checked',String(selected));
+        button.tabIndex=selected?0:-1;
+      }
     }
     appendActions('.library-views',covers,pages);
+    libraryViews.addEventListener('keydown',event=>{
+      if(!['ArrowLeft','ArrowRight','Home','End'].includes(event.key))return;
+      event.preventDefault();
+      const current=pages.contains(event.target)?1:0;
+      const next=event.key==='Home'?0:event.key==='End'?1:
+        (current+(event.key==='ArrowRight'?1:-1)+2)%2;
+      const button=next?pages:covers;
+      button.focus();
+      button.click();
+    });
     changeView(activePref('galleryView')==='pages'?'pages':'covers');
     const token=renderToken;
     studioReady.then(()=>readProjects(null)).then(records=>{
       if(token!==renderToken||screen!=='home')return;
-      const list=records.filter(item=>!item.deletedAt),deleted=records.filter(item=>item.deletedAt);
+      const list=orderCanvasRecords(records.filter(item=>!item.deletedAt)),deleted=records.filter(item=>item.deletedAt);
       if(!draftProject){
         const index=list.findIndex(item=>item.id===project.id);
         if(index>=0)list[index]=project;else list.unshift(project);
@@ -343,11 +460,12 @@
       for(const item of list){
         const tile=document.createElement('article');tile.className='canvas-tile';tile.dataset.title=item.title.toLocaleLowerCase();
         const card=action('',()=>{
+          if(Date.now()<suppressCardClickUntil)return;
           if(!selecting){openStudio(item);return;}
           if(selected.has(item.id))selected.delete(item.id);else selected.add(item.id);
           refreshSelection();
         },null,'project-card');
-        card.dataset.id=item.id;
+        card.dataset.id=item.id;card.draggable=true;
         card.innerHTML='<span class="sketchbook-cover" aria-hidden="true"><span class="cover-preview"><canvas></canvas></span></span>'+
           '<span class="project-info"><strong></strong><small></small></span>';
         card.style.setProperty('--cover',coverColors[coverFor(item)][1]);
@@ -356,7 +474,10 @@
         const options=iconButton('Options for '+item.title,'more',()=>canvasOptions(item,redraw));
         options.classList.add('canvas-tile-menu');
         tile.append(card,options);grid.append(tile);
-        items.set(tile,item);libraryObserver.observe(tile);
+        if(validCanvasCoverImage(item.coverImage)){
+          const image=document.createElement('img');image.className='cover-image';image.src=item.coverImage;image.alt='';
+          card.querySelector('.cover-preview').replaceChildren(image);
+        }else{items.set(tile,item);libraryObserver.observe(tile);}
       }
       const search=$('searchCanvas');
       search.disabled=!list.length;
@@ -453,38 +574,129 @@
       '<section class="portal-section"><h2>Lesson progress</h2><div class="settings-list">'+lessons.map((item,index)=>
         '<div class="setting-row"><span>'+item.title+'</span><small>'+ (stats.completed.includes(index)?'Completed':'To do')+'</small></div>').join('')+'</div></section>');
   }
+  function validProfilePhoto(source){
+    return typeof source==='string'&&source.length<=512*1024&&
+      /^data:image\/jpeg;base64,[A-Za-z0-9+/]+={0,2}$/.test(source);
+  }
+  function setProfileAvatar(element,source,name){
+    element.replaceChildren();
+    if(validProfilePhoto(source)){
+        const image=document.createElement('img');
+        image.src=source;
+        image.alt=name?'Photo of '+name:'Profile photo';
+        element.append(image);
+    }else element.innerHTML=glyph('user');
+  }
+  async function encodeProfilePhoto(file){
+    if(!file.type.startsWith('image/'))throw Error('Choose an image file.');
+    if(file.size>12*1024*1024)throw Error('Choose an image smaller than 12 MB.');
+    const url=URL.createObjectURL(file);
+    try{
+        const image=await new Promise((resolve,reject)=>{
+          const element=new Image();
+          element.onload=()=>resolve(element);
+          element.onerror=()=>reject(Error('Could not read that image.'));
+          element.src=url;
+        });
+        const width=image.naturalWidth,height=image.naturalHeight,side=Math.min(width,height);
+        if(!side)throw Error('That image has no usable pixels.');
+        const canvas=document.createElement('canvas');
+        canvas.width=320;canvas.height=320;
+        const context=canvas.getContext('2d');
+        if(!context)throw Error('Could not prepare the profile image.');
+        context.fillStyle='#fff';context.fillRect(0,0,320,320);
+        context.drawImage(image,(width-side)/2,(height-side)/2,side,side,0,0,320,320);
+        const photo=canvas.toDataURL('image/jpeg',.82);
+        if(photo.length>512*1024)throw Error('That image could not be reduced enough to save.');
+        return photo;
+    }finally{URL.revokeObjectURL(url);}
+  }
   function profilePage(){
     portal.innerHTML=chrome(heading('PROFILE & ACCOUNT','Your studio profile.','Your profile lives on this device alongside your projects.')+
-      '<section class="profile-card"><span class="profile-avatar">'+glyph('user')+'</span>'+
-      '<div><h2 id="profileName"></h2><p id="profileEmail"></p></div><div class="profile-actions"></div></section>'+
+        '<section class="profile-card"><span class="profile-avatar" id="profileAvatar">'+glyph('user')+'</span>'+
+        '<div class="profile-copy"><h2 id="profileName"></h2><p class="profile-nickname" id="profileNickname" hidden></p><p id="profileEmail"></p></div><div class="profile-actions"></div></section>'+
       '<div class="settings-list"><button class="setting-row" data-plan><span>Studio Plus</span><small>Sample plan '+glyph('forward')+'</small></button></div>');
     $('profileName').textContent=profile?.name??'Guest artist';
+    const nickname=typeof profile?.nickname==='string'?profile.nickname.trim():'';
+    $('profileNickname').textContent=nickname?'@'+nickname:'';
+    $('profileNickname').hidden=!nickname;
     $('profileEmail').textContent=profile?.email??'Local account';
+    setProfileAvatar($('profileAvatar'),profile?.avatar,profile?.name);
     appendActions('.profile-actions',action(profile?'Edit profile':'Create account',()=>navigate('account'),'user','primary portal-button'));
   }
   function account(){
     portal.innerHTML=chrome('<div class="detail-back"></div>'+heading('ON THIS DEVICE',profile?'Edit your profile.':'Create your account.','Set up an offline profile for your studio. Your details stay on this device.')+
-      '<form class="account-form" id="accountForm"><label for="accountName">Name</label><input id="accountName" maxlength="60" required autocomplete="name"><label for="accountEmail">Email <small>Optional</small></label><input id="accountEmail" type="email" maxlength="120" autocomplete="email" inputmode="email"><button class="primary portal-button" type="submit">'+
+        '<form class="account-form" id="accountForm"><label for="accountName">Name</label><input id="accountName" maxlength="60" required autocomplete="name"><label for="accountNickname">Nickname <small>Optional</small></label><input id="accountNickname" maxlength="40" autocomplete="nickname">'+
+        '<label for="accountEmail">Email <small>Optional</small></label><input id="accountEmail" type="email" maxlength="120" autocomplete="email" inputmode="email">'+
+        '<div class="account-photo"><span class="profile-avatar" id="accountPhotoPreview">'+glyph('user')+'</span><div class="account-photo-copy"><strong>Profile photo <small>Optional</small></strong>'+
+        '<div class="account-photo-actions"><button class="portal-button" type="button" id="chooseProfilePhoto">Choose image</button><button class="portal-button subtle" type="button" id="removeProfilePhoto" hidden>Remove</button></div>'+
+        '<small>Images up to 12 MB are cropped and saved only on this device.</small></div><input id="accountPhoto" type="file" accept="image/*" hidden></div>'+
+        '<button class="primary portal-button" type="submit">'+
       (profile?'Save profile':'Create account')+'</button></form>');
     appendActions('.detail-back',action('Back to profile',()=>navigate('profile'),'back','portal-button subtle'));
     $('accountName').value=profile?.name??'';
+    $('accountNickname').value=profile?.nickname??'';
     $('accountEmail').value=profile?.email??'';
+    let avatar=validProfilePhoto(profile?.avatar)?profile.avatar:'';
+    const photoInput=$('accountPhoto'),removePhoto=$('removeProfilePhoto');
+    const preview=()=>setProfileAvatar($('accountPhotoPreview'),avatar,profile?.name);
+    preview();removePhoto.hidden=!avatar;
+    $('chooseProfilePhoto').onclick=()=>photoInput.click();
+    removePhoto.onclick=()=>{avatar='';photoInput.value='';preview();removePhoto.hidden=true;};
+    photoInput.onchange=async()=>{
+        const file=photoInput.files?.[0];
+        if(!file)return;
+        try{
+          avatar=await encodeProfilePhoto(file);
+          preview();removePhoto.hidden=false;
+        }catch(error){
+          showToast(error instanceof Error?error.message:'Could not load the profile photo.');
+        }finally{photoInput.value='';}
+    };
     $('accountName').oninput=()=>{$('accountName').setCustomValidity('');};
     $('accountForm').onsubmit=event=>{
       event.preventDefault();
       const name=$('accountName').value.trim();
       if(!name){$('accountName').setCustomValidity('Enter your name.');$('accountName').reportValidity();return;}
-      const next={name,email:$('accountEmail').value.trim()};
+        const next={name,nickname:$('accountNickname').value.trim(),email:$('accountEmail').value.trim()};
+        if(avatar)next.avatar=avatar;
       if(!store('localProfile',next)){showToast('Could not save your profile on this device.');return;}
       profile=next;navigate('profile');showToast('Profile saved on this device.');
     };
   }
   function settings(){
+    const accentChoices=[
+      ['neutral','Neutral','#171717'],['blue','Blue','#1d4ed8'],['violet','Violet','#6d28d9'],
+      ['green','Green','#15803d'],['rose','Rose','#be123c'],['amber','Amber','#92400e']
+    ];
+    const appearanceMode=currentAppearanceMode();
+    const savedAccent=activePref('uiAccent');
+    const selectedAccent=accentChoices.some(([value])=>value===savedAccent)?savedAccent:'blue';
+    const savedGlass=activePref('glassStrength');
+    const glassStrength=['subtle','balanced','strong'].includes(savedGlass)?savedGlass:'balanced';
+    const savedPalette=activePref('colorPaletteShape');
+    const paletteShape=['circle','triangle','box'].includes(savedPalette)?savedPalette:'circle';
+    const paletteSelectorEnabled=activePref('colorPaletteSelectorEnabled')!=='no';
+    const floatingPaletteEnabled=activePref('floatingColorPaletteEnabled')!=='no';
     portal.innerHTML=chrome(heading('SETTINGS','Set up your workspace.','Choose how the app looks and review the controls.')+
+      '<section class="appearance-card" aria-labelledby="appearanceHeading"><div class="appearance-heading">'+
+      '<div><h2 id="appearanceHeading">Appearance</h2><p>Choose your colors and glass blur. Drawing surfaces stay blur-free for smooth strokes.</p></div></div>'+
+      '<label class="setting-row"><span>Interface theme</span><select id="appearanceMode" aria-label="Interface theme">'+
+      '<option value="system">System</option><option value="light">Light</option><option value="dark">Dark</option></select></label>'+
+      '<fieldset class="appearance-palette"><legend>Accent color</legend><div class="appearance-swatches" id="appearanceAccents" role="radiogroup" aria-label="Accent color">'+
+      accentChoices.map(([value,label,color])=>'<button type="button" class="appearance-swatch" role="radio" data-accent-choice="'+value+
+        '" aria-checked="'+String(value===selectedAccent)+'" tabindex="'+(value===selectedAccent?'0':'-1')+
+        '"><span class="appearance-swatch-dot" aria-hidden="true" style="--swatch-color:'+color+'"></span><span>'+label+'</span></button>').join('')+
+      '</div></fieldset>'+
+      '<label class="setting-row"><span>Glass strength</span><select id="glassStrength" aria-label="Glass strength">'+
+      '<option value="subtle">Subtle</option><option value="balanced">Balanced</option><option value="strong">Strong</option></select></label>'+
+      '<label class="setting-row"><span>Color palette shape selector</span><input type="checkbox" id="colorPaletteSelectorEnabled"></label>'+
+      '<label class="setting-row" id="colorPaletteShapeRow"><span>Color palette shape</span><select id="colorPaletteShape" aria-label="Color palette shape">'+
+      '<option value="circle">Circle</option><option value="triangle">Triangle</option><option value="box">Box</option></select></label>'+
+      '<label class="setting-row"><span>Floating color palette</span><input type="checkbox" id="floatingColorPaletteEnabled"></label></section>'+
       '<div class="settings-list"><button class="setting-row" id="settingsBackup"><span>Backup &amp; restore</span>'+glyph('forward')+'</button>'+
       '<button class="setting-row" id="settingsShortcuts"><span>Brush tray &amp; focus dock</span>'+glyph('forward')+'</button>'+
       '<button class="setting-row" id="settingsFiles"><span>File locations</span>'+glyph('forward')+'</button>'+
-      '<label class="setting-row"><span>Dark mode</span><input type="checkbox" id="portalDark"></label>'+
       '<label class="setting-row"><span>Draw with a finger</span><input type="checkbox" id="fingerDrawing"></label>'+
       '<label class="setting-row"><span>Preferred hand</span><select id="dockHand" aria-label="Preferred hand"><option value="right">Right</option><option value="left">Left</option></select></label>'+
       '<label class="setting-row"><span>Sound effects</span><input type="checkbox" id="soundEnabled"></label>'+
@@ -495,12 +707,62 @@
       '<button class="setting-row" id="settingsProfile"><span>Profile &amp; account</span>'+glyph('forward')+'</button>'+
       '<button class="setting-row" data-plan><span>Studio Plus example</span>'+glyph('forward')+'</button>'+
       '<button class="setting-row" id="settingsLegal"><span>About &amp; legal</span>'+glyph('forward')+'</button>'+
-      '<div class="setting-row"><span>Version</span><small>1.15.10</small></div></div>');
+      '<div class="setting-row"><span>Version</span><small>1.15.27</small></div></div>');
     $('settingsBackup').onclick=()=>{backupFrom='settings';navigate('backup');};
     $('settingsShortcuts').onclick=()=>navigate('shortcutSettings');
     $('settingsFiles').onclick=showFileLocations;
-    $('portalDark').checked=document.documentElement.classList.contains('dark');
-    $('portalDark').onchange=toggleTheme;
+    const themeControl=$('appearanceMode'),glassControl=$('glassStrength');
+    themeControl.value=appearanceMode;
+    themeControl.onchange=()=>{
+      if(!setAppearanceMode(themeControl.value))themeControl.value=currentAppearanceMode();
+    };
+    glassControl.value=glassStrength;
+    glassControl.onchange=()=>{
+      if(!setGlassStrength(glassControl.value))glassControl.value=activePref('glassStrength')??'balanced';
+    };
+    const paletteControl=$('colorPaletteShape');
+    paletteControl.value=paletteShape;
+    const paletteSelectorControl=$('colorPaletteSelectorEnabled');
+    paletteSelectorControl.checked=paletteSelectorEnabled;
+    $('colorPaletteShapeRow').hidden=!paletteSelectorEnabled;
+    paletteControl.onchange=()=>{
+      if(!setColorPaletteShape(paletteControl.value))paletteControl.value=activePref('colorPaletteShape')??'circle';
+    };
+    paletteSelectorControl.onchange=()=>{
+      if(!setColorPaletteSelectorEnabled(paletteSelectorControl.checked)){
+        paletteSelectorControl.checked=activePref('colorPaletteSelectorEnabled')!=='no';
+        return;
+      }
+      $('colorPaletteShapeRow').hidden=!paletteSelectorControl.checked;
+    };
+    const floatingPaletteControl=$('floatingColorPaletteEnabled');
+    floatingPaletteControl.checked=floatingPaletteEnabled;
+    floatingPaletteControl.onchange=()=>{
+      if(!setFloatingColorPaletteEnabled(floatingPaletteControl.checked))
+        floatingPaletteControl.checked=activePref('floatingColorPaletteEnabled')!=='no';
+    };
+    const accentGroup=$('appearanceAccents'),accentButtons=[...accentGroup.querySelectorAll('.appearance-swatch')];
+    function chooseAccent(button){
+      if(!setAppearanceAccent(button.dataset.accentChoice))return;
+      for(const item of accentButtons){
+        const selected=item===button;
+        item.setAttribute('aria-checked',String(selected));
+        item.tabIndex=selected?0:-1;
+      }
+    }
+    accentGroup.addEventListener('click',event=>{
+      const button=event.target.closest('.appearance-swatch');
+      if(button)chooseAccent(button);
+    });
+    accentGroup.addEventListener('keydown',event=>{
+      if(!['ArrowLeft','ArrowRight','Home','End'].includes(event.key))return;
+      event.preventDefault();
+      const current=accentButtons.indexOf(document.activeElement);
+      const next=event.key==='Home'?0:event.key==='End'?accentButtons.length-1:
+        (current+(event.key==='ArrowRight'?1:-1)+accentButtons.length)%accentButtons.length;
+      accentButtons[next].focus();
+      accentButtons[next].click();
+    });
     $('fingerDrawing').checked=fingerDrawing;
     $('fingerDrawing').onchange=event=>setFingerDrawing(event.target.checked);
     $('dockHand').value=activePref('dockHand')??'right';
@@ -635,7 +897,7 @@
           const restored=await restoreWorkspace(archive);
           Object.assign(stats,read('usageStats',stats));
           profile=read('localProfile',profile);
-          setTheme(activePref('dark')==='yes');
+          applyAppearance(true);
           setHandedness(activePref('dockHand')??'right');
           setFingerDrawing(activePref('fingerDrawing')!=='no');
           studioSound.setEnabled(activePref('soundEnabled')!=='false');
@@ -676,7 +938,7 @@
         [
           "Third-party software",
           [
-            "The bundled Pipiu sound library remains available under its own MIT license. BlankCanvas’s terms do not limit the rights granted by that license or any other applicable third-party license."
+            "Selected sounds adapted from the beUI Sound Kit remain available under its own MIT license. BlankCanvas’s terms do not limit the rights granted by that license or any other applicable third-party license."
           ]
         ],
         [
@@ -693,7 +955,7 @@
         [
           "What stays on your device",
           [
-            "The Android app stores artwork, imported reference images, settings, and any optional profile name and email on your device. Its local progress counters include app sessions, completed lessons, and exports.",
+            "The Android app stores artwork, imported reference images, settings, and any optional profile name, nickname, email, and photo on your device. Its local progress counters include app sessions, completed lessons, and exports.",
             "The Android app works offline and does not request Internet access. It does not send those records to BlackGate. Studio Plus is a demonstration and does not process payments."
           ]
         ],
@@ -714,19 +976,19 @@
   ];
   function legal(){
     portal.innerHTML=chrome('<div class="detail-back"></div>'+
-      heading('BLACKGATE OFFICIAL APPS','About &amp; legal','BlankCanvas 1.15.10 · Updated December 2026')+
+      heading('BLACKGATE OFFICIAL APPS','About &amp; legal','BlankCanvas 1.15.27 · Updated December 2026')+
       '<div class="legal-content"><section><h2>Special thanks to Rain (雨)</h2>'+
       '<p>Thank you for testing BlankCanvas and sharing five suggestions from your drawing workflow.</p>'+
       artistSuggestions+'<p>'+artistProfile+'</p></section>'+
       legalSections.map(([title,sections])=>'<section><h2>'+title+'</h2>'+
         sections.map(([heading,paragraphs])=>'<h3>'+heading+'</h3>'+paragraphs.map(p=>'<p>'+p+'</p>').join('')).join('')+'</section>').join('')+
-      '<section><h2>Credits</h2><p>Uicons by <a href="https://www.flaticon.com/uicons">Flaticon</a></p></section></div>');
+      '<section><h2>Credits</h2><p>Free solid icons from <a href="https://icons.beui.dev/icons/solid">beUI Icons</a>, with original BlankCanvas SVGs for other tools.</p><p>Sounds adapted from the <a href="https://beui.dev/sounds">beUI Sound Kit</a> by Saurabh Chauhan, under the <a href="vendor/beui-sounds-LICENSE.txt">MIT license</a>.</p><p>Uicons by <a href="https://www.flaticon.com/uicons">Flaticon</a></p></section></div>');
     appendActions('.detail-back',action('Back to settings',()=>navigate('settings'),'back','portal-button subtle'));
   }
   function plan(){
     portal.innerHTML=chrome('<div class="plan-card"><div class="plan-emblem">'+glyph('cube')+'</div>'+
-      heading('SAMPLE PAYWALL','Studio Plus.','An example of how a future paid plan could appear.')+
-      '<div class="plan-price"><strong>$4.99</strong><span> / month</span></div>'+
+      heading('SAMPLE PAYWALL','Studio Plus.','Studio Plus is free to use. Checkout is only a preview.')+
+      '<div class="plan-price"><strong class="plan-price-old">$4.99</strong><span> / month</span><span class="plan-free-badge">FREE USE</span></div>'+
       '<ul><li>'+glyph('check')+' Extended brush collections</li><li>'+glyph('check')+' More reference tools</li><li>'+glyph('check')+' More canvas presets</li></ul>'+
       '<div class="plan-actions"></div><p class="plan-note">Preview only. Payments and subscriptions are disabled.</p></div>');
     appendActions('.plan-actions',action('Preview checkout',()=>showToast('Sample checkout. No payment was taken.'),'forward','primary portal-button'),

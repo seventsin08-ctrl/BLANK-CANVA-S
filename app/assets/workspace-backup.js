@@ -2,11 +2,14 @@
 
 const workspacePreferenceValues={
   dark:['yes','no'],dockHand:['left','right'],fingerDrawing:['yes','no'],
-  soundEnabled:['true','false'],galleryView:['covers','pages'],welcomeComplete:['yes','no']
+  soundEnabled:['true','false'],galleryView:['covers','pages'],welcomeComplete:['yes','no'],
+  appearanceMode:['system','light','dark'],uiAccent:['neutral','blue','violet','green','rose','amber'],
+  glassStrength:['subtle','balanced','strong'],colorPaletteShape:['circle','triangle','box'],
+  colorPaletteSelectorEnabled:['yes','no'],floatingColorPaletteEnabled:['yes','no']
 };
 const workspacePreferenceKeys=[...Object.keys(workspacePreferenceValues),
   'soundVolume','usageStats','localProfile','customBrushes','swatchPalettes','brushSizes','strokeStabilizer',
-  'trayFavorites','focusShortcuts','focusPosition'];
+  'trayFavorites','focusShortcuts','focusPosition','referenceWindowPosition','colorPalettePosition','canvasOrder'];
 const validBackupId=value=>typeof value==='string'&&/^[a-z0-9:-]{1,140}$/i.test(value);
 const validCount=value=>Number.isSafeInteger(value)&&value>=0&&value<Number.MAX_SAFE_INTEGER;
 const validHex=value=>typeof value==='string'&&/^#[a-f0-9]{6}$/i.test(value);
@@ -29,7 +32,10 @@ function validateWorkspacePreferences(source){
           plainRecord(value.days)&&Object.entries(value.days).every(([date,count])=>/^\d{4}-\d{1,2}-\d{1,2}$/.test(date)&&validCount(count))&&
           Array.isArray(value.completed)&&value.completed.every(index=>validCount(index)&&index<100),
         localProfile:()=>plainRecord(value)&&typeof value.name==='string'&&value.name.length<=60&&
-          typeof value.email==='string'&&value.email.length<=120,
+          typeof value.email==='string'&&value.email.length<=120&&
+          (value.nickname===undefined||typeof value.nickname==='string'&&value.nickname.length<=40)&&
+          (value.avatar===undefined||typeof value.avatar==='string'&&value.avatar.length<=512*1024&&
+            /^data:image\/jpeg;base64,[A-Za-z0-9+/]+={0,2}$/.test(value.avatar)),
         customBrushes:()=>plainRecord(value)&&Object.entries(value).every(([id,brush])=>validBackupId(id)&&
           plainRecord(brush)&&Object.hasOwn(brushes,brush.base)&&typeof brush.name==='string'&&
           brush.name.length<=140&&Number.isFinite(brush.size)&&brush.size>=1&&brush.size<=240&&
@@ -43,7 +49,10 @@ function validateWorkspacePreferences(source){
         trayFavorites:()=>Array.isArray(value)&&value.every(id=>validBackupId(id)&&/^(brush|tool):/.test(id)),
         focusShortcuts:()=>Array.isArray(value)&&value.length<=focusShortcutLimit&&
           value.every(id=>validBackupId(id)&&/^(brush|tool|action):/.test(id)),
-        focusPosition:()=>value===null||plainRecord(value)&&[value.x,value.y].every(n=>Number.isFinite(n)&&n>=0&&n<=1)
+        focusPosition:()=>value===null||plainRecord(value)&&[value.x,value.y].every(n=>Number.isFinite(n)&&n>=0&&n<=1),
+        referenceWindowPosition:()=>value===null||plainRecord(value)&&[value.x,value.y].every(n=>Number.isFinite(n)&&n>=0&&n<=1),
+        colorPalettePosition:()=>value===null||plainRecord(value)&&[value.x,value.y].every(n=>Number.isFinite(n)&&n>=0&&n<=1),
+        canvasOrder:()=>Array.isArray(value)&&value.length<=10000&&new Set(value).size===value.length&&value.every(validBackupId)
       };
       if(!checks[key]())throw Error('Invalid preference');
     }

@@ -250,7 +250,9 @@ public final class StudioActivity extends Activity {
                     .replace("<link rel=\"stylesheet\" href=\"studio.css\">",
                             "<style>" + readAsset("studio.css") + "</style>")
                     .replace("<link rel=\"stylesheet\" href=\"portal.css\">",
-                            "<style>" + readAsset("portal.css") + "</style>");
+                            "<style>" + readAsset("portal.css") + "</style>")
+                    .replace("<link rel=\"stylesheet\" href=\"glass.css\">",
+                            "<style>" + readAsset("glass.css") + "</style>");
             studio.loadDataWithBaseURL(START_PAGE, inlineStudioScripts(page), "text/html", "UTF-8", START_PAGE);
         } catch (IOException unavailable) {
             showStartupFailure();

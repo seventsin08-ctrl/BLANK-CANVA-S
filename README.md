@@ -45,11 +45,13 @@
 | **1.15.21 Preview** — different signing key | [Read warning and download](https://github.com/seventsin08-ctrl/BLANK-CANVA-S/releases/tag/v1.15.21-preview) |
 
 > [!WARNING]
-> **v1.15.21 is not an in-place update for the previous stable build.** It uses a different signing key, so Android will reject it over an existing older installation. Export a studio backup and individual editable canvases to a folder outside the app before uninstalling. Uninstalling may erase saved artwork. Keep the stable version if you cannot verify your backups.
+> **Stable 1.15.27 updates previous stable installs in place.** The 1.15.21 and 1.15.26 previews use a separate signing key. If you are switching between the preview and stable builds, export a studio backup and editable canvases to a folder outside the app and verify the backups before uninstalling. Uninstalling can erase saved artwork.
 
 Both APKs target Android 8.0 or newer. Open the APK on Android. If prompted, allow your file manager or browser to install apps from that source. [All releases and previous APKs](https://github.com/seventsin08-ctrl/BLANK-CANVA-S/releases)
 
 ## What's new
+
+**1.15.27 stable** adds the fixed triangle color picker, clean erasing, two-second layer reordering, and smoother drawing on crowded canvases. [Release notes and screenshots](https://github.com/seventsin08-ctrl/BLANK-CANVA-S/releases/tag/v1.15.27)
 
 **1.15.21 preview** — updated interface, appearance controls, and reference-image workflows. The release notes describe improvements to drawing performance, profile customization, sketchbook covers and ordering, and navigation.
 
@@ -210,19 +212,17 @@ Special thanks to Rain (雨) for testing BlankCanvas. Her **five suggestions** h
 
 ## Sound effects
 
-BlankCanvas bundles [Pipiu](https://pipiu.madebyallen.fun/playground/) by Allen Labrague and contributors. The procedural effects work offline, and you can preview, mute, or adjust them in **Settings**. The bundled library is [MIT-licensed](app/assets/vendor/pipiu-LICENSE.txt).
+BlankCanvas uses offline sound effects adapted from the [beUI Sound Kit](https://beui.dev/sounds) by Saurabh Chauhan. Preview, mute, or adjust the effects in **Settings**. See the bundled [MIT license](app/assets/vendor/beui-sounds-LICENSE.txt).
 
 ## Build from source
 
-The source-building instructions below apply to the repository's stable source. The v1.15.21 preview is an owner-supplied binary, not a matching source release.
-
-Install a JDK, Android SDK Platform 35, and Build Tools 35.0.0. Set `ANDROID_SDK_ROOT` to the SDK directory and run:
+Install a JDK, Android SDK Platform 35, and Build Tools 35.0.0. Set `ANDROID_SDK_ROOT` to the SDK directory. To build the APK for signing in the original 1.15.26 build environment, run:
 
 ```sh
-./build-apk.sh
+./build-apk.sh --unsigned
 ```
 
-The signed sideload APK is written to `build/apk/BlankCanvas.apk`. The script creates and reuses a local Android debug keystore by default. To use a different key, set `BLANKCANVAS_KEYSTORE`, `BLANKCANVAS_KEY_ALIAS`, `BLANKCANVAS_STORE_PASSWORD`, and `BLANKCANVAS_KEY_PASSWORD`. Use the same signing key for updates to an existing installation.
+The unsigned APK is written to `build/apk/aligned.apk`. For a signed update, configure `BLANKCANVAS_KEYSTORE`, `BLANKCANVAS_KEY_ALIAS`, `BLANKCANVAS_STORE_PASSWORD`, and `BLANKCANVAS_KEY_PASSWORD` securely and run `./build-apk.sh`. The script checks the keystore certificate against the certificate of the supplied 1.15.26 APK before writing `build/apk/BlankCanvas.apk`.
 
 For desktop development, serve the bundled assets locally:
 

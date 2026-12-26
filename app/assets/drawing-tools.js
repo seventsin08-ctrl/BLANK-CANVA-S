@@ -212,7 +212,7 @@ async function applyRegion(){
     if(!toolLayerIsCurrent(current)){
       showToast('The layer changed. Select the area again.');return;
     }
-    history();layer.ops=[...layer.ops,op];changed();
+    history();layer.ops=appendOps(layer.ops,[op]);changed();
   }catch{showToast('Could not apply the transform.');}
 }
 
@@ -317,7 +317,7 @@ async function fillAt(point){
   if(px<0||py<0||px>=w||py>=h){showToast('Tap inside the artwork bounds to fill.');return;}
   if(w*h>10000000||Math.max(w,h)>4096){showToast('This artwork is too large to fill at once.');return;}
   if(!item.layers.some(l=>l.visible&&l.opacity>0&&(l.sample||l.ops.length))){
-    history();layer.ops=[...layer.ops,filledRectangle(x,y,w,h,fillColor)];changed();return;
+    history();layer.ops=appendOps(layer.ops,[filledRectangle(x,y,w,h,fillColor)]);changed();return;
   }
   const scene=()=>item.layers.flatMap(l=>[l.id,l.ops,l.visible,l.opacity,l.blend]);
   const signature=scene();
@@ -355,7 +355,7 @@ async function fillAt(point){
       op={type:'image',src,x:left,y:top,w:result.w,h:result.h};
     }else op=filledRectangle(left,top,result.w,result.h,fillColor);
     if(!current()){showToast('The canvas changed. Tap again to fill.');return;}
-    history();layer.ops=[...layer.ops,op];changed();
+    history();layer.ops=appendOps(layer.ops,[op]);changed();
   }catch{showToast('Could not fill this area.');}
   finally{fillInProgress=false;}
 }
@@ -604,7 +604,7 @@ async function lassoCopyPixels(state){
 }
 
 function appendLassoOps(state,...ops){
-  clearRegion();history();state.layer.ops=[...state.ops,...ops];changed();
+  clearRegion();history();state.layer.ops=appendOps(state.ops,ops);changed();
 }
 async function encodeLassoBitmap(bitmap,type,x,y){
   const src=await rasterSource(bitmap);

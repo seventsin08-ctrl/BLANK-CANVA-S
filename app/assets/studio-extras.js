@@ -90,7 +90,7 @@ async function applyLayerFilter(key){
     g.drawImage(canvas,0,0);
     const op=await encodeLassoBitmap(result,'raster-replace',x,y);
     if(!toolLayerIsCurrent(state))return;
-    history();state.layer.ops=[...state.ops,op];changed();showToast(layerFilters[key][0]+' applied.');
+    history();state.layer.ops=appendOps(state.ops,[op]);changed();showToast(layerFilters[key][0]+' applied.');
   }catch{showToast('Could not filter this layer.');}
 }
 
@@ -134,24 +134,30 @@ async function paintEffect(state,points,mode,radius,strength){
       g.globalCompositeOperation='lighter';g.drawImage(patch,0,0);
     }else{
       const diameter=Math.ceil(radius*2),sample=makeBuffer(diameter,diameter),pen=sample.getContext('2d');
+      const smudgePoint=(source,destination)=>{
+        const sx=source.x-x-radius,sy=source.y-y-radius;
+        resetContext(pen,diameter,diameter);
+        pen.drawImage(canvas,-sx,-sy);
+        const fade=pen.createRadialGradient(radius,radius,0,radius,radius,radius);
+        fade.addColorStop(0,'#000');fade.addColorStop(1,'#0000');
+        pen.globalCompositeOperation='destination-in';pen.fillStyle=fade;pen.fillRect(0,0,diameter,diameter);
+        g.globalAlpha=strength*.74;
+        g.drawImage(sample,destination.x-x-radius,destination.y-y-radius);
+      };
+      if(points.length===1)smudgePoint(points[0],points[0]);
       for(let i=1;i<points.length;i++){
         const a=points[i-1],b=points[i],dx=b.x-a.x,dy=b.y-a.y;
         const steps=Math.max(1,Math.ceil(Math.hypot(dx,dy)/Math.max(2,radius*.65)));
         for(let n=1;n<=steps;n++){
-          const px=a.x+dx*n/steps-x,py=a.y+dy*n/steps-y;
-          const sx=px-dx/steps-radius,sy=py-dy/steps-radius;
-          resetContext(pen,diameter,diameter);
-          pen.drawImage(canvas,-sx,-sy);
-          const fade=pen.createRadialGradient(radius,radius,0,radius,radius,radius);
-          fade.addColorStop(0,'#000');fade.addColorStop(1,'#0000');
-          pen.globalCompositeOperation='destination-in';pen.fillStyle=fade;pen.fillRect(0,0,diameter,diameter);
-          g.globalAlpha=strength*.74;g.drawImage(sample,px-radius,py-radius);
+          const t=n/steps;
+          smudgePoint({x:a.x+dx*(t-1/steps),y:a.y+dy*(t-1/steps)},
+            {x:a.x+dx*t,y:a.y+dy*t});
         }
       }
     }
     const op=await encodeLassoBitmap(canvas,'raster-replace',x,y);
     if(!toolLayerIsCurrent(state))return;
-    history();state.layer.ops=[...state.ops,op];changed();
+    history();state.layer.ops=appendOps(state.ops,[op]);changed();
   }catch{showToast('Could not apply this stroke.');}
 }
 

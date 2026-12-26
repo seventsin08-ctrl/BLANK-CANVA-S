@@ -23,9 +23,11 @@ signature = subprocess.check_output(
     [tools / "apksigner", "verify", "--print-certs", apk], text=True
 )
 fingerprints = re.findall(r"certificate SHA-256 digest: ([0-9a-fA-F]+)", signature)
-expected = Path("release/signer.sha256").read_text().strip().lower()
+version_signer = Path(f"release/signer-{version}.sha256")
+signer_record = version_signer if version_signer.is_file() else Path("release/signer.sha256")
+expected = signer_record.read_text().strip().lower()
 if [fingerprint.lower() for fingerprint in fingerprints] != [expected]:
-    sys.exit("The APK must use the existing BlankCanvas signing certificate.")
+    sys.exit("The APK must use the BlankCanvas signing certificate required for this version.")
 
 changelog = Path("CHANGELOG.md").read_text()
 notes = re.search(r"^## " + re.escape(version) + r"\s*\n(.*?)(?=^## |\Z)", changelog, re.M | re.S)

@@ -1,5 +1,15 @@
 # BlankCanvas releases
 
+## 1.15.27
+
+**Android update compatibility.** This release uses the same signing key as stable 1.15.10 and earlier stable builds. If you installed the 1.15.26 preview, export a studio backup outside the app and verify it before uninstalling the preview and installing this release. Uninstalling can erase saved canvases.
+
+- Based on the artwork tools and interface from the supplied BlankCanvas 1.15.26 Android build.
+- The triangle color picker keeps hue selection on the outer ring and places saturation and brightness in a separate, correctly aligned triangle.
+- Both the Eraser tool and stylus eraser remove ink without leaving a stuck stroke or picking up the active brush’s texture.
+- Hold a layer for two seconds, then drag it up or down. The layer panel scrolls at its edges during a drag.
+- Keep rendered layers in memory during zoomed drawing and reuse them during small pans and rotations. Layer thumbnails also reuse rendered artwork.
+
 ## 1.15.10
 
 - Real Time stabilization preserves deliberate corners at high strength and shows the stroke tip while the pen is down.

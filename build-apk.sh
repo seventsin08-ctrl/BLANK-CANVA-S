@@ -12,18 +12,18 @@ fi
 
 out="$PWD/build/apk"
 mkdir -p "$out/classes" "$out/dex"
-keystore=${BLANKCANVAS_KEYSTORE:-"$out/debug.keystore"}
-alias=${BLANKCANVAS_KEY_ALIAS:-androiddebugkey}
-if [[ -z ${BLANKCANVAS_KEYSTORE:-} ]]; then
-  export BLANKCANVAS_STORE_PASSWORD=android BLANKCANVAS_KEY_PASSWORD=android
-  if [[ ! -f "$keystore" ]]; then
-    keytool -genkeypair -keystore "$keystore" -storepass:env BLANKCANVAS_STORE_PASSWORD \
-      -keypass:env BLANKCANVAS_KEY_PASSWORD -alias "$alias" -keyalg RSA -keysize 2048 \
-      -validity 10000 -dname 'CN=Android Debug,O=Android,C=US'
+if [[ ${1:-} != --unsigned ]]; then
+  keystore=${BLANKCANVAS_KEYSTORE:?Supply the 1.15.26 signing keystore, or use --unsigned}
+  alias=${BLANKCANVAS_KEY_ALIAS:?Supply the signing key alias}
+  : "${BLANKCANVAS_STORE_PASSWORD:?Supply the signing keystore password as an environment variable}"
+  : "${BLANKCANVAS_KEY_PASSWORD:?Supply the signing key password as an environment variable}"
+  certificate=$(keytool -exportcert -keystore "$keystore" -alias "$alias" \
+    -storepass:env BLANKCANVAS_STORE_PASSWORD | sha256sum)
+  if [[ ${certificate%% *} != "$(< release/signer.sha256)" ]]; then
+    printf 'The keystore certificate does not match BlankCanvas 1.15.26.\n' >&2
+    exit 1
   fi
 fi
-: "${BLANKCANVAS_STORE_PASSWORD:?Supply the signing keystore password as an environment variable}"
-: "${BLANKCANVAS_KEY_PASSWORD:?Supply the signing key password as an environment variable}"
 
 if [[ -n ${ECJ_JAR:-} ]]; then
   compiler=(java -jar "$ECJ_JAR" -nowarn -proc:none -source 8 -target 8)
@@ -41,6 +41,11 @@ mapfile -t classfiles < <(find "$out/classes" -name '*.class' | sort)
   zip -q "$out/unsigned.apk" classes.dex
 )
 "$tools/zipalign" -f 4 "$out/unsigned.apk" "$out/aligned.apk"
+if [[ ${1:-} == --unsigned ]]; then
+  "$tools/zipalign" -c 4 "$out/aligned.apk"
+  printf '\nUnsigned APK: %s\n' "$out/aligned.apk"
+  exit 0
+fi
 "$tools/apksigner" sign --ks "$keystore" --ks-key-alias "$alias" \
   --ks-pass env:BLANKCANVAS_STORE_PASSWORD --key-pass env:BLANKCANVAS_KEY_PASSWORD \
   --v4-signing-enabled false --out "$out/BlankCanvas.apk" "$out/aligned.apk"
