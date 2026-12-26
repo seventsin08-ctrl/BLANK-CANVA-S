@@ -1,5 +1,10 @@
 # BlankCanvas releases
 
+## 1.15.29
+
+- The triangle color picker is upright and centered inside the hue ring. The top point shows the selected hue, and the bottom corners blend toward white and black.
+- Touch selection and the color marker follow the new triangle. This build uses the same signing key as stable 1.15.28.
+
 ## 1.15.28
 
 - Drag the six-dot grip on any layer to move it directly between layers, to the top, or to the bottom. A drop line marks the new position, and the layer panel scrolls during a long drag.

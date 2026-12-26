@@ -45,11 +45,13 @@
 | **1.15.21 Preview** — different signing key | [Read warning and download](https://github.com/seventsin08-ctrl/BLANK-CANVA-S/releases/tag/v1.15.21-preview) |
 
 > [!WARNING]
-> **Stable 1.15.28 updates previous stable installs in place.** The 1.15.21 and 1.15.26 previews use a separate signing key. If you are switching between the preview and stable builds, export a studio backup and editable canvases to a folder outside the app and verify the backups before uninstalling. Uninstalling can erase saved artwork.
+> **Stable 1.15.29 updates previous stable installs in place.** The 1.15.21 and 1.15.26 previews use a separate signing key. If you are switching between the preview and stable builds, export a studio backup and editable canvases to a folder outside the app and verify the backups before uninstalling. Uninstalling can erase saved artwork.
 
 Both APKs target Android 8.0 or newer. Open the APK on Android. If prompted, allow your file manager or browser to install apps from that source. [All releases and previous APKs](https://github.com/seventsin08-ctrl/BLANK-CANVA-S/releases)
 
 ## What's new
+
+**1.15.29 stable** centers the upright color triangle inside the hue ring. [Release notes and screenshots](https://github.com/seventsin08-ctrl/BLANK-CANVA-S/releases/tag/v1.15.29)
 
 **1.15.28 stable** adds drag grips that move layers directly to any spot in the stack. [Release notes and screenshots](https://github.com/seventsin08-ctrl/BLANK-CANVA-S/releases/tag/v1.15.28)
 

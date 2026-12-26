@@ -443,8 +443,9 @@ body:not(.focus):not(.portal) :is(.top-actions,.dock) button:nth-child(even) .ui
 .hue-wheel.palette-box::before{border-radius:3px}
 .color-surface{position:absolute;inset:24%;touch-action:none;border-radius:3px;
   background:linear-gradient(to top,#000,transparent),linear-gradient(to right,#fff,hsl(var(--hue) 100% 50%))}
-.palette-triangle .color-surface{inset:26%;background:none}
-.sv-triangle{display:block;width:100%;height:100%;clip-path:polygon(0 0,100% 50%,0 100%);pointer-events:none}
+/* An equilateral triangle with its centroid at the center of the hue ring. */
+.palette-triangle .color-surface{inset:18% 22.3% 34%;background:none}
+.sv-triangle{display:block;width:100%;height:100%;clip-path:polygon(50% 0,100% 100%,0 100%);pointer-events:none}
 .hue-dot,.sv-dot{position:absolute;width:16px;height:16px;border:2px solid #fff;border-radius:50%;box-shadow:0 0 0 1px #1a1a1a,0 1px 6px #0008;pointer-events:none}
 .hue-dot,.sv-dot{transform:translate(-50%,-50%)}
 .color-value{display:grid;grid-template-columns:54px 1fr;gap:8px}

@@ -552,16 +552,16 @@ function showColorPicker(){
     }
     hueDot.style.left=dotX+'%';hueDot.style.top=dotY+'%';
     if(triangle){
-      // HSV is the weighted mix of the hue at the right, white above and black below.
+      // The top vertex is pure hue. The lower vertices are white and black.
       const hueWeight=s*v;
-      svDot.style.left=hueWeight*100+'%';
-      svDot.style.top=(1-v+hueWeight/2)*100+'%';
+      svDot.style.left=(1-v+hueWeight/2)*100+'%';
+      svDot.style.top=(1-hueWeight)*100+'%';
       if(h!==triangleHue){
         triangleHue=h;
         const g=triangle.getContext('2d'),size=triangle.width,field=g.createImageData(size,size);
         const rgb=hexFromHsb(h,1,1).slice(1).match(/../g).map(channel=>parseInt(channel,16));
         for(let y=0,index=0;y<size;y++)for(let x=0;x<size;x++,index+=4){
-          const pure=(x+.5)/size,white=Math.max(0,1-(y+.5)/size-pure/2);
+          const pure=1-(y+.5)/size,white=Math.max(0,1-(x+.5)/size-pure/2);
           for(let channel=0;channel<3;channel++)field.data[index+channel]=white*255+pure*rgb[channel];
           field.data[index+3]=255;
         }
@@ -617,16 +617,15 @@ function showColorPicker(){
   });
   track(surface,event=>{
     const [x,y]=relativePoint(surface,event);
-    const horizontal=clamp(x,0,1);
     if(triangle){
-      const vertical=clamp(y,horizontal/2,1-horizontal/2);
-      v=clamp(1-vertical+horizontal/2,0,1);
-      s=v?clamp(horizontal/v,0,1):0;
-    }else{s=horizontal;v=clamp(1-y,0,1);}
+      const pure=1-clamp(y,0,1);
+      const black=clamp(x-pure/2,0,1-pure);
+      v=1-black;s=v?pure/v:0;
+    }else{s=clamp(x,0,1);v=clamp(1-y,0,1);}
   },event=>{
     if(!triangle)return true;
     const [x,y]=relativePoint(surface,event);
-    return x>=0&&x<=1&&y>=x/2&&y<=1-x/2;
+    return y>=0&&y<=1&&Math.abs(x-.5)<=y/2;
   });
   picker.append(head,paletteStrip,wheel,valueRow,modes,channels,opacityControl,apply);
   if(floating){
