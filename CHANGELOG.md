@@ -1,5 +1,11 @@
 # BlankCanvas releases
 
+## 1.15.28
+
+- Drag the six-dot grip on any layer to move it directly between layers, to the top, or to the bottom. A drop line marks the new position, and the layer panel scrolls during a long drag.
+- The new order applies to both the artwork and the layer list. Undo and Redo work on each move. Focus a grip and use the arrow keys, Home, or End to reorder with a keyboard.
+- This build uses the stable 1.15.27 signing key and installs in place over that release.
+
 ## 1.15.27
 
 **Android update compatibility.** This release uses the same signing key as stable 1.15.10 and earlier stable builds. If you installed the 1.15.26 preview, export a studio backup outside the app and verify it before uninstalling the preview and installing this release. Uninstalling can erase saved canvases.
