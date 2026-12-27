@@ -376,7 +376,7 @@ dialog,
   }
 }
 
-@media (min-width: 480px) and (orientation: landscape) {
+@media (orientation: landscape) {
   #studioTools, #studioTools :is(.dock, .history, .zoom, .brush-switch) {
     border: 0;
     background: none;

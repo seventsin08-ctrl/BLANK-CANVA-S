@@ -46,10 +46,12 @@
   <canvas id="launchCurl" aria-hidden="true"></canvas>
 </div>
 <header id="header">
-  <button class="brand icon" id="projects" aria-label="Home" title="Home"><img src="mark.svg" alt=""></button>
+  <button class="brand icon" id="projects" aria-label="Home" title="Home">
+    <img src="mark.svg" alt=""><span class="studio-exit-icon" data-icon="back" aria-hidden="true"></span>
+  </button>
   <span class="divider"></span>
   <div class="document"><button id="title" title="Rename canvas">Pavilion Study</button><span><i></i><span id="saveStatus">On this device</span></span></div>
-  <div class="top-actions"><button class="icon" data-icon="sliders" id="canvasOptions" aria-label="Canvas options"></button><button class="icon" data-icon="moon" id="theme" aria-label="Toggle dark mode"></button><button class="primary" id="export" aria-label="Export" title="Export"><span data-icon="export"></span><span>Export</span></button><button class="icon" data-icon="eye" id="focus" aria-label="Hide drawing controls" aria-controls="focusControls"></button></div>
+  <div class="top-actions" id="headerActions"><button class="icon" data-icon="sliders" id="canvasOptions" aria-label="Canvas options"></button><button class="icon" data-icon="moon" id="theme" aria-label="Toggle dark mode"></button><button class="primary" id="export" aria-label="Export" title="Export"><span data-icon="export"></span><span>Export</span></button><button class="icon" data-icon="eye" id="focus" aria-label="Hide drawing controls" aria-controls="focusControls"></button></div>
 </header>
 <main id="studio">
   <div id="drawingArea">

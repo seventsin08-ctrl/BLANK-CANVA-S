@@ -1626,6 +1626,23 @@ const sidePanelLayout=matchMedia('(min-width: 760px), (min-width: 480px) and (or
 const shortLandscape=matchMedia('(min-width: 568px) and (max-height: 440px) and (orientation: landscape)');
 const compactColorLayout=matchMedia('(max-width: 759px), (max-height: 560px)');
 const landscapeBrushWheel=matchMedia('(min-width: 480px) and (min-height: 275px) and (orientation: landscape)');
+const landscapeHeader=matchMedia('(orientation: landscape)');
+function positionHeaderControls(){
+  const home=$('projects'),actions=['canvasOptions','theme','export','focus'].map($);
+  const focused=document.activeElement;
+  if(landscapeHeader.matches){
+    document.querySelector('.draw-dock').prepend(home);
+    document.querySelector('.view-dock').append(...actions);
+  }else{
+    $('header').prepend(home);
+    $('headerActions').append(...actions);
+  }
+  const label=landscapeHeader.matches?'Exit to Home':'Home';
+  home.setAttribute('aria-label',label);home.title=label;
+  if(focused===home||actions.includes(focused)){
+    (focused.getClientRects().length?focused:$('canvasOptions')).focus({preventScroll:true});
+  }
+}
 function positionBrushWheel(){
   const wheel=$('wheel');
   if(wheel.hidden)return;
@@ -1827,7 +1844,25 @@ function chooseCanvasCover(item,onRefresh){
 }
 function canvasOptions(item=project,onRefresh=()=>{}){
   const inGallery=document.body.classList.contains('portal');
+  const compactActions=[];
+  if(!inGallery&&landscapeHeader.matches){
+    const status=document.createElement('p');
+    status.textContent=$('saveStatus').textContent;
+    compactActions.push(status);
+    if(!$('theme').getClientRects().length)compactActions.push(button('Toggle dark mode',()=>{
+      closeDialog();toggleTheme();
+    },'moon'));
+    if(!$('zoomOut').getClientRects().length&&!$('compactZoom').getClientRects().length)
+      compactActions.push(button('Zoom controls',showCanvasZoom,'plus'));
+    if(!$('undo').getClientRects().length){
+      const undoButton=button('Undo',()=>{closeDialog();restoreHistory(undo,redo);},'undo');
+      const redoButton=button('Redo',()=>{closeDialog();restoreHistory(redo,undo);},'redo');
+      undoButton.disabled=!undo.length;redoButton.disabled=!redo.length;
+      compactActions.push(undoButton,redoButton);
+    }
+  }
   dialog(item.title,[
+    ...compactActions,
     button('Rename canvas',()=>askText('Rename canvas',item.title,async name=>{
       try{await renameCanvas(item,name);onRefresh();}catch{showToast('Could not rename the canvas.');}
     })),
@@ -2505,14 +2540,16 @@ function openDrawingTool(key){
 }
 function showFocusTools(){
   const grid=document.createElement('div');grid.className='drawing-tool-grid';
+  const quickBrushes=landscapeHeader.matches&&!document.body.classList.contains('focus')&&!$('brushToggle').getClientRects().length;
   const groups=[
-    ['Draw',['brush','eraser','special','smudge','blur','fill','drop','text']],
+    ['Draw',[...(quickBrushes?['quickBrushes']:[]),'brush','eraser','special','smudge','blur','fill','drop','text']],
     ['Select and construct',['select','wand','lasso','vector','frame','line','rect','ellipse','shapes']],
     ['Workspace',['pan','filters','guides','reference','canvas','fit','books']]
   ];
   const commands=new Map([
     ...drawingShortcuts.map(([label,key,icon])=>[key,[label,icon,()=>openDrawingTool(key)]]),
     ...toolActions.map(([label,key,icon,run])=>[key,[label,icon,run]]),
+    ['quickBrushes',['Quick brushes','circle',()=>{closeDialog();toggleWheel(true);}]],
     ['fit',['Fit canvas','expand',()=>{closeDialog();resetView(true);}]],
     ['books',['Sketchbooks','book',()=>$('projects').click()]]
   ]);
@@ -2768,11 +2805,14 @@ $('closePanel').onclick=closeStudioPanel;
 $('zoomOut').onclick=()=>stepZoom(1/1.25);
 $('zoomIn').onclick=()=>stepZoom(1.25);
 $('zoomReadout').onclick=()=>resetView(true);
-$('compactZoom').onclick=()=>dialog('Canvas zoom',[
-  button('Zoom out',()=>{closeDialog();stepZoom(1/1.25);},'minus'),
-  button('Zoom in',()=>{closeDialog();stepZoom(1.25);},'plus'),
-  button('Fit canvas',()=>{closeDialog();resetView(true);},'expand')
-]);
+function showCanvasZoom(){
+  dialog('Canvas zoom',[
+    button('Zoom out',()=>{closeDialog();stepZoom(1/1.25);},'minus'),
+    button('Zoom in',()=>{closeDialog();stepZoom(1.25);},'plus'),
+    button('Fit canvas',()=>{closeDialog();resetView(true);},'expand')
+  ]);
+}
+$('compactZoom').onclick=showCanvasZoom;
 $('guide').onchange=()=>{history();project.guide=$('guide').value;changed();};
 $('surface').onchange=()=>{clearRegion();history();project.surface=$('surface').value;changed();refreshUI();};
 $('snap').onclick=()=>{history();project.snap=!project.snap;setPressed($('snap'),project.snap);changed();};
@@ -2794,6 +2834,8 @@ document.addEventListener('keydown',event=>{
 });
 window.addEventListener('pagehide',()=>{saveCanvasView();if(saveTimer)saveNow();});
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&saveTimer)saveNow();});
+landscapeHeader.addEventListener('change',positionHeaderControls);
+positionHeaderControls();
 new ResizeObserver(onCanvasResize).observe(cv);
 applyAppearance();
 setHandedness(activePref('dockHand')??'right');

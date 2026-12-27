@@ -1,5 +1,10 @@
 # BlankCanvas releases
 
+## 1.15.35
+
+- Landscape moves the eye, Exit to Home, Canvas options, appearance, and Export into the bottom docks. The canvas extends into the former header area.
+- On narrow screens, Canvas options keeps appearance, export, and any compacted view controls within reach. Canvas options also shows the drawing’s name and save status in landscape.
+
 ## 1.15.34
 
 - The main landscape toolbar splits into two bottom-corner docks. The canvas stays visible and drawable between them.
