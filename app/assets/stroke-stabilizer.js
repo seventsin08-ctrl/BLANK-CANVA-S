@@ -24,18 +24,39 @@ function strokeSettingsFor(key){
   return Object.hasOwn(strokePreferences.brushes,key)?strokePreferences.brushes[key]:strokePreferences.shared;
 }
 
+function widthForSpeed(speed){
+  const t=clamp((speed-.12)/(1.65-.12),0,1);
+  return 1-.78*t*t*(3-2*t);
+}
+
 function sampleSpeedWidth(state,screen,time){
   // Measure in screen pixels per millisecond so zoom and pressure do not change the response.
   const travel=Math.hypot(screen.x-state.screen.x,screen.y-state.screen.y);
   if(!travel)return state.width;
   const dt=Math.max(1,time-state.time);
   const instant=travel/dt;
+  if(instant>=.8&&travel>=1.4){
+    if(state.travel<12&&state.startWidth===undefined){
+      // Start from the observed speed so a quick takeoff does not leave a broad shoulder.
+      state.speed=instant;
+      state.startWidth=widthForSpeed(instant);
+    }
+    state.flick=true;
+    state.slowFrom=null;
+  }else if(state.flick){
+    if(instant<=.45){
+      state.slowFrom??=state.screen;
+      if(Math.hypot(screen.x-state.slowFrom.x,screen.y-state.slowFrom.y)>=8)state.flick=false;
+    }else state.slowFrom=null;
+  }
   const timeConstant=instant>state.speed?9:22;
   state.speed+=(instant-state.speed)*(-Math.expm1(-dt/timeConstant));
   state.screen=screen;
   state.time=Math.max(time,state.time);
-  const t=clamp((state.speed-.12)/(1.65-.12),0,1);
-  state.width=Math.round(1000*(1-.91*t*t*(3-2*t)))/1000;
+  state.travel+=travel;
+  const target=widthForSpeed(state.speed);
+  // A pause can change the estimated speed, but width only recovers with movement.
+  state.width=Math.min(target,state.width+travel*.075);
   return state.width;
 }
 
@@ -43,6 +64,49 @@ function interpolateSpeedWidth(a,b,t){
   if(a.speedWidth===undefined&&b.speedWidth===undefined)return {};
   const start=a.speedWidth??1,end=b.speedWidth??1;
   return {speedWidth:start+(end-start)*t};
+}
+
+function appendSpeedPoint(points,point,viewScale){
+  const last=points.at(-1);
+  const dx=point.x-last.x,dy=point.y-last.y;
+  const steps=clamp(Math.ceil(Math.hypot(dx,dy)*viewScale/4),1,24);
+  for(let i=1;i<steps;i++){
+    const t=i/steps;
+    points.push({x:last.x+dx*t,y:last.y+dy*t,p:last.p+(point.p-last.p)*t,
+      ...interpolateSpeedWidth(last,point,t)});
+  }
+  points.push(point);
+}
+
+function speedStrokeProfile(points,tail,state,viewScale){
+  if(state.path!==points){state.path=points;state.offsets=[0];}
+  const offsets=state.offsets;
+  function measure(distances,samples,previous,offset){
+    for(let i=0;i<samples.length;i++){
+      const point=samples[i];
+      offset+=Math.hypot(point.x-previous.x,point.y-previous.y)*viewScale;
+      distances.push(offset);
+      previous=point;
+    }
+  }
+  const first=offsets.length;
+  measure(offsets,points.slice(first),points[first-1],offsets.at(-1));
+  const tailOffsets=[];
+  measure(tailOffsets,tail,points.at(-1),offsets.at(-1));
+  const length=tailOffsets.at(-1)??offsets.at(-1);
+  const start=state.startWidth!==undefined?Math.min(12,length*.4):0;
+  const end=state.flick?Math.min(14,length*.4):0;
+  const result=start||end||tail.length?points.concat(tail):points;
+  const distanceAt=i=>i<points.length?offsets[i]:tailOffsets[i-points.length];
+  const edge=t=>t*t*(3-2*t);
+  for(let i=0;start&&distanceAt(i)<start;i++)
+    result[i]={...result[i],speedWidth:Math.min(result[i].speedWidth??1,state.startWidth)*edge(distanceAt(i)/start)};
+  for(let i=result.length-1;end&&length-distanceAt(i)<end;i--)
+    result[i]={...result[i],speedWidth:(result[i].speedWidth??1)*edge((length-distanceAt(i))/end)};
+  // Cache the part behind the moving taper even when the current tip is broad.
+  let stableCount=points.length;
+  while(stableCount>1&&offsets.at(-1)-offsets[stableCount-1]<14)stableCount--;
+  return {points:result,stableCount,start};
 }
 
 function stabilizedPoint(last,point,settings,viewScale){
@@ -223,7 +287,7 @@ function showStrokeStabilizer(){
   method.onchange=legacy.onchange=fade.onchange=updateHints;
   const fields=document.createElement('div');fields.className='stroke-settings';
   const speedNote=document.createElement('p');speedNote.className='stroke-settings-note';
-  speedNote.textContent='Slow strokes keep their width. Fast flicks narrow as you draw.';
+  speedNote.textContent='Slow strokes keep their width. Fast flicks start fine and end in a point as you draw.';
   fields.append(formField('Set for current brush',scope),summary,formField('Speed taper',speedTaper),speedNote,
     strengthRow,formField('Method',method),pathHint,
     formField('Legacy Stabilization',legacy),formField('Force Fade',fade),fadeLengths);

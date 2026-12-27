@@ -700,7 +700,7 @@ const paperBlendLayers=new Map(),viewBlendLayers=new Map(),activeViewLayer=new M
 let cachedView;
 const liveTipBuffer=makeBuffer(1,1);
 let cachedTip;
-function syncLiveTip(tip,draft,op,points,configure,w,h,reset){
+function syncLiveTip(tip,draft,op,stablePoints,points,configure,w,h,reset){
   const {a,d,e,f}=draft.getContext('2d').getTransform();
   const raster=[a,0,0,d,e,f];
   const pad=op.size*3+4;
@@ -709,7 +709,7 @@ function syncLiveTip(tip,draft,op,points,configure,w,h,reset){
     resetContext(tip,w,h);tip.drawImage(draft,0,0);
   }else{
     const [l,t,r,b]=last.bounds;
-    const added=op.points.length>last.count?strokeSampleBounds(op.points,last.count-1,pad):last.bounds;
+    const added=stablePoints.length>last.count?strokeSampleBounds(stablePoints,last.count-1,pad):last.bounds;
     const bounds=[Math.min(l,added[0]),Math.min(t,added[1]),Math.max(r,added[2]),Math.max(b,added[3])];
     const placements=[bounds];
     if(op.mirror)placements.push(transformedBounds(bounds,[-1,0,0,1,op.mirrorWidth??PAPER.width,0]));
@@ -728,7 +728,7 @@ function syncLiveTip(tip,draft,op,points,configure,w,h,reset){
       tip.drawImage(draft,x,y,patchWidth,patchHeight,x,y,patchWidth,patchHeight);
     }
   }
-  cachedTip={draft,op,count:op.points.length,bounds:strokeSampleBounds(points,0,pad)};
+  cachedTip={draft,op,count:stablePoints.length,bounds:strokeSampleBounds(points,0,pad)};
   configure(tip);
 }
 function sameSignature(a,b){
@@ -777,38 +777,48 @@ function layerImage(layer,raster,signature,configure,w,h,draft,pending,crop){
   const resized=draft.width!==w||draft.height!==h;
   if(resized){draft.width=w;draft.height=h;}
   const g=draft.getContext('2d');
-  const live=pending===preview&&gesture?.realtime;
-  const fade=live&&gesture.stabilizer.fade&&(gesture.stabilizer.startFade||gesture.stabilizer.endFade);
+  const drawing=pending.type==='stroke'&&pending.points===preview?.points?gesture:null;
+  const live=drawing?.realtime;
+  const settings=drawing?.stabilizer;
+  const forceFade=settings?.fade&&(settings.startFade||settings.endFade);
+  const fade=live&&forceFade;
   const tail=live?realtimeStrokeTail(pending.points,live.raw,live.viewScale):[];
+  const profile=drawing?.speedTaper&&!forceFade?
+    speedStrokeProfile(pending.points,tail,drawing.speedTaper,drawing.strokeViewScale):null;
   const textured=!fade&&!pending.guard&&pending.type==='stroke'&&pending.brush!=='eraser'&&
     (pending.tip||pending.rough>0||texturedBrushes.includes(pending.brush));
-  const display=fade||tail.length&&!textured?{...pending,points:pending.points.concat(tail)}:pending;
-  if(fade)display.points=fadeFinishedStroke(display.points,gesture.stabilizer);
-  const reset=resized||!textured||draft.pending!==pending||draft.base!==buffer||draft.baseSignature!==buffer.signature||draft.baseOps!==buffer.ops;
+  const points=profile?.points??(tail.length?pending.points.concat(tail):pending.points);
+  const stableCount=profile?.stableCount??pending.points?.length??0;
+  const stablePoints=profile?points.slice(0,stableCount):pending.points;
+  const display=fade?fadeFinishedStroke(points,settings):points;
+  const reset=resized||!textured||draft.pending!==pending||draft.base!==buffer||
+    draft.baseSignature!==buffer.signature||draft.baseOps!==buffer.ops||
+    draft.headSpan!==profile?.start||draft.texture?.normal.first>stableCount;
   if(reset){
     if(cachedTip?.draft===draft)cachedTip=null;
     resetContext(g,w,h);g.drawImage(buffer,0,0);
     draft.pending=textured?pending:null;
     draft.points=pending.points;
+    draft.headSpan=profile?.start;
     draft.base=buffer;draft.baseSignature=buffer.signature;draft.baseOps=buffer.ops;
     draft.texture=textured?{
       normal:{first:0,random:randomSource(pending.seed)},mirror:{first:0,random:randomSource(pending.seed)},
       copies:(pending.copies??[]).map(()=>({first:0,random:randomSource(pending.seed)}))
     }:null;
   }
-  configure(g);drawOp(g,textured?pending:display,draft.texture,crop);
+  configure(g);drawOp(g,{...pending,points:textured?stablePoints:display},draft.texture,crop);
   if(textured)for(const sample of [draft.texture.normal,draft.texture.mirror,...draft.texture.copies])
-    sample.first=pending.points.length;
-  if(textured&&tail.length){
+    sample.first=stableCount;
+  if(textured&&points.length>stableCount){
     // Restore the previous tip and the new stable samples before drawing the moving tip.
     const resizedTip=liveTipBuffer.width!==w||liveTipBuffer.height!==h;
     if(resizedTip){liveTipBuffer.width=w;liveTipBuffer.height=h;}
     const tip=liveTipBuffer.getContext('2d');
-    const points=[pending.points.at(-1),...tail];
-    syncLiveTip(tip,draft,pending,points,configure,w,h,resizedTip);
+    const tipPoints=points.slice(stableCount-1);
+    syncLiveTip(tip,draft,pending,stablePoints,tipPoints,configure,w,h,resizedTip);
     const clone=sample=>({first:1,random:sample.random.clone()});
     const {normal,mirror,copies}=draft.texture;
-    drawOp(tip,{...pending,points},
+    drawOp(tip,{...pending,points:tipPoints},
       {normal:clone(normal),mirror:clone(mirror),copies:copies.map(clone)});
     return liveTipBuffer;
   }
@@ -1157,7 +1167,7 @@ cv.addEventListener('pointerdown',event=>{
       gesture.stabilizer=settings;
       gesture.strokeViewScale=position().scale;
       if(settings.speedTaper!==false){
-        gesture.speedTaper={screen:local,time:event.timeStamp,speed:0,width:1};
+        gesture.speedTaper={screen:local,time:event.timeStamp,speed:0,width:1,travel:0};
         preview.points[0].speedWidth=1;
       }
       if((settings.strength||gesture.speedTaper)&&settings.method==='realtime'&&!settings.legacy&&project.precision.ruler==='off')
@@ -1198,13 +1208,19 @@ function appendStrokeSample(event,rect){
   const settings=gesture.stabilizer;
   if(gesture.realtime){
     point=sampleRealtimeStroke(gesture.realtime,point,event.timeStamp);
-    if(gesture.realtime.corner)preview.points.push(gesture.realtime.corner);
+    if(gesture.realtime.corner){
+      if(gesture.speedTaper)appendSpeedPoint(preview.points,gesture.realtime.corner,gesture.strokeViewScale);
+      else preview.points.push(gesture.realtime.corner);
+    }
   }
   else if(settings?.strength&&settings.method==='realtime'&&project.precision.ruler==='off')
     point=stabilizedPoint(preview.points.at(-1),point,settings,gesture.strokeViewScale);
   const last=preview.points.at(-1);
   const threshold=gesture.realtime ? .24/gesture.strokeViewScale : .3;
-  if(Math.hypot(point.x-last.x,point.y-last.y)>threshold)preview.points.push(point);
+  if(Math.hypot(point.x-last.x,point.y-last.y)>threshold){
+    if(gesture.speedTaper)appendSpeedPoint(preview.points,point,gesture.strokeViewScale);
+    else preview.points.push(point);
+  }
 }
 cv.addEventListener('pointermove',event=>{
   const origin=trackTouch(event);
@@ -1327,7 +1343,19 @@ function finishPointer(event,canceled=false) {
         if(settings?.strength&&settings.method==='after'&&project.precision.ruler==='off')
           preview.points=stabilizeFinishedStroke(preview.points,settings,gesture.strokeViewScale);
         if(preview.type==='stroke'&&smartShapes&&project.precision.ruler==='off')preview=recognizeShape(preview);
-        if(preview.type==='stroke'&&settings?.fade)preview.points=fadeFinishedStroke(preview.points,settings);
+        if(preview.type==='stroke'){
+          if(settings?.fade&&(settings.startFade||settings.endFade))
+            preview.points=fadeFinishedStroke(preview.points,settings);
+          else if(gesture.speedTaper){
+            const profile=speedStrokeProfile(preview.points,[],gesture.speedTaper,gesture.strokeViewScale);
+            // Only the cached prefix can be promoted. The moving tip is redrawn from the final samples.
+            for(const draft of [paperDraft,screenDraft]){
+              if(draft.pending===preview&&draft.points===preview.points&&draft.headSpan===profile.start&&
+                draft.texture.normal.first<=profile.stableCount)draft.points=profile.points;
+            }
+            preview.points=profile.points;
+          }
+        }
       }else if(preview.type==='frame-cut')frameGuide(endpoint,gesture.start);
       else preview.points[1]=snapAt(endpoint,(preview.type==='line'||preview.type==='shape'&&preview.shape==='line')?gesture.start:undefined);
       if((preview.type==='frame'||preview.type==='frame-cut')&&

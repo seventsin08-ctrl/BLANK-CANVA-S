@@ -45,11 +45,13 @@
 | **1.15.21 Preview** — different signing key | [Read warning and download](https://github.com/seventsin08-ctrl/BLANK-CANVA-S/releases/tag/v1.15.21-preview) |
 
 > [!WARNING]
-> **Stable 1.15.37 updates previous stable installs in place.** The 1.15.21 and 1.15.26 previews use a separate signing key. If you are switching between the preview and stable builds, export a studio backup and editable canvases to a folder outside the app and verify the backups before uninstalling. Uninstalling can erase saved artwork.
+> **Stable 1.15.38 updates previous stable installs in place.** The 1.15.21 and 1.15.26 previews use a separate signing key. If you are switching between the preview and stable builds, export a studio backup and editable canvases to a folder outside the app and verify the backups before uninstalling. Uninstalling can erase saved artwork.
 
 Both APKs target Android 8.0 or newer. Open the APK on Android. If prompted, allow your file manager or browser to install apps from that source. [All releases and previous APKs](https://github.com/seventsin08-ctrl/BLANK-CANVA-S/releases)
 
 ## What's new
+
+**1.15.38 stable** gives fast flicks a fine start and a pointed finish, including when you pause at the end. [Release notes and preview](https://github.com/seventsin08-ctrl/BLANK-CANVA-S/releases/tag/v1.15.38)
 
 **1.15.37 stable** adds live speed taper. Draw slowly for a steady line, flick to make a fine tip, or slow down again to widen the same stroke. [Release notes and preview](https://github.com/seventsin08-ctrl/BLANK-CANVA-S/releases/tag/v1.15.37)
 
@@ -75,7 +77,7 @@ Both APKs target Android 8.0 or newer. Open the APK on Android. If prompted, all
 
 ## Screenshots
 
-The speed taper images show **1.15.37**. The rest of the gallery shows the **1.15.36** interface. Both were captured from signed APKs in simulated phone and tablet browsers.
+The speed taper images show **1.15.38**. The rest of the gallery shows the **1.15.36** interface. Both were captured from signed APKs in simulated phone and tablet browsers.
 
 <details>
 <summary>Speed taper and Stabilizer</summary>

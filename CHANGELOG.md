@@ -1,5 +1,10 @@
 # BlankCanvas releases
 
+## 1.15.38
+
+- Fast flicks start fine and finish in a point while you draw. The tip keeps its shape on lift, including after a short pause or a slight finger movement.
+- Slow strokes keep their width. A deliberate slowdown widens the line as it moves. Force Fade still controls the ends when enabled.
+
 ## 1.15.37
 
 - Brush and pen strokes respond to hand speed as you draw. Slow strokes keep their width, fast flicks taper to a fine point, and the stroke widens smoothly as you slow down again.
