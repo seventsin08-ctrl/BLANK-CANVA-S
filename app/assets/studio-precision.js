@@ -510,6 +510,7 @@ function showColorPicker(){
     paletteStrip.append(chip);return chip;
   });
   const wheel=document.createElement('div');wheel.className='hue-wheel palette-'+paletteShape;
+  const wheelSlot=document.createElement('div');wheelSlot.className='color-wheel-slot';wheelSlot.append(wheel);
   const surface=document.createElement('div');surface.className='color-surface';
   const triangle=paletteShape==='triangle'?makeBuffer(112,112):null;
   if(triangle){triangle.className='sv-triangle';surface.append(triangle);}
@@ -553,14 +554,18 @@ function showColorPicker(){
     let dotX=50+44*dx,dotY=50+44*dy;
     if(paletteShape==='box'){
       const scale=1/Math.max(Math.abs(dx),Math.abs(dy));
-      dotX=50+50*dx*scale;dotY=50+50*dy*scale;
+      dotX=50+44*dx*scale;dotY=50+44*dy*scale;
     }
     hueDot.style.left=dotX+'%';hueDot.style.top=dotY+'%';
     if(triangle){
-      // The top vertex is pure hue. The lower vertices are white and black.
-      const hueWeight=s*v;
-      svDot.style.left=(1-v+hueWeight/2)*100+'%';
+      // Keep the marker inside the triangle at its edges and corners.
+      const inset=.095;
+      const weights=[s*v,v*(1-s),1-v].map(weight=>Math.max(0,weight-inset));
+      const scale=(1-3*inset)/weights.reduce((total,weight)=>total+weight,0);
+      const hueWeight=inset+weights[0]*scale,blackWeight=inset+weights[2]*scale;
+      svDot.style.left=(blackWeight+hueWeight/2)*100+'%';
       svDot.style.top=(1-hueWeight)*100+'%';
+      svDot.style.backgroundColor=raw;
       if(h!==triangleHue){
         triangleHue=h;
         const g=triangle.getContext('2d'),size=triangle.width,field=g.createImageData(size,size);
@@ -618,7 +623,7 @@ function showColorPicker(){
     if(event.target!==wheel)return false;
     const [x,y]=relativePoint(wheel,event);
     const distance=paletteShape==='box'?Math.max(Math.abs(x-.5),Math.abs(y-.5)):Math.hypot(x-.5,y-.5);
-    return distance>=.38;
+    return distance>=.38&&distance<=.5;
   });
   track(surface,event=>{
     const [x,y]=relativePoint(surface,event);
@@ -635,7 +640,7 @@ function showColorPicker(){
   const scroll=document.createElement('div');scroll.className='color-picker-scroll';
   const adjustments=document.createElement('div');adjustments.className='color-adjustments';
   adjustments.append(valueRow,modes,channels,opacityControl);
-  scroll.append(paletteStrip,wheel,adjustments);
+  scroll.append(paletteStrip,wheelSlot,adjustments);
   if(floating)picker.append(head);
   picker.append(scroll,apply);
   if(floating){

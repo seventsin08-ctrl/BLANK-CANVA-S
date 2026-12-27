@@ -214,6 +214,7 @@ function resetContext(g,w,h) {
   g.globalAlpha=1; g.globalCompositeOperation='source-over'; g.clearRect(0,0,w,h);
 }
 function onCanvasResize(){
+  positionColorPaletteWindow();positionBrushTray();positionBrushWheel();positionSelectionControls();
   const rect=cv.getBoundingClientRect();
   if(!rect.width||!rect.height)return;
   const center=retainedView?.center??toPaper({x:width/2,y:height/2});
@@ -224,7 +225,7 @@ function onCanvasResize(){
   if(cv.width!==pixelsWide||cv.height!==pixelsHigh){cv.width=pixelsWide;cv.height=pixelsHigh;}
   fit=Math.max(.025,Math.min((width-(width<550?32:110))/canvasPaper().width,(height-(height<500?60:139))/canvasPaper().height));
   const anchor=toScreen(center);panX+=width/2-anchor.x;panY+=height/2-anchor.y;
-  positionFocusDock();positionReferenceWindow();positionColorPaletteWindow();positionBrushTray();positionSelectionControls();
+  positionFocusDock();positionReferenceWindow();
   updateViewIndicator();invalidate();
 }
 function showToast(str){
@@ -1529,6 +1530,7 @@ function updateBrush(){
   const brushButton=document.querySelector('.dock [data-tool="brush"]');
   brushButton.innerHTML=glyph(configBrush(brush).icon);
   $('currentBrush').textContent=profile.name;
+  $('wheelBrushName').textContent=profile.name;
   $('trayToggle').setAttribute('aria-label','Brush tray · '+profile.name);
   $('brushDot').style.background=tool==='eraser'?'#909090':color;
   $('focusColor').style.background=$('brushDot').style.background;
@@ -1541,7 +1543,6 @@ function updateBrush(){
   selection($('mobileTools'),['drop','select','lasso','wand','special','smudge','blur','vector','frame','shape'].includes(tool));
   for(const b of all('[data-brush]'))selection(b,b.dataset.brush===real);
   for(const input of all(':is(.palette,.tray-colors) input[type=color]'))input.value=color;
-  if(document.querySelector('.wheel-center'))document.querySelector('.wheel-center').textContent=profile.name;
   cv.style.cursor=tool==='pan'?'grab':'crosshair';
 }
 const samplePoints=Array.from({length:28},(_,i)=>({x:12+i*3.22,y:21+Math.sin(i/4.2)*6,p:.27+.63*Math.sin(i/27*Math.PI)}));
@@ -1602,7 +1603,13 @@ function toggleWheel(open=$('wheel').hidden){
   if(open){toggleTray(false);closeColorPicker();setPanel(false);}
   setPopupVisibility('wheel',open);
   $('brushToggle').setAttribute('aria-expanded',String(open));
-  if(open)revealWorkspaceExtra($('wheel'));
+  if(open){
+    positionBrushWheel();
+    const wheel=$('wheel');
+    const selected=wheel.querySelector('.selected');
+    if(selected)wheel.scrollLeft=selected.offsetLeft+(selected.offsetWidth-wheel.clientWidth)/2;
+    revealWorkspaceExtra(wheel);
+  }
 }
 function toggleTray(open=$('brushTray').hidden){
   if(open){toggleWheel(false);closeColorPicker();setPanel(false);}
@@ -1612,8 +1619,19 @@ function toggleTray(open=$('brushTray').hidden){
     $('trayBrushes').scrollLeft=0;updateSizeControls();positionBrushTray();revealWorkspaceExtra($('brushTray'));
   }
 }
-const sidePanelLayout=matchMedia('(min-width: 760px), (min-width: 568px) and (orientation: landscape)');
+const sidePanelLayout=matchMedia('(min-width: 760px), (min-width: 480px) and (orientation: landscape)');
 const shortLandscape=matchMedia('(min-width: 568px) and (max-height: 440px) and (orientation: landscape)');
+const compactColorLayout=matchMedia('(max-width: 759px), (max-height: 560px)');
+const landscapeBrushWheel=matchMedia('(min-width: 650px) and (min-height: 275px) and (orientation: landscape), '+
+  '(min-width: 480px) and (min-height: 320px) and (orientation: landscape)');
+function positionBrushWheel(){
+  const wheel=$('wheel');
+  if(wheel.hidden)return;
+  const side=landscapeBrushWheel.matches;
+  wheel.classList.toggle('side-wheel',side);
+  const parent=$(side?'drawingArea':'workspaceExtras');
+  if(wheel.parentNode!==parent)parent.append(wheel);
+}
 function positionBrushTray(){
   const tray=$('brushTray');
   if(tray.hidden)return;
@@ -2261,10 +2279,10 @@ function positionColorPaletteMoveHandle(){
   handle.style.left=clamp(panel.offsetLeft+(panel.offsetWidth-handle.offsetWidth)/2,0,maxLeft)+'px';
   handle.style.top=clamp(panel.offsetTop+panel.offsetHeight+6,0,maxTop)+'px';
 }
-function positionColorPaletteWindow(position=savedColorPalettePosition()){
+function positionColorPaletteWindow(){
   const panel=$('colorPickerPanel'),handle=$('colorPaletteMoveHandle'),workspace=$('workspace');
-  if(panel.hidden||!workspace.clientWidth||!workspace.clientHeight)return;
-  const docked=matchMedia('(max-width: 700px), (max-height: 520px)').matches;
+  if(panel.hidden)return;
+  const docked=compactColorLayout.matches;
   const side=docked&&sidePanelLayout.matches;
   const parent=docked?$(side?'drawingArea':'workspaceExtras'):workspace;
   const moved=panel.parentNode!==parent;
@@ -2278,10 +2296,12 @@ function positionColorPaletteWindow(position=savedColorPalettePosition()){
     }
     positionColorPaletteMoveHandle();return;
   }
+  if(!workspace.clientWidth||!workspace.clientHeight)return;
   if(moved&&!$('referenceWindow').hidden)showReference(false);
   positionColorPaletteMoveHandle();
   const maxX=Math.max(0,workspace.clientWidth-panel.offsetWidth-18);
   const maxY=Math.max(0,workspace.clientHeight-panel.offsetHeight-handle.offsetHeight-24);
+  const position=savedColorPalettePosition();
   if(position){
     panel.style.left=(9+clamp(position.x,0,1)*maxX)+'px';
     panel.style.top=(9+clamp(position.y,0,1)*maxY)+'px';
@@ -2635,14 +2655,13 @@ function refreshShortcutLayouts(){
 }
 const wheelBrushes=Object.entries(brushes).filter(([,profile])=>!profile.extra);
 for(const [i,[key,profile]] of wheelBrushes.entries()){
-  const angle=(i/wheelBrushes.length)*2*Math.PI-Math.PI/2;
-  const b=iconButton(profile.name,profile.icon,()=>{chooseBrush(key);toggleWheel(false);});
+  const b=iconButton(profile.name,profile.icon,()=>chooseBrush(key));
   setMotionOrder(b,i);
-  b.style.setProperty('--x',Math.round(Math.cos(angle)*75)+'px');
-  b.style.setProperty('--y',Math.round(Math.sin(angle)*75)+'px');
+  const angle=i/wheelBrushes.length*2*Math.PI-Math.PI/2;
+  b.style.setProperty('--x',(50+34.5*Math.cos(angle))+'%');
+  b.style.setProperty('--y',(50+34.5*Math.sin(angle))+'%');
   b.dataset.brush=key;$('wheel').append(b);
 }
-const wheelLabel=document.createElement('span');wheelLabel.className='wheel-center';$('wheel').append(wheelLabel);
 const colorNames=['Graphite black','Terracotta','Olive','Slate blue','Sepia','Ivory','Pastel rose','Periwinkle','Mint'];
 function addSwatches(target,afterPick){
   for(const [i,hex] of palette.entries())addSwatch(target,hex,colorNames[i],afterPick);

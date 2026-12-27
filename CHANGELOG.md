@@ -1,5 +1,11 @@
 # BlankCanvas releases
 
+## 1.15.32
+
+- The landscape brush wheel has a round outline and docks beside the canvas. Portrait and compact landscape screens use a single scrollable row.
+- The docked color picker gives swatches their own row, keeps the color wheel fully visible, and lets the channel controls scroll separately. The selection marker stays inside the triangle at its corners and edges.
+- Rotating or resizing the screen moves the open picker to the right dock and preserves the chosen color. Selection controls return when the quick brushes or color picker close.
+
 ## 1.15.31
 
 - Real Time textured brushes refresh the pixels around the moving stroke tip, including mirrored and radial copies.

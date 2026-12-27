@@ -141,7 +141,9 @@
       <button id="vectorOpen" class="text-button">Open path</button>
       <button id="vectorClosed" class="primary">Close path</button>
     </div>
-    <div id="wheel" class="wheel float" hidden inert></div>
+    <div id="wheel" class="wheel float" role="group" aria-label="Quick brushes" hidden inert>
+      <span id="wheelBrushName" class="wheel-center" aria-hidden="true">Graphite</span>
+    </div>
     <section id="brushTray" class="brush-tray" aria-label="Brush tray" hidden inert>
       <div class="tray-head"><strong>Brush tray</strong><button class="icon" data-icon="grid" id="trayGallery" aria-label="Browse all brushes"></button><button class="icon" data-icon="close" id="closeTray" aria-label="Close brush tray"></button></div>
       <div class="tray-scroll">

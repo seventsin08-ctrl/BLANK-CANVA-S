@@ -19,7 +19,7 @@
 *{box-sizing:border-box}body{margin:0;height:100vh;height:100dvh;display:flex;flex-direction:column;overflow:hidden}button,input,select{font:inherit;color:inherit}button{border:0;background:none;cursor:pointer}button:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}button:disabled{opacity:.4;cursor:default}button:not(:disabled){transition:background-color var(--motion-tap),color var(--motion-tap),border-color var(--motion-tap),scale var(--motion-tap) var(--motion-ease)}button:not(:disabled):active{scale:.96}.ui-icon{display:inline-grid;place-items:center;flex:none;width:var(--icon-size,19px);height:var(--icon-size,19px);font:400 var(--icon-size,19px)/1 "BlankCanvas UIcons";font-synthesis:none;text-align:center}img{display:block;width:100%}[hidden]{display:none!important}.icon{height:44px;min-width:44px;padding:0;display:inline-grid;place-items:center;border:1px solid transparent;border-radius:12px;background:var(--button)}.icon:not(:disabled):hover,.text-button:hover,.chips button:hover{background:var(--button-hover)}.divider{display:block;height:24px;width:1px;background:var(--line);flex:none}
 #header{height:68px;flex:none;display:flex;align-items:center;padding:0 21px;gap:15px;background:var(--surface);border-bottom:1px solid var(--line);position:relative;z-index:2}.brand{background:var(--accent-bg);padding:10px;width:44px;height:44px;border-radius:14px}.brand img{width:24px}.document{min-width:0;display:grid;gap:3px}.document button{text-align:left;padding:0;font-size:15px;font-weight:740;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.document>span,#footer>span:first-child{display:flex;align-items:center;gap:6px;color:var(--muted);font-size:11px}.document i,#footer i{display:inline-block;width:6px;height:6px;border-radius:50%;background:#757575}.top-actions{margin-left:auto;display:flex;align-items:center;gap:4px}.primary{display:inline-flex;align-items:center;gap:8px;justify-content:center;border-radius:999px;padding:0 17px;background:var(--solid);color:var(--on-solid);min-height:44px;font-weight:680}.primary:hover{background:var(--solid-hover)}
 #studio{flex:1;min-height:0;display:flex;flex-direction:column;position:relative;animation:studio-reveal var(--motion-in) var(--motion-ease) both}
-#drawingArea{display:flex;flex:1;min-width:0;min-height:0}
+#drawingArea{display:flex;flex:1;min-width:0;min-height:0;container-type:size}
 #workspace{position:relative;min-width:0;min-height:0;flex:1;overflow:hidden;container-type:size;
   background-color:var(--desk);background-image:radial-gradient(#6969693d .7px,transparent .95px);background-size:23px 23px}
 #canvas{display:block;width:100%;height:100%;touch-action:none;cursor:crosshair;outline:none}
@@ -34,7 +34,7 @@
 .zoom #zoomReadout{font-size:12px;font-weight:690;min-width:44px;height:44px;padding:0;white-space:nowrap}
 .mobile-tools{display:none!important}
 #brushDock{position:relative;min-width:0;z-index:4}
-.brush-toggle{height:47px;display:flex;align-items:center;gap:9px;padding:0 12px;font-weight:690}.brush-toggle>span:last-child .ui-icon{--icon-size:14px}.brush-toggle i{width:18px;height:18px;background:#2e2e2e;border-radius:50%;box-shadow:0 0 0 3px var(--desk)}.wheel{position:absolute;left:0;bottom:56px;width:226px;height:226px;border-radius:50%;display:grid;place-items:center}.wheel:before{content:"";position:absolute;inset:20px;border:1px dashed var(--line);border-radius:50%;pointer-events:none}.wheel button{position:absolute;left:50%;top:50%;width:48px;height:48px;border:1px solid var(--line);border-radius:50%;transform:translate(calc(-50% + var(--x)),calc(-50% + var(--y)));display:grid;place-items:center;background:var(--card)}.wheel button.selected{background:var(--accent-bg);border-color:var(--accent);color:var(--accent)}.wheel-center{width:70px;text-align:center;font-size:11px;font-weight:700;pointer-events:none}
+.brush-toggle{height:47px;display:flex;align-items:center;gap:9px;padding:0 12px;font-weight:690}.brush-toggle>span:last-child .ui-icon{--icon-size:14px}.brush-toggle i{width:18px;height:18px;background:#2e2e2e;border-radius:50%;box-shadow:0 0 0 3px var(--desk)}
 #inspector{width:282px;flex:none;background:var(--surface);border-left:1px solid var(--line);overflow:auto;scrollbar-width:thin}.inspector-head{height:56px;display:flex;align-items:center;gap:10px;padding:0 16px;border-bottom:1px solid var(--line)}.inspector-head strong{font-size:14px}.inspector-head>span{color:var(--accent)}#closePanel{display:none;margin-left:auto}details{border-bottom:1px solid var(--line)}summary{display:flex;align-items:center;gap:9px;min-height:48px;padding:0 15px;list-style:none;cursor:pointer;font-weight:720}summary::-webkit-details-marker{display:none}summary>span:first-child{color:var(--muted)}.chevron{margin-left:auto}details[open] .chevron{transform:rotate(180deg)}.section-body{padding:0 15px 14px}.range-label{display:flex;justify-content:space-between;align-items:center;margin-top:10px;color:var(--muted);font-size:12px;min-height:18px}.range-label output{color:var(--ink);font-variant-numeric:tabular-nums;font-weight:650}input[type=range]{width:100%;height:22px;margin:0;accent-color:var(--accent);cursor:pointer}input[type=color]{cursor:pointer}.palette{display:grid;grid-template-columns:repeat(auto-fit,minmax(44px,1fr));gap:2px;margin-top:5px}.palette button,.palette label{min-width:44px;height:44px;position:relative;display:grid;place-items:center;border-radius:7px}.palette i{width:19px;height:19px;background:var(--swatch);border-radius:50%;border:1px solid #8886;display:block}.palette button.selected i{outline:1px solid var(--accent);outline-offset:3px}.palette input{width:26px;height:28px;padding:0;border:0;background:none}
 .layer-row{display:grid;grid-template-columns:minmax(0,1fr) 43px 43px;align-items:center;border:1px solid transparent;border-radius:9px;margin:3px 0;min-height:54px}.layer-row.active{background:var(--accent-bg);border-color:var(--accent)}.layer-row .layer-main{display:flex;align-items:center;gap:8px;min-width:0;text-align:left;min-height:54px;padding:4px 5px 4px 7px}.layer-copy{display:grid;gap:2px;min-width:0}.layer-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;font-weight:650}.layer-meta{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--muted);font-size:10px}.layer-thumb{width:52px;height:52px;flex:none;border-radius:5px;border:1px solid var(--line);background:var(--card);object-fit:contain}.layer-row .icon{min-width:42px}.layer-row .icon .ui-icon{width:16px}.layer-actions{display:flex;align-items:center;gap:4px;margin-top:5px}.layer-actions #newLayer{margin-right:auto}.text-button{display:inline-flex;align-items:center;gap:5px;min-height:42px;padding:0 7px;border-radius:8px;font-size:12px;font-weight:690}.text-button .ui-icon{width:15px}.field{display:flex;align-items:center;justify-content:space-between;gap:8px;color:var(--muted);font-size:12px}.field select{max-width:165px;min-height:37px;border:1px solid var(--line);border-radius:7px;background:var(--card);padding:4px 6px;color:var(--ink)}.precision{display:grid;gap:8px}.chips{display:flex;gap:5px;flex-wrap:wrap}.chips button{min-height:38px;border:1px solid var(--line);border-radius:8px;padding:0 8px;font-size:11px;font-weight:670}.object-row{width:100%;margin-top:5px;text-align:left}.object-row.active{background:var(--accent-bg);color:var(--accent)}
 .layer-row{position:relative;grid-template-columns:minmax(0,1fr) 42px 42px 44px}
@@ -91,7 +91,19 @@ dialog{width:min(420px,calc(100% - 28px));max-height:85dvh;padding:0;border:1px 
 .tray-scroll{min-height:0;overflow:auto;overscroll-behavior:contain;padding:0 10px 8px}
 .brush-tray.side-tray{flex:none;align-self:stretch;width:clamp(228px,36vw,350px);max-height:none;border-radius:0}
 .left-handed .brush-tray.side-tray,.left-handed #colorPickerPanel.side-picker{order:-1;align-self:stretch}
-#workspaceExtras>.wheel{position:relative;inset:auto;align-self:center;height:204px;margin:3px 0}
+#workspaceExtras>.wheel{position:relative;align-self:center;display:flex;gap:4px;width:max-content;max-width:100%;
+  margin:2px 0;padding:4px;overflow-x:auto;overscroll-behavior-inline:contain;scrollbar-width:none;border-radius:12px}
+.wheel .icon{flex:0 0 44px;width:44px;height:44px;border-radius:8px;background:var(--card)}
+.wheel .icon.selected{border-color:var(--accent);background:var(--accent-bg);color:var(--accent)}
+.wheel .wheel-center{display:none}
+.wheel.side-wheel{position:relative;flex:none;align-self:center;display:grid;place-items:center;
+  width:min(204px,33cqw,calc(100cqh - 8px));aspect-ratio:1;margin-inline:6px;border-radius:50%;
+  border-color:color-mix(in srgb,var(--muted) 55%,var(--surface));box-shadow:none}
+.left-handed .wheel.side-wheel{order:-1}
+.wheel.side-wheel .icon{position:absolute;left:var(--x);top:var(--y);transform:translate(-50%,-50%);border-radius:50%}
+.wheel.side-wheel .wheel-center{display:block;max-width:36%;text-align:center;font-size:11px;font-weight:680;overflow-wrap:anywhere}
+#studio:has(#wheel:not([hidden])) .transform-controls,
+#workspaceExtras:has(> :is(#brushTray,#colorPickerPanel):not([hidden]))>.transform-controls{display:none}
 .tray-head .icon{background:#383838;color:#f9f9f9}
 .tray-head .icon:not(:disabled):hover{background:#494949}
 .tray-colors,.tray-brushes{display:flex;gap:3px;overflow-x:auto;scrollbar-width:thin;padding:1px 4px 5px}
@@ -147,7 +159,7 @@ dialog{width:min(420px,calc(100% - 28px));max-height:85dvh;padding:0;border:1px 
   .dock .optional{display:none}
   .mobile-tools{display:inline-grid!important}
 }
-@media(max-width:740px) and (orientation:portrait), (max-width:567px){
+@media(max-width:740px) and (orientation:portrait), (max-width:479px){
   #drawingArea{flex-direction:column}
   #inspector,.left-handed #inspector{order:0;width:100%;height:min(32dvh,250px);max-height:45%;
     flex:0 1 auto;border:0;border-top:1px solid var(--line)}
@@ -181,10 +193,6 @@ dialog{width:min(420px,calc(100% - 28px));max-height:85dvh;padding:0;border:1px 
   #footer{display:none}
   #workspaceExtras{max-height:38dvh}
   .brush-tray{max-height:34dvh}
-  #workspaceExtras>.wheel{display:flex;justify-content:center;gap:4px;width:max-content;max-width:100%;height:auto;
-    overflow-x:auto;padding:4px;scrollbar-width:thin}
-  .wheel::before,.wheel-center{display:none}
-  .wheel .icon{position:static;transform:none;width:44px;min-width:44px;height:44px}
 }
 @media(min-width:650px) and (max-width:880px) and (max-height:520px) and (orientation:landscape){
   #studioTools,.left-handed #studioTools{grid-template-columns:1fr auto auto auto;grid-template-areas:"brush tools history zoom"}
@@ -299,7 +307,10 @@ dialog{width:min(420px,calc(100% - 28px));max-height:85dvh;padding:0;border:1px 
 
 /* Animate the artwork controls on their own surfaces. The canvas and hit targets stay put. */
 #focusDock:not([hidden])::before{animation:dock-plate-in 330ms var(--motion-ease) both}
-#focusDock:not([hidden])::after,.wheel:not([hidden])::before{animation:dock-ring-in 375ms var(--motion-ease) both}
+#focusDock:not([hidden])::after{animation:dock-ring-in 375ms var(--motion-ease) both}
+:is(.wheel,.brush-tray,.transform-controls,#colorPickerPanel):not([hidden]){
+  animation:motion-fade var(--motion-in) var(--motion-ease) both
+}
 :is(#focusDock,.wheel):not([hidden]) .ui-icon{
   animation:icon-turn var(--motion-spin) cubic-bezier(.24,.63,.23,1) calc(var(--motion-order,0) * 12ms) both
 }
@@ -362,27 +373,23 @@ dialog:not([open]),dialog:not([open])::backdrop{pointer-events:none}
 @keyframes motion-fade{from{opacity:0}to{opacity:1}}
 
 @supports (transition-behavior:allow-discrete){
-  :is(.wheel,.brush-tray,.transform-controls,#focusDock),dialog,dialog::backdrop{
+  #focusDock,dialog,dialog::backdrop{
     opacity:1;
     transition:opacity var(--motion-in) var(--motion-ease),translate var(--motion-in) var(--motion-ease),
       scale var(--motion-in) var(--motion-ease),display var(--motion-out) allow-discrete,
       overlay var(--motion-out) allow-discrete;
   }
-  :is(.wheel,.brush-tray,.transform-controls,#focusDock)[hidden],dialog:not([open]),dialog:not([open])::backdrop{
+  #focusDock[hidden],dialog:not([open]),dialog:not([open])::backdrop{
     opacity:0;transition-duration:var(--motion-out);transition-timing-function:var(--motion-exit)
   }
-  :is(.wheel,.brush-tray)[hidden],dialog:not([open]){translate:0 7px;scale:.985}
-  .transform-controls[hidden]{translate:0 -5px}
-  .wheel{transform-origin:50% 92%}
-  .brush-tray{transform-origin:50% 100%}
+  dialog:not([open]){translate:0 7px;scale:.985}
   @starting-style{
-    :is(.wheel,.brush-tray,.transform-controls,#focusDock):not([hidden]),dialog[open],dialog[open]::backdrop{opacity:0}
-    :is(.wheel,.brush-tray):not([hidden]),dialog[open]{translate:0 7px;scale:.985}
-    .transform-controls:not([hidden]){translate:0 -5px}
+    #focusDock:not([hidden]),dialog[open],dialog[open]::backdrop{opacity:0}
+    dialog[open]{translate:0 7px;scale:.985}
   }
 }
 @supports not (transition-behavior:allow-discrete){
-  :is(.wheel,.brush-tray,.transform-controls,#focusDock):not([hidden]),dialog[open]{
+  #focusDock:not([hidden]),dialog[open]{
     animation:motion-rise var(--motion-in) var(--motion-ease) both
   }
 }
@@ -476,7 +483,7 @@ body:not(.focus):not(.portal) :is(.top-actions,.dock) button:nth-child(even) .ui
 .color-palette-chip i{display:block;width:100%;height:100%;border-radius:5px;background:var(--swatch)}
 .color-palette-chip.selected{outline:2px solid var(--accent);outline-offset:1px}
 .hue-wheel{width:min(100%,226px);aspect-ratio:1;position:relative;margin:1px auto 9px;border-radius:50%;
-  background:conic-gradient(red,#ff0,#0f0,#0ff,#00f,#f0f,red);touch-action:none}
+  container-type:inline-size;background:conic-gradient(red,#ff0,#0f0,#0ff,#00f,#f0f,red);touch-action:none}
 .hue-wheel.palette-box{border-radius:3px}
 .hue-wheel::before{content:'';position:absolute;inset:12%;border-radius:50%;background:var(--surface);pointer-events:none}
 .hue-wheel.palette-box::before{border-radius:3px}
@@ -485,8 +492,9 @@ body:not(.focus):not(.portal) :is(.top-actions,.dock) button:nth-child(even) .ui
 /* An equilateral triangle with its centroid at the center of the hue ring. */
 .palette-triangle .color-surface{inset:18% 22.3% 34%;background:none}
 .sv-triangle{display:block;width:100%;height:100%;clip-path:polygon(50% 0,100% 100%,0 100%);pointer-events:none}
-.hue-dot,.sv-dot{position:absolute;width:16px;height:16px;border:2px solid #fff;border-radius:50%;box-shadow:0 0 0 1px #1a1a1a,0 1px 6px #0008;pointer-events:none}
-.hue-dot,.sv-dot{transform:translate(-50%,-50%)}
+.hue-dot,.sv-dot{position:absolute;width:min(16px,9cqi);height:min(16px,9cqi);border:2px solid #fff;border-radius:50%;
+  box-shadow:0 0 0 1px #1a1a1a,0 1px 6px #0008;transform:translate(-50%,-50%);pointer-events:none}
+.palette-triangle .sv-dot{width:min(14px,7cqi);height:min(14px,7cqi);border-width:1.5px;box-shadow:0 0 0 1px #292929}
 .color-value{display:grid;grid-template-columns:54px minmax(0,1fr);gap:8px}
 .color-value input{min-width:0;width:100%}
 .color-proof{border-radius:7px;overflow:hidden;border:1px solid var(--line);min-height:38px;
@@ -495,18 +503,24 @@ body:not(.focus):not(.portal) :is(.top-actions,.dock) button:nth-child(even) .ui
 .color-picker>.primary{justify-content:center;min-height:44px}
 #colorPickerPanel .color-picker>.primary{flex:none;margin:4px 12px 8px}
 #colorPickerPanel.docked-picker{position:static;align-self:center;width:min(660px,100%);max-width:100%;
-  min-width:0;min-height:0;max-height:min(39dvh,310px);resize:none;border-radius:12px}
+  min-width:0;min-height:0;height:min(39dvh,266px);max-height:none;resize:none;border-radius:12px}
 .docked-picker .color-picker{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto minmax(0,1fr)}
 .docked-picker .color-picker-head{grid-area:1/1}
 .docked-picker .color-picker>.primary{grid-area:1/2;align-self:center;margin:4px 10px 4px 0}
-.docked-picker .color-picker-scroll{grid-area:2/1/3/-1;grid-template-columns:minmax(100px,160px) minmax(0,1fr);align-content:start}
-.docked-picker .hue-wheel{grid-area:1/1/3/2;align-self:start;margin:1px auto 0}
-.docked-picker .color-palette-strip{grid-area:1/2;grid-auto-flow:column;grid-template-columns:none;
-  grid-auto-columns:minmax(27px,1fr);padding:2px;overflow-x:auto;scrollbar-width:thin}
-.docked-picker .color-adjustments{grid-area:2/2}
+#colorPickerPanel.docked-picker .color-picker-scroll{grid-area:2/1/3/-1;overflow:hidden;gap:6px;
+  grid-template-columns:minmax(78px,min(44%,166px)) minmax(0,1fr);grid-template-rows:max-content minmax(0,1fr)}
+.docked-picker .color-wheel-slot{grid-area:2/1;min-width:0;min-height:0;container-type:size}
+.docked-picker .hue-wheel{width:min(100%,100cqh);margin:0 auto}
+.docked-picker .color-palette-strip{grid-area:1/1/2/-1;grid-template-columns:repeat(9,minmax(24px,1fr));
+  height:40px;padding:3px;overflow-x:auto;scrollbar-width:none}
+.docked-picker .color-adjustments{grid-area:2/2;min-height:0;align-content:start;overflow:auto;overscroll-behavior:contain;padding-inline-end:3px}
 .docked-picker .color-value{grid-template-columns:34px minmax(0,1fr);gap:5px}
-#colorPickerPanel.side-picker{flex:none;align-self:stretch;width:clamp(244px,38vw,360px);max-height:none;border-radius:0}
-.side-picker .color-picker-scroll{grid-template-columns:minmax(82px,38%) minmax(0,1fr)}
+#colorPickerPanel.side-picker{flex:none;align-self:stretch;width:clamp(244px,38vw,360px);height:auto;border-radius:0}
+#colorPickerPanel.side-picker .color-picker-scroll{grid-template-columns:minmax(82px,38%) minmax(0,1fr)}
+.side-picker .color-wheel-slot{grid-area:1/1/3/2}
+.side-picker .color-palette-strip{grid-area:1/2;grid-template-columns:none;grid-auto-flow:column;
+  grid-auto-columns:calc((100% - 12px)/4);scroll-snap-type:x mandatory;scroll-padding-inline:3px}
+.side-picker .color-palette-chip{scroll-snap-align:start}
 .side-picker .color-picker-head .icon{min-width:32px;width:32px}
 #colorPaletteMoveHandle{position:absolute;z-index:2;display:grid;place-items:center;width:36px;height:36px;
   min-width:36px;min-height:36px;padding:0;border:1px solid var(--line);border-radius:50%;
@@ -519,12 +533,18 @@ body:not(.focus):not(.portal) :is(.top-actions,.dock) button:nth-child(even) .ui
 #colorPaletteMoveHandle:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 @media(max-width:480px){
   #referenceWindow{width:56%;min-width:140px;height:min(220px,44%);min-height:min(115px,calc(100% - 58px))}
-  .docked-picker .color-picker-scroll{grid-template-columns:minmax(98px,42%) minmax(0,1fr)}
 }
 @media(max-height:520px) and (orientation:landscape){
-  #colorPickerPanel.docked-picker:not(.side-picker){max-height:34dvh}
-  .docked-picker .hue-wheel{width:min(100%,110px)}
+  #colorPickerPanel.docked-picker:not(.side-picker){height:min(37dvh,266px)}
+  #colorPickerPanel.docked-picker .color-picker-head{padding:2px 9px}
   #referenceWindow{width:min(215px,62%);min-height:min(115px,calc(100% - 58px))}
+}
+@media(max-width:567px) and (max-height:320px) and (orientation:landscape){
+  #studio:has(.side-picker:not([hidden])) #studioTools{grid-template-columns:minmax(88px,1fr) minmax(44px,3fr) auto auto;
+    grid-template-areas:"brush tools history zoom"}
+  .left-handed #studio:has(.side-picker:not([hidden])) #studioTools{grid-template-columns:auto auto minmax(44px,3fr) minmax(88px,1fr);
+    grid-template-areas:"zoom history tools brush"}
+  #studio:has(.side-picker:not([hidden])) .dock{justify-self:stretch}
 }
 @container (max-height:165px) or (max-width:170px){
   #referenceWindow,#referenceMoveHandle{display:none}
