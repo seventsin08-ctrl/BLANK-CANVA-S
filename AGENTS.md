@@ -4,6 +4,7 @@ For app updates, advance the Android version name and version code in `app/Andro
 
 Publish completed app updates to `main` with the source and matching APK in the same commit. The GitHub release workflow verifies the package and publishes it at the matching version tag. Check that the release exists and has the APK attached before reporting that publication succeeded. Documentation-only updates do not require an app version bump.
 
+Refresh the screenshots in the README's current gallery when a stable update changes the UI they show. Capture them from the signed build and keep the older versioned images available.
 
 ## Interface motion
 

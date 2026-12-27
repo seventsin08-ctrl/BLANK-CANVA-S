@@ -6,6 +6,7 @@ on:
     paths:
       - app/**
       - release/BlankCanvas.apk
+      - docs/screenshots/blankcanvas-banner.jpg
       - docs/screenshots/releases/**
       - build-apk.sh
       - .github/workflows/release.yml

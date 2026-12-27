@@ -15,7 +15,7 @@
 
 <table>
   <tr>
-    <td width="43%" align="center"><img src="docs/screenshots/previews/1.15.21/studio.jpg" width="270" alt="BlankCanvas drawing studio" /></td>
+    <td width="43%" align="center"><img src="docs/screenshots/current/studio.jpg" width="270" alt="BlankCanvas drawing studio" /></td>
     <td width="57%" valign="middle">
       <h3>Every idea starts with a blank canvas.</h3>
       <p>BlankCanvas is an Android sketchbook by <a href="https://blackgate-p6k1.onrender.com/">BlackGate</a>. A personal workspace for drawing, planning, and experimenting with form.</p>
@@ -71,29 +71,27 @@ Both APKs target Android 8.0 or newer. Open the APK on Android. If prompted, all
 
 ## Screenshots
 
-The images below are captured from the **v1.15.21 APK's bundled interface** using simulated phone and tablet browser viewports. They show the actual preview UI, not an AI mockup. Native Android installation and physical-device performance have not been verified.
+The gallery shows BlankCanvas **1.15.35** running in simulated phone and tablet browsers from the signed APK’s bundled interface.
 
-<img src="docs/screenshots/previews/1.15.21/banner.jpg" width="100%" alt="BlankCanvas preview showcase: actual tablet and phone interface" />
+### Landscape studio
 
-### Tablet studio
-
-<img src="docs/screenshots/previews/1.15.21/reference.jpg" width="920" alt="Tablet art studio with a floating movable reference image" />
+<img src="docs/screenshots/current/landscape.jpg" width="920" alt="Landscape canvas with drawing and exit controls at the lower left and Studio, export, and Focus Mode at the lower right" />
 
 <details>
-<summary>Layers, precision controls, and stroke stabilization</summary>
+<summary>Brush wheel and layers</summary>
 
-<img src="docs/screenshots/previews/1.15.21/tablet.jpg" width="920" alt="Tablet art studio with layers and precision controls" />
+<img src="docs/screenshots/current/landscape-wheel.jpg" width="920" alt="Circular brush wheel above the landscape drawing dock" />
 
-<img src="docs/screenshots/previews/1.15.21/stabilizer.jpg" width="920" alt="Stroke Stabilizer with smoothing method, strength, and Force Fade settings" />
+<img src="docs/screenshots/current/layers.jpg" width="920" alt="Landscape drawing canvas with the Studio layers panel open above the canvas dock" />
 
 </details>
 
 ### Phone studio
 
 <p align="center">
-  <img src="docs/screenshots/previews/1.15.21/studio.jpg" width="30%" alt="Light mode drawing studio" />
-  <img src="docs/screenshots/previews/1.15.21/dark.jpg" width="30%" alt="Dark mode drawing studio" />
-  <img src="docs/screenshots/previews/1.15.21/focus.jpg" width="30%" alt="Distraction-free drawing with a circular focus dock" />
+  <img src="docs/screenshots/current/studio.jpg" width="30%" alt="Olive branch study in the light studio" />
+  <img src="docs/screenshots/current/dark.jpg" width="30%" alt="Olive branch study in the dark studio" />
+  <img src="docs/screenshots/current/focus-dock.jpg" width="30%" alt="Olive branch study with the circular Focus Mode dock open" />
 </p>
 
 <p align="center"><sub>Light mode &nbsp; · &nbsp; Dark mode &nbsp; · &nbsp; Focus dock</sub></p>
@@ -101,17 +99,19 @@ The images below are captured from the **v1.15.21 APK's bundled interface** usin
 ### Your workspace
 
 <p align="center">
-  <img src="docs/screenshots/previews/1.15.21/library-filled.jpg" width="30%" alt="Sketchbook library with a botanical study cover" />
-  <img src="docs/screenshots/previews/1.15.21/brush.jpg" width="30%" alt="Floating brush tray with size, opacity, and palette options" />
-  <img src="docs/screenshots/previews/1.15.21/appearance.jpg" width="30%" alt="Appearance settings for theme, accent color, and glass strength" />
+  <img src="docs/screenshots/current/sketchbooks.jpg" width="30%" alt="Sketchbooks library with olive branch, pavilion, and pigment studies" />
+  <img src="docs/screenshots/current/brush-tray.jpg" width="30%" alt="Brush tray with size, opacity, color swatches, and brush presets" />
+  <img src="docs/screenshots/current/color-wheel.jpg" width="30%" alt="Docked color picker with swatches and a triangle inside the hue ring" />
 </p>
 
-<p align="center"><sub>Sketchbooks &nbsp; · &nbsp; Brush tray &nbsp; · &nbsp; Appearance</sub></p>
+<p align="center"><sub>Sketchbooks &nbsp; · &nbsp; Brush tray &nbsp; · &nbsp; Color wheel</sub></p>
+
+[Latest release preview](https://github.com/seventsin08-ctrl/BLANK-CANVA-S/releases/latest/download/Preview.jpg)
 
 <details>
-<summary>View stable-version screenshot archive</summary>
+<summary>Earlier screenshots</summary>
 
-[![Latest stable BlankCanvas version in action](https://github.com/seventsin08-ctrl/BLANK-CANVA-S/releases/latest/download/Preview.jpg)](https://github.com/seventsin08-ctrl/BLANK-CANVA-S/releases/latest)
+[1.15.21 preview gallery](docs/screenshots/previews/1.15.21) · [Versioned release screenshots](docs/screenshots/releases)
 
 <table>
   <tr><th width="33%">Sketchbook covers</th><th width="33%">Page previews</th><th width="33%">Brush tray</th></tr>
