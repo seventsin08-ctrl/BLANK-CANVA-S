@@ -1,5 +1,11 @@
 # BlankCanvas releases
 
+## 1.15.31
+
+- Real Time textured brushes refresh the pixels around the moving stroke tip, including mirrored and radial copies.
+- Drawing reuses stationary guide backgrounds and skips paper shadows when the page edges are offscreen. Autosave gives active gestures a short window to finish before writing artwork to storage.
+- BlankCanvas requests the fastest refresh rate supported at the current resolution, including 120 Hz on compatible displays. Android 15 and newer also receive that request directly from the drawing view.
+
 ## 1.15.30
 
 - The Studio panel, Brush Tray, and selection tools have their own space beside or below the canvas. On compact screens, the color picker docks, with a separate confirmation button and scrollable controls.

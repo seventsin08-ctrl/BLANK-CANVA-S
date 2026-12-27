@@ -101,6 +101,16 @@ public final class StudioActivity extends Activity {
             attributes.preferredDisplayModeId = fastest.getModeId();
             getWindow().setAttributes(attributes);
         }
+        if (Build.VERSION.SDK_INT >= 35 && studio != null
+                && studio.getRequestedFrameRate() != fastest.getRefreshRate()) {
+            studio.setRequestedFrameRate(fastest.getRefreshRate());
+        }
+    }
+
+    @Override
+    public void onWindowFocusChanged(boolean hasFocus) {
+        super.onWindowFocusChanged(hasFocus);
+        if (hasFocus) requestFastDisplayMode();
     }
 
     @Override
@@ -191,6 +201,7 @@ public final class StudioActivity extends Activity {
         });
         studio.addJavascriptInterface(new StudioBridge(), "AndroidStudio");
         setContentView(studio);
+        requestFastDisplayMode();
         applyChrome();
         studio.postDelayed(startupTimeout, STARTUP_TIMEOUT_MS);
         loadStudio();

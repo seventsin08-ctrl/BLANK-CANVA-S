@@ -175,7 +175,7 @@ let width=1,height=1,dpr=1, zoom=1, rotation=0, panX=0, panY=0, fit=1, measure=f
 let database, loaded=false, draftProject=true;
 const sessionProjects=new Map();
 const reduceMotion=matchMedia('(prefers-reduced-motion: reduce)');
-let viewAnimation=0;
+let viewAnimation=0, viewAnimating=false;
 const canvasPaper=()=>project.paper??PAPER;
 let retainedView=null;
 let fingerDrawing=true;
@@ -295,12 +295,22 @@ function saveNow(){
     showToast('Could not save this canvas. Export a PNG to keep a copy.');
   });
 }
+function scheduleSave(){
+  clearTimeout(saveTimer);
+  const deadline=performance.now()+1600;
+  const saveAfterGesture=()=>{
+    if(gesture&&performance.now()<deadline){
+      saveTimer=setTimeout(saveAfterGesture,120);
+    }else saveNow();
+  };
+  saveTimer=setTimeout(saveAfterGesture,200);
+}
 function changed(){
   numberArtworkEdits(project);
   project.revised=Date.now();
   if(!draftProject){
     if(database)setSaveStatus('Saving…');
-    clearTimeout(saveTimer);saveTimer=setTimeout(saveNow,200);
+    scheduleSave();
   }
   invalidate();
 }
@@ -614,23 +624,29 @@ const strokeBounds=new WeakMap();
 function strokeArea(op){
   const cached=strokeBounds.get(op);
   if(cached?.points===op.points&&cached.count===op.points.length)return cached.bounds;
-  let left=Infinity,top=Infinity,right=-Infinity,bottom=-Infinity;
-  for(const p of op.points){
-    left=Math.min(left,p.x);top=Math.min(top,p.y);right=Math.max(right,p.x);bottom=Math.max(bottom,p.y);
-  }
-  const pad=op.size*3+4;
-  const bounds=[left-pad,top-pad,right+pad,bottom+pad];
+  const bounds=strokeSampleBounds(op.points,0,op.size*3+4);
   strokeBounds.set(op,{bounds,points:op.points,count:op.points.length});
   return bounds;
+}
+function strokeSampleBounds(points,first,pad){
+  let left=Infinity,top=Infinity,right=-Infinity,bottom=-Infinity;
+  for(let i=first;i<points.length;i++){
+    const p=points[i];
+    left=Math.min(left,p.x);top=Math.min(top,p.y);right=Math.max(right,p.x);bottom=Math.max(bottom,p.y);
+  }
+  return [left-pad,top-pad,right+pad,bottom+pad];
 }
 function overlapsRaster(bounds,crop){
   return bounds[0]<=crop[2]&&bounds[1]<=crop[3]&&bounds[2]>=crop[0]&&bounds[3]>=crop[1];
 }
-function copyOverlapsRaster([left,top,right,bottom],[a,b,c,d,tx,ty],crop){
+function transformedBounds([left,top,right,bottom],[a,b,c,d,tx,ty]){
   const cx=(left+right)/2,cy=(top+bottom)/2,rx=(right-left)/2,ry=(bottom-top)/2;
   const x=a*cx+c*cy+tx,y=b*cx+d*cy+ty;
   const dx=Math.abs(a)*rx+Math.abs(c)*ry,dy=Math.abs(b)*rx+Math.abs(d)*ry;
-  return overlapsRaster([x-dx,y-dy,x+dx,y+dy],crop);
+  return [x-dx,y-dy,x+dx,y+dy];
+}
+function copyOverlapsRaster(bounds,matrix,crop){
+  return overlapsRaster(transformedBounds(bounds,matrix),crop);
 }
 function intersectsRaster(op,crop){
   return !crop||op.type!=='stroke'||op.mirror||op.copies?.length||!op.points.length||overlapsRaster(strokeArea(op),crop);
@@ -657,6 +673,38 @@ const paperStacks=[],viewStacks=[],overflowStack=makeBuffer(1,1);
 const paperBlendLayers=new Map(),viewBlendLayers=new Map(),activeViewLayer=new Map();
 let cachedView;
 const liveTipBuffer=makeBuffer(1,1);
+let cachedTip;
+function syncLiveTip(tip,draft,op,points,configure,w,h,reset){
+  const {a,d,e,f}=draft.getContext('2d').getTransform();
+  const raster=[a,0,0,d,e,f];
+  const pad=op.size*3+4;
+  const last=cachedTip;
+  if(reset||last?.draft!==draft||last.op!==op){
+    resetContext(tip,w,h);tip.drawImage(draft,0,0);
+  }else{
+    const [l,t,r,b]=last.bounds;
+    const added=op.points.length>last.count?strokeSampleBounds(op.points,last.count-1,pad):last.bounds;
+    const bounds=[Math.min(l,added[0]),Math.min(t,added[1]),Math.max(r,added[2]),Math.max(b,added[3])];
+    const placements=[bounds];
+    if(op.mirror)placements.push(transformedBounds(bounds,[-1,0,0,1,op.mirrorWidth??PAPER.width,0]));
+    for(const matrix of op.copies??[])placements.push(transformedBounds(bounds,matrix));
+    let x=w,y=h,endX=0,endY=0;
+    for(const placement of placements){
+      const [left,top,right,bottom]=transformedBounds(placement,raster);
+      if(right<-2||bottom<-2||left>w+2||top>h+2)continue;
+      x=Math.min(x,Math.max(0,Math.floor(left)-2));y=Math.min(y,Math.max(0,Math.floor(top)-2));
+      endX=Math.max(endX,Math.min(w,Math.ceil(right)+2));endY=Math.max(endY,Math.min(h,Math.ceil(bottom)+2));
+    }
+    const patchWidth=endX-x,patchHeight=endY-y;
+    if(patchWidth>0&&patchHeight>0){
+      tip.setTransform(1,0,0,1,0,0);
+      tip.clearRect(x,y,patchWidth,patchHeight);
+      tip.drawImage(draft,x,y,patchWidth,patchHeight,x,y,patchWidth,patchHeight);
+    }
+  }
+  cachedTip={draft,op,count:op.points.length,bounds:strokeSampleBounds(points,0,pad)};
+  configure(tip);
+}
 function sameSignature(a,b){
   return a?.length===b.length&&b.every((value,i)=>value===a[i]);
 }
@@ -700,7 +748,8 @@ function layerBuffer(layer,raster,signature,configure,w,h,crop,draft){
 function layerImage(layer,raster,signature,configure,w,h,draft,pending,crop){
   const buffer=layerBuffer(layer,raster,signature,configure,w,h,crop,draft);
   if(!pending)return buffer;
-  if(draft.width!==w||draft.height!==h){draft.width=w;draft.height=h;}
+  const resized=draft.width!==w||draft.height!==h;
+  if(resized){draft.width=w;draft.height=h;}
   const g=draft.getContext('2d');
   const live=pending===preview&&gesture?.realtime;
   const fade=live&&gesture.stabilizer.fade&&(gesture.stabilizer.startFade||gesture.stabilizer.endFade);
@@ -709,7 +758,9 @@ function layerImage(layer,raster,signature,configure,w,h,draft,pending,crop){
     (pending.tip||pending.rough>0||texturedBrushes.includes(pending.brush));
   const display=fade||tail.length&&!textured?{...pending,points:pending.points.concat(tail)}:pending;
   if(fade)display.points=fadeFinishedStroke(display.points,gesture.stabilizer);
-  if(!textured||draft.pending!==pending||draft.base!==buffer||draft.baseSignature!==buffer.signature||draft.baseOps!==buffer.ops){
+  const reset=resized||!textured||draft.pending!==pending||draft.base!==buffer||draft.baseSignature!==buffer.signature||draft.baseOps!==buffer.ops;
+  if(reset){
+    if(cachedTip?.draft===draft)cachedTip=null;
     resetContext(g,w,h);g.drawImage(buffer,0,0);
     draft.pending=textured?pending:null;
     draft.points=pending.points;
@@ -723,13 +774,15 @@ function layerImage(layer,raster,signature,configure,w,h,draft,pending,crop){
   if(textured)for(const sample of [draft.texture.normal,draft.texture.mirror,...draft.texture.copies])
     sample.first=pending.points.length;
   if(textured&&tail.length){
-    // Keep the moving tip out of the cached stroke and continue the same texture sequence.
-    if(liveTipBuffer.width!==w||liveTipBuffer.height!==h){liveTipBuffer.width=w;liveTipBuffer.height=h;}
+    // Restore the previous tip and the new stable samples before drawing the moving tip.
+    const resizedTip=liveTipBuffer.width!==w||liveTipBuffer.height!==h;
+    if(resizedTip){liveTipBuffer.width=w;liveTipBuffer.height=h;}
     const tip=liveTipBuffer.getContext('2d');
-    resetContext(tip,w,h);tip.drawImage(draft,0,0);configure(tip);
+    const points=[pending.points.at(-1),...tail];
+    syncLiveTip(tip,draft,pending,points,configure,w,h,resizedTip);
     const clone=sample=>({first:1,random:sample.random.clone()});
     const {normal,mirror,copies}=draft.texture;
-    drawOp(tip,{...pending,points:[pending.points.at(-1),...tail]},
+    drawOp(tip,{...pending,points},
       {normal:clone(normal),mirror:clone(mirror),copies:copies.map(clone)});
     return liveTipBuffer;
   }
@@ -827,37 +880,66 @@ function drawViewportLayers(g,bounds,pixelated,scale,background){
     buffers:views,active:activeViewLayer,blended:viewBlendLayers,draft:screenDraft};
   drawCachedLayers(g,raster,bitmap=>g.drawImage(bitmap,x,y,w,h),preview,background);
 }
+const paperBackdrop=makeBuffer(1,1);
+function clipToPaper(g,w,h){
+  g.beginPath();g.rect(0,0,w,h);g.clip();
+}
+function paintPaper(g,rect,fixed,shadow,pos,paper,guides){
+  const [left,top,right,bottom]=rect;
+  g.fillStyle=paper;
+  if(shadow){
+    g.shadowColor='#00000055';g.shadowOffsetY=5*pos.scale*dpr;g.shadowBlur=18*pos.scale*dpr;
+  }
+  g.fillRect(left,top,right-left,bottom-top);
+  g.shadowColor='transparent';
+  if(guides){
+    g.save();
+    if(fixed)clipToPaper(g,right,bottom);
+    drawPrecisionGuides(g,rect);
+    g.restore();
+  }
+}
 function paint(){
   resetContext(ctx,cv.width,cv.height);
-  const pos=position();
+  const pos=position(),{width:paperWidth,height:paperHeight}=canvasPaper();
   const viewport=[{x:0,y:0},{x:width,y:0},{x:width,y:height},{x:0,y:height}].map(toPaper);
   const fixed=project.surface==='fixed';
-  const rect=fixed?[0,0,canvasPaper().width,canvasPaper().height]:[
+  const bounds=[
     Math.min(...viewport.map(p=>p.x)),Math.min(...viewport.map(p=>p.y)),
     Math.max(...viewport.map(p=>p.x)),Math.max(...viewport.map(p=>p.y))
   ];
-  ctx.save();transform(ctx,dpr,pos);
-  const paper=paperColor();
-  ctx.fillStyle=paper;
-  if(fixed){
-    ctx.shadowColor='#00000055'; ctx.shadowOffsetY=5*pos.scale*dpr;ctx.shadowBlur=18*pos.scale*dpr;
-    ctx.fillRect(0,0,canvasPaper().width,canvasPaper().height);ctx.shadowColor='transparent';
-    ctx.beginPath();ctx.rect(0,0,canvasPaper().width,canvasPaper().height);ctx.clip();
+  const rect=fixed?[0,0,paperWidth,paperHeight]:bounds;
+  const paper=paperColor(),settings=project.precision;
+  const guides=project.guide!=='off'||settings.ruler!=='off'||settings.symmetry!=='off'||settings.manga;
+  const uniform=guides?undefined:paper;
+  const shadow=fixed&&(bounds[0]<0||bounds[1]<0||bounds[2]>paperWidth||bounds[3]>paperHeight);
+  const viewMoving=gesture?.type==='pinch'||gesture?.type==='pan'||viewAnimating;
+  ctx.save();
+  if(guides&&!viewMoving){
+    const signature=[cv.width,cv.height,width,height,dpr,pos.x,pos.y,pos.scale,pos.angle,
+      fixed,paperWidth,paperHeight,paper,project.guide,settings];
+    if(!sameSignature(paperBackdrop.signature,signature)){
+      if(paperBackdrop.width!==cv.width||paperBackdrop.height!==cv.height){
+        paperBackdrop.width=cv.width;paperBackdrop.height=cv.height;
+      }
+      const g=paperBackdrop.getContext('2d');
+      resetContext(g,cv.width,cv.height);transform(g,dpr,pos);
+      paintPaper(g,rect,fixed,shadow,pos,paper,guides);
+      paperBackdrop.signature=signature;
+    }
+    ctx.drawImage(paperBackdrop,0,0);
+    transform(ctx,dpr,pos);
   }else{
-    ctx.fillRect(rect[0],rect[1],rect[2]-rect[0],rect[3]-rect[1]);
+    transform(ctx,dpr,pos);
+    paintPaper(ctx,rect,fixed,shadow,pos,paper,guides);
   }
-  drawPrecisionGuides(ctx,rect);
-  const settings=project.precision;
-  const uniform=project.guide==='off'&&settings.ruler==='off'&&settings.symmetry==='off'&&!settings.manga?paper:undefined;
+  if(fixed)clipToPaper(ctx,paperWidth,paperHeight);
   const pixelated=project.precision.pixels&&pos.scale*dpr>1;
   ctx.imageSmoothingEnabled=!pixelated;
-  if(fixed&&!pixelated&&(gesture?.type==='pinch'||gesture?.type==='pan'||canvasPaper().width*canvasPaper().height<=2300000&&zoom<=2)){
+  if(fixed&&!pixelated&&(gesture?.type==='pinch'||gesture?.type==='pan'||paperWidth*paperHeight<=2300000&&zoom<=2)){
     drawPaperLayers(ctx,true,uniform);
   }else{
-    const pixelBounds=viewport.reduce((bounds,p)=>[
-      Math.min(bounds[0],Math.floor(p.x)),Math.min(bounds[1],Math.floor(p.y)),
-      Math.max(bounds[2],Math.ceil(p.x)),Math.max(bounds[3],Math.ceil(p.y))
-    ],[Infinity,Infinity,-Infinity,-Infinity]);
+    const pixelBounds=[Math.floor(bounds[0]),Math.floor(bounds[1]),Math.ceil(bounds[2]),Math.ceil(bounds[3])];
     drawViewportLayers(ctx,pixelBounds,pixelated,pos.scale*dpr,uniform);
   }
   if(gesture?.measureEnd)paintMeasure(gesture.start,gesture.measureEnd);
@@ -919,6 +1001,7 @@ function stepZoom(factor){
   function frame(now){
     if(token!==viewAnimation)return;
     const t=reduceMotion.matches?1:clamp((now-start)/160,0,1);
+    viewAnimating=t<1;
     zoomAt({x:width/2,y:height/2},(from+(target-from)*(1-(1-t)**3))/zoom);
     if(t<1)requestAnimationFrame(frame);else saveCanvasView();
   }
@@ -930,6 +1013,7 @@ function resetView(animated=false){
   function frame(now){
     if(token!==viewAnimation)return;
     const t=animated&&!reduceMotion.matches?clamp((now-start.time)/230,0,1):1;
+    viewAnimating=t<1;
     const remaining=(1-t)**3;
     zoom=1+(start.zoom-1)*remaining;rotation=start.rotation*remaining;
     panX=start.panX*remaining;panY=start.panY*remaining;updateViewIndicator();invalidate();
@@ -946,6 +1030,7 @@ cv.addEventListener('pointerdown',event=>{
   if(!loaded||event.button>1&&event.button!==5)return;
   if(!$('focusDock').hidden)toggleFocusDock(false);
   viewAnimation++;
+  viewAnimating=false;
   if(gesture&&event.pointerType==='touch'&&gesture.pointerType==='pen')return;
   const local=localPoint(event), point=toPaper(local);
   if(event.pointerType==='touch') {
@@ -1200,7 +1285,10 @@ cv.addEventListener('pointerup',event=>finishPointer(event));
 cv.addEventListener('pointercancel',event=>finishPointer(event,true));
 cv.addEventListener('lostpointercapture',event=>finishPointer(event,true));
 cv.addEventListener('contextmenu',event=>event.preventDefault());
-cv.addEventListener('wheel',event=>{event.preventDefault();viewAnimation++;zoomAt(localPoint(event),Math.exp(-clamp(event.deltaY,-120,120)*.004));saveCanvasView();},{passive:false});
+cv.addEventListener('wheel',event=>{
+  event.preventDefault();viewAnimation++;viewAnimating=false;
+  zoomAt(localPoint(event),Math.exp(-clamp(event.deltaY,-120,120)*.004));saveCanvasView();
+},{passive:false});
 
 function button(label,action,symbol,cls='dialog-action') {
   const node=document.createElement('button');node.type='button';node.className=cls;
