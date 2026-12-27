@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#f5f5f7">
+<meta name="theme-color" content="#f7f8f7">
 <title>BlankCanvas</title>
 <script>
 (function(){
@@ -151,8 +151,18 @@
       <span id="wheelBrushName" class="wheel-center" aria-hidden="true">India Ink</span>
     </div>
     <section id="brushTray" class="brush-tray" aria-label="Brush tray" hidden inert>
-      <div class="tray-head"><strong>Brush tray</strong><button class="icon" data-icon="grid" id="trayGallery" aria-label="Browse all brushes"></button><button class="icon" data-icon="close" id="closeTray" aria-label="Close brush tray"></button></div>
-      <div class="tray-scroll">
+      <div class="tray-shelf">
+        <div id="trayBrushes" class="tray-brushes" role="group" aria-label="Brushes"></div>
+        <div id="trayColors" class="tray-colors" role="group" aria-label="Quick colors">
+          <button type="button" class="tray-color-wheel" id="trayColorPicker" aria-label="Color wheel" title="Color wheel"><i aria-hidden="true"></i></button>
+        </div>
+        <div class="tray-head">
+          <button class="icon" data-icon="sliders" id="traySettingsToggle" aria-label="Brush settings" aria-controls="traySettings" aria-expanded="false"></button>
+          <button class="icon" data-icon="grid" id="trayGallery" aria-label="Browse all brushes"></button>
+          <button class="icon" data-icon="close" id="closeTray" aria-label="Close brush tray"></button>
+        </div>
+      </div>
+      <div id="traySettings" class="tray-scroll" hidden inert>
         <div class="tray-size">
           <div>
             <label class="range-label" for="traySize">Brush size <output id="traySizeValue" for="traySize">3 px</output></label>
@@ -168,11 +178,10 @@
           <label class="range-label" for="opacity">Opacity <output id="opacityValue" for="opacity">100%</output></label>
           <input id="opacity" type="range" min="5" max="100" value="100">
         </div>
-        <div id="trayColors" class="tray-colors" aria-label="Quick colors"></div>
-        <button class="text-button tray-palettes" id="trayColorPicker">Color wheel</button>
-        <button class="text-button tray-palettes" id="trayPalettes">Saved palettes</button>
-        <button class="text-button tray-palettes" id="trayStabilizer">Stabilizer</button>
-        <div id="trayBrushes" class="tray-brushes" aria-label="Brushes"></div>
+        <div class="tray-actions">
+          <button class="text-button tray-palettes" id="trayPalettes">Saved palettes</button>
+          <button class="text-button tray-palettes" id="trayStabilizer">Stabilizer</button>
+        </div>
       </div>
     </section>
   </div>
@@ -186,7 +195,7 @@
       </div>
       <div class="dock" role="group" aria-label="Drawing tools">
         <button class="icon selected" data-tool="brush" data-icon="pencil" aria-label="Brush"></button>
-        <button class="icon" data-tool="eraser" data-icon="eraser" aria-label="Eraser"></button>
+        <button class="icon" data-tool="eraser" data-icon="eraser" data-instrument="eraser" aria-label="Eraser"></button>
         <button class="icon" data-tool="line" data-icon="line" aria-label="Line"></button>
         <button class="icon compact-optional" data-tool="rect" data-icon="square" aria-label="Rectangle" title="Rectangle"></button>
         <button class="icon" data-tool="fill" data-icon="fill" aria-label="Fill bucket"></button>

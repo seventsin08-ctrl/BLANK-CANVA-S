@@ -1,5 +1,11 @@
 # BlankCanvas releases
 
+## 1.15.47
+
+- A compact brush palette with illustrated pen tips, swatches, and a separate panel for brush settings.
+- Quieter light-mode surfaces and floating landscape docks leave more visual space for artwork.
+- Refreshed Sketchbooks with bound covers, artwork previews, and a more compact action row.
+
 ## 1.15.46
 
 - Added Auto, Performance, and Full quality under Settings → Canvas rendering. Performance mode reduces on-screen pixel work and keeps exports at their original resolution.

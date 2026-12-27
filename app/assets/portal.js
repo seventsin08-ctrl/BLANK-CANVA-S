@@ -267,10 +267,10 @@
     let selecting=false;
     const selectionButton=action('Select',()=>{selecting=!selecting;selected.clear();refreshSelection();},'check');
     appendActions('.library-actions',
-      selectionButton,
-      action('File locations',showFileLocations,'folder'),
+      action('New canvas',()=>{const blank=makeProject();canvasForm(blank,true,patch=>openStudio({...blank,...patch}));},'plus','primary portal-button'),
       action('Open backup',()=>$('canvasFile').click(),'download'),
-      action('New canvas',()=>{const blank=makeProject();canvasForm(blank,true,patch=>openStudio({...blank,...patch}));},'plus','primary portal-button'));
+      action('File locations',showFileLocations,'folder'),
+      selectionButton);
     appendActions('.library-footer',action('New botanical study',()=>openStudio(makeProject(true)),'image','portal-button'),
       action('Quick-start lessons',()=>navigate('learn'),'book','portal-button subtle'));
     $('canvasFile').onchange=async event=>{
@@ -468,7 +468,9 @@
         card.dataset.id=item.id;card.draggable=true;
         card.innerHTML='<span class="sketchbook-cover" aria-hidden="true"><span class="cover-preview"><canvas></canvas></span></span>'+
           '<span class="project-info"><strong></strong><small></small></span>';
-        card.style.setProperty('--cover',coverColors[coverFor(item)][1]);
+        const cover=coverFor(item);
+        card.dataset.coverTone=cover;
+        card.style.setProperty('--cover',coverColors[cover][1]);
         card.querySelector('strong').textContent=item.title;
         card.querySelector('small').textContent=item.surface==='infinite'?'Infinite canvas':(item.paper?.width??PAPER.width)+' × '+(item.paper?.height??PAPER.height)+' px';
         const options=iconButton('Options for '+item.title,'more',()=>canvasOptions(item,redraw));
@@ -710,7 +712,7 @@
       '<button class="setting-row" id="settingsProfile"><span>Profile &amp; account</span>'+glyph('forward')+'</button>'+
       '<button class="setting-row" data-plan><span>Studio Plus example</span>'+glyph('forward')+'</button>'+
       '<button class="setting-row" id="settingsLegal"><span>About &amp; legal</span>'+glyph('forward')+'</button>'+
-      '<div class="setting-row"><span>Version</span><small>1.15.46</small></div></div>');
+      '<div class="setting-row"><span>Version</span><small>1.15.47</small></div></div>');
     $('settingsBackup').onclick=()=>{backupFrom='settings';navigate('backup');};
     $('settingsShortcuts').onclick=()=>navigate('shortcutSettings');
     $('settingsFiles').onclick=showFileLocations;
@@ -984,7 +986,7 @@
   ];
   function legal(){
     portal.innerHTML=chrome('<div class="detail-back"></div>'+
-      heading('BLACKGATE OFFICIAL APPS','About &amp; legal','BlankCanvas 1.15.46 · Updated December 2026')+
+      heading('BLACKGATE OFFICIAL APPS','About &amp; legal','BlankCanvas 1.15.47 · Updated December 2026')+
       '<div class="legal-content"><section><h2>Special thanks to Rain (雨)</h2>'+
       '<p>Thank you for testing BlankCanvas and sharing five suggestions from your drawing workflow.</p>'+
       artistSuggestions+'<p>'+artistProfile+'</p></section>'+

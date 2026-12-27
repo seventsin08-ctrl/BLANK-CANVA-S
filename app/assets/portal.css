@@ -203,14 +203,14 @@ body.portal #header,body.portal #studio,body.portal #footer{display:none}
 #appPortal[data-screen="home"] .portal-content{background:var(--desk)}
 #appPortal[data-screen="home"] .portal-page{width:min(1200px,100%);padding-top:clamp(24px,6vh,66px)}
 .portal-rail{background:var(--surface)}
-.library-heading{display:flex;align-items:flex-end;justify-content:space-between;gap:18px;margin-bottom:30px}
-.library-heading h1{font-size:clamp(42px,7vw,88px);line-height:.96;font-family:var(--font);font-weight:760;letter-spacing:-.065em;margin:0 0 13px}
+.library-heading{display:flex;align-items:flex-end;justify-content:space-between;gap:18px;margin-bottom:24px}
+.library-heading h1{font-size:clamp(40px,6vw,76px);line-height:1.02;font-family:var(--font);font-weight:760;letter-spacing:-.05em;margin:0 0 8px}
 .library-heading h1:focus{outline:none}
 .library-heading p{margin:0;color:var(--muted);font-size:14px}
 .library-brand{display:none}
 .library-actions,.library-footer{display:flex;gap:8px;flex-wrap:wrap}
 .library-actions .portal-button{border-radius:50px;padding-inline:17px}
-.library{padding:19px 20px 21px;border:1px solid var(--line);border-radius:23px;background:var(--surface)}
+.library{padding:16px 18px 19px;border:1px solid var(--line);border-radius:20px;background:var(--surface)}
 .library-tools{display:flex;align-items:center;justify-content:space-between;gap:12px;border-bottom:1px solid var(--line);padding-bottom:15px}
 .library-reorder-hint{margin:10px 0 -3px;color:var(--muted);font-size:12px}
 .library-views{display:flex;flex:none;padding:3px;gap:2px;border-radius:50px;background:var(--desk)}
@@ -223,18 +223,31 @@ body.portal #header,body.portal #studio,body.portal #footer{display:none}
 .library-search input::placeholder{color:var(--muted)}
 .library .project-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:13px;margin-top:15px}
 .library-empty{grid-column:1/-1;margin:12px 0 14px;color:var(--muted);font-size:14px}
-.library .project-card{display:block;background:var(--card);padding:10px;border-radius:15px}
+.library .project-card{display:block;background:var(--card);padding:7px;border-radius:13px}
 .library .project-info{padding:11px 3px 4px;font-size:14px}
 .library .project-info small{padding-right:39px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .library .canvas-tile-menu{right:6px;bottom:7px;border:0}
-.sketchbook-cover{position:relative;isolation:isolate;display:grid;place-items:center;aspect-ratio:1.16;background:var(--desk);overflow:hidden;border-radius:10px}
-.sketchbook-cover::before{content:"";position:absolute;z-index:-1;inset:9% 21% 10%;background:linear-gradient(90deg,#0004 0 7%,#fff3 7.5%,transparent 10%,#fff1 80%,#0001 100%),var(--cover);border-radius:3px 12px 12px 3px;box-shadow:1px 4px 0 #c8c8c8,8px 13px 18px #28282833,inset -2px -1px 2px #25252529;transform:rotate(-5deg);transition:transform .25s cubic-bezier(.2,.7,.3,1)}
-.cover-preview{width:42%;height:47%;display:grid;place-items:center;background:#fafafa;border-radius:3px;overflow:hidden;transform:rotate(-5deg);box-shadow:0 1px 4px #0002;transition:width .23s ease,height .23s ease,transform .25s ease}
+.project-card[data-cover-tone="ochre"]{--binding:#b48138}
+.project-card[data-cover-tone="blue"]{--binding:#527b8a}
+.project-card[data-cover-tone="clay"]{--binding:#b85e49}
+.project-card[data-cover-tone="sage"]{--binding:#768851}
+.project-card[data-cover-tone="lilac"]{--binding:#866c8c}
+.sketchbook-cover{position:relative;isolation:isolate;display:grid;place-items:center;aspect-ratio:1.17;
+  background:color-mix(in srgb,var(--desk) 79%,var(--binding) 21%);overflow:hidden;border-radius:8px}
+.sketchbook-cover::before{content:"";position:absolute;z-index:-1;inset:9% 21% 12%;
+  background:linear-gradient(90deg,var(--binding) 0 9%,#ffffff39 9.5%,transparent 11%,#0000000b 89%,#0003 100%),var(--cover);
+  border-radius:3px 10px 10px 3px;box-shadow:2px 3px 0 #e3e2d8,7px 9px 12px #22261d24;
+  transform:rotate(-4deg);transition:transform var(--motion-in) var(--motion-ease)}
+.cover-preview{width:43%;height:43%;display:grid;place-items:center;background:#fffdf6;border:1px solid #695a4733;
+  border-radius:3px;overflow:hidden;transform:translateX(3%) rotate(-4deg);box-shadow:0 2px 4px #0002;
+  transition:width var(--motion-in),height var(--motion-in),transform var(--motion-in) var(--motion-ease)}
 .cover-preview canvas{display:block;max-width:100%;max-height:100%;width:100%;height:100%;object-fit:contain}
 .cover-preview .cover-image{display:block;width:100%;height:100%;object-fit:cover}
+.cover-preview:has(.cover-image){width:47%;height:65%}
 .project-card:hover .sketchbook-cover::before,.project-card:hover .cover-preview{transform:rotate(0)}
+[data-view="pages"] .sketchbook-cover{background:var(--desk)}
 [data-view="pages"] .sketchbook-cover::before{transform:translateY(105%);opacity:0}
-[data-view="pages"] .cover-preview{width:90%;height:86%;transform:none}
+[data-view="pages"] .cover-preview{width:90%;height:86%;border-radius:6px;transform:none}
 .library-footer{margin-top:14px;justify-content:flex-end}
 .library .canvas-trash{margin-top:15px}
 @media(max-width:950px){
@@ -243,10 +256,13 @@ body.portal #header,body.portal #studio,body.portal #footer{display:none}
 }
 @media(max-width:650px){
   #appPortal[data-screen="home"] .portal-page{padding:17px 14px 24px}
-  .library-brand{display:block;grid-column:1/-1}
+  .library-brand{display:block;align-self:center}
   .library-brand .portal-mark{width:40px;height:40px;padding:9px}
-  .library-heading{display:grid;gap:15px;margin-bottom:17px}
-  .library-heading h1{font-size:clamp(42px,12vw,66px);margin-bottom:8px}
+  .library-heading{display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px;margin-bottom:15px}
+  .library-heading h1{font-size:clamp(32px,9.7vw,58px);margin-bottom:4px}
+  .library-actions{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+  .library-actions .primary{grid-column:1/-1;justify-content:center}
+  .library-actions .portal-button:not(.primary){justify-content:center;flex-wrap:wrap;gap:4px;padding:5px 4px;font-size:12px}
   .library{padding:10px;border-radius:17px}
   .library .project-grid{gap:8px;margin-top:10px}
   .library-tools{gap:7px;padding-bottom:9px}

@@ -242,7 +242,7 @@ function resetContext(g,w,h) {
   g.globalAlpha=1; g.globalCompositeOperation='source-over'; g.clearRect(0,0,w,h);
 }
 function onCanvasResize(){
-  positionColorPaletteWindow();positionBrushTray();positionBrushWheel();positionSelectionControls();
+  positionColorPaletteWindow();positionBrushWheel();positionSelectionControls();
   const rect=cv.getBoundingClientRect();
   if(!rect.width||!rect.height)return;
   const center=retainedView?.center??toPaper(viewCenter());
@@ -1837,7 +1837,11 @@ function layerMenu(layer=selectedLayer()){
 function updateBrush(){
   const real=currentBrushKey(),profile=configBrush(real);
   const brushButton=document.querySelector('.dock [data-tool="brush"]');
-  brushButton.innerHTML=glyph(configBrush(brush).icon);
+  const instrument=configBrush(brush).base??brush;
+  if(brushButton.dataset.instrument!==instrument){
+    brushButton.innerHTML=window.renderStudioInstrument(instrument);
+    brushButton.dataset.instrument=instrument;
+  }
   $('currentBrush').textContent=profile.name;
   $('wheelBrushName').textContent=profile.name;
   $('trayToggle').setAttribute('aria-label','Brush tray · '+profile.name);
@@ -1877,7 +1881,7 @@ function updateSizeControls(){
   $('traySizeValue').value=inkSize+' px';
   $('traySizeDown').disabled=inkSize<=1;
   $('traySizeUp').disabled=inkSize>=max;
-  if(!$('brushTray').hidden)paintBrushSample($('trayStroke'),key,Math.sqrt(inkSize)*1.74,opacity,color);
+  if(!$('brushTray').hidden&&!$('traySettings').hidden)paintBrushSample($('trayStroke'),key,Math.sqrt(inkSize)*1.74,opacity,color);
 }
 function setBrushSize(value){
   const key=currentBrushKey();
@@ -1932,9 +1936,18 @@ function toggleTray(open=$('brushTray').hidden){
   setPopupVisibility('brushTray',open);
   $('trayToggle').setAttribute('aria-expanded',String(open));
   if(open){
-    $('trayBrushes').scrollLeft=0;updateSizeControls();positionBrushTray();revealWorkspaceExtra($('brushTray'));
-  }
+    $('trayBrushes').scrollLeft=0;updateSizeControls();revealWorkspaceExtra($('brushTray'));
+  }else toggleTraySettings(false);
   positionSelectionControls();
+}
+function toggleTraySettings(open=$('traySettings').hidden){
+  const settings=$('traySettings'),control=$('traySettingsToggle');
+  if(!open&&settings.contains(document.activeElement)){
+    ($('brushTray').hidden?$('trayToggle'):control).focus({preventScroll:true});
+  }
+  settings.hidden=!open;settings.inert=!open;
+  control.setAttribute('aria-expanded',String(open));
+  if(open){updateSizeControls();revealWorkspaceExtra($('brushTray'));}
 }
 const sidePanelLayout=matchMedia('(min-width: 760px), (min-width: 480px) and (orientation: landscape)');
 const shortLandscape=matchMedia('(min-width: 568px) and (max-height: 440px) and (orientation: landscape)');
@@ -1966,17 +1979,9 @@ function positionBrushWheel(){
   const parent=$(corner?'drawingArea':'workspaceExtras');
   if(wheel.parentNode!==parent)parent.append(wheel);
 }
-function positionBrushTray(){
-  const tray=$('brushTray');
-  if(tray.hidden)return;
-  const side=sidePanelLayout.matches;
-  tray.classList.toggle('side-tray',side);
-  const parent=$(side?'drawingArea':'workspaceExtras');
-  if(tray.parentNode!==parent)parent.append(tray);
-}
 function positionSelectionControls(){
   const side=shortLandscape.matches&&$('inspector').inert&&
-    ($('brushTray').hidden||!$('brushTray').classList.contains('side-tray'))&&
+    $('brushTray').hidden&&
     ($('colorPickerPanel').hidden||!$('colorPickerPanel').classList.contains('side-picker'));
   for(const panel of [$('transformControls'),$('lassoControls')]){
     const docked=side&&!panel.hidden&&(panel.id==='transformControls'||panel.classList.contains('placing'));
@@ -2512,7 +2517,7 @@ function currentAppearanceMode(){
 }
 function setTheme(dark,redraw=true){
   document.documentElement.classList.toggle('dark',dark);
-  document.querySelector('meta[name="theme-color"]').content=dark?'#000000':'#f5f5f7';
+  document.querySelector('meta[name="theme-color"]').content=dark?'#000000':'#f7f8f7';
   $('theme').innerHTML=glyph(dark?'sun':'moon');setPressed($('theme'),dark);
   if(redraw)invalidate();
   if(window.AndroidStudio)window.AndroidStudio.setDark(dark);
@@ -2987,7 +2992,7 @@ window.blankCanvasExportStatus=success=>{
 };
 
 all('[data-icon]').forEach(node=>{
-  node.innerHTML=glyph(node.dataset.icon);
+  node.innerHTML=node.dataset.instrument?window.renderStudioInstrument(node.dataset.instrument):glyph(node.dataset.icon);
   if(node.tagName==='BUTTON'&&node.getAttribute('aria-label')&&!node.title)node.title=node.getAttribute('aria-label');
 });
 const focusActions=[
@@ -3049,9 +3054,12 @@ function refreshShortcutLayouts(){
   const order=[...favorites,...tray.filter(item=>item.brush&&!favorites.includes(item.id)).map(item=>item.id)];
   $('trayBrushes').replaceChildren(...order.map((id,index)=>{
     const item=options.get(id);
-    const control=button(item.label,()=>{
+    const control=button('',()=>{
       item.run();if(item.tool)toggleTray(false);
-    },item.icon,'tray-brush');
+    },null,'tray-brush');
+    const illustration=item.brush?window.renderStudioInstrument(configBrush(item.brush).base??item.brush):glyph(item.icon);
+    control.title=item.label;control.setAttribute('aria-label',item.label);
+    control.insertAdjacentHTML('afterbegin',illustration);
     setMotionOrder(control,index);
     markShortcut(control,item);
     if(favorites.includes(id))control.classList.add('tray-favorite');
@@ -3147,6 +3155,7 @@ $('brushToggle').onclick=()=>toggleWheel();
 $('trayToggle').onclick=()=>toggleTray();
 $('closeTray').onclick=()=>{toggleTray(false);$('trayToggle').focus();};
 $('trayGallery').onclick=gallery;
+$('traySettingsToggle').onclick=()=>toggleTraySettings();
 $('theme').onclick=toggleTheme;
 $('focus').onclick=toggleFocus;
 enableFocusDrag($('focusDot'),()=>toggleFocusDock());

@@ -1,9 +1,9 @@
 :root {
-  --glass-panel: rgba(255, 255, 255, .76);
-  --glass-card: rgba(255, 255, 255, .72);
-  --glass-control: linear-gradient(145deg, rgba(255, 255, 255, .9), rgba(255, 255, 255, .52));
-  --glass-control-hover: linear-gradient(145deg, rgba(255, 255, 255, .98), rgba(255, 255, 255, .7));
-  --glass-edge: rgba(255, 255, 255, .84);
+  --glass-panel: rgba(250, 251, 249, .91);
+  --glass-card: rgba(255, 255, 255, .91);
+  --glass-control: #f3f5f2;
+  --glass-control-hover: #e9ede8;
+  --glass-edge: #dde2da;
   --glass-highlight: rgba(255, 255, 255, .8);
   --glass-blur: 14px;
   --glass-shadow: 0 8px 26px rgba(0, 0, 0, .1), inset 0 1px rgba(255, 255, 255, .88),
@@ -183,17 +183,9 @@ dialog,
   background: var(--surface);
 }
 
-.brush-tray {
-  border-color: rgba(255, 255, 255, .22);
-  background: rgba(30, 30, 30, .84);
-  box-shadow: 0 16px 42px rgba(0, 0, 0, .3), inset 0 1px rgba(255, 255, 255, .18);
-}
-
-.tray-head .icon {
-  border-color: rgba(255, 255, 255, .2);
-  background: rgba(255, 255, 255, .1);
-  box-shadow: inset 0 1px rgba(255, 255, 255, .16);
-}
+.tray-head .icon{border-color:transparent;background:none;box-shadow:none}
+.tray-head .icon:not(:disabled):hover{background:var(--button-hover);box-shadow:none}
+.tray-shelf{box-shadow:0 4px 12px #171c1520}
 
 .dock,
 .history,
@@ -219,6 +211,24 @@ dialog,
   border: 1px solid var(--glass-edge);
   border-radius: 999px;
   background: var(--glass-panel);
+}
+
+#studioTools .dock .icon{
+  border-color:transparent;background:transparent;box-shadow:none;border-radius:10px;
+}
+#studioTools .dock .icon:not(:disabled):hover{background:var(--button-hover)}
+#studioTools .dock .icon.selected{
+  color:var(--accent);background:var(--accent-bg);border-color:var(--accent);
+}
+#header #export,#header #focus,#studioTools #export,#studioTools #focus{
+  color:var(--ink);background:var(--button);border-color:transparent;box-shadow:none
+}
+#header #export:hover,#header #focus:hover,#studioTools #export:hover,#studioTools #focus:hover{
+  background:var(--button-hover)
+}
+@media (orientation:portrait){
+  #studioTools{background:var(--surface);box-shadow:none}
+  #studioTools :is(.dock,.history,.zoom,.brush-switch){border-color:transparent;background:none;box-shadow:none}
 }
 
 .home-hero,
@@ -386,7 +396,7 @@ dialog,
 
   #studioTools .tool-dock {
     border: 1px solid var(--line);
-    border-radius: 16px;
+    border-radius: 26px;
     background: var(--surface);
     box-shadow: var(--glass-soft-shadow);
   }
@@ -399,7 +409,7 @@ dialog,
 }
 
 .dark :is(#header,.portal-rail){background:var(--surface)}
-.dark :is(.brush-tray,#colorPickerPanel,#inspector){
+.dark :is(#colorPickerPanel,#inspector){
   background:var(--glass-panel);
   border-color:var(--glass-edge);
 }

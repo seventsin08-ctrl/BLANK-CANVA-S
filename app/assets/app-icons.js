@@ -102,4 +102,29 @@
     return '<svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true">' +
       drawing.replaceAll('__ID__', id) + '</svg>';
   };
+
+  const instruments = {
+    pencil: '<path fill="#e2e1d8" d="M23 36h18v37l-4 5H27l-4-5z"/><path fill="#d7bd92" d="m23 36 9-27 9 27-5 3-4-3-4 3z"/><path fill="#38342e" d="m32 9-4 12h8z"/><path fill="none" stroke="#ffffff" d="M28 43v27"/>',
+    charcoal: '<path fill="#d3d7ce" d="M22 27h20v45l-5 5H27l-5-5z"/><path fill="#46413a" d="m22 27 3-11c2-7 12-9 15-3l2 14z"/><path fill="#889783" d="M22 53h20v7H22z"/><path fill="none" stroke="#ffffff" d="M27 32v16"/>',
+    ink: '<path fill="#e4e8e4" d="M22 36h20v36l-4 6H26l-4-6z"/><path fill="#66848b" d="M22 35h20v11H22z"/><path fill="#c6d0cc" d="M24 35c0-9 5-18 8-26 4 8 8 17 8 26z"/><path fill="none" d="M32 10v16"/><circle cx="32" cy="28" r="2" fill="#343434"/><path fill="none" stroke="#ffffff" d="M27 51v17"/>',
+    wash: '<path fill="#e2e7e0" d="M25 39h14l-1 32-6 7-6-7z"/><path fill="#c7d6d0" d="M23 29h18v14H23z"/><path fill="#dac39d" d="M23 29c0-9 5-11 9-23 4 9 10 16 9 23z"/><path fill="#466b5e" d="M28 17c1-2 3-7 4-11 2 5 4 9 6 12-4 3-6-4-10-1z"/><path fill="none" stroke="#738780" d="M25 35h14"/>',
+    marker: '<path fill="#efeeeb" d="M20 34q0-5 5-7h14q5 2 5 7v36q0 5-5 6H25q-5-1-5-6z"/><path fill="#423733" d="m25 27 1-11 12-7 2 18z"/><path fill="#ce7867" d="M20 38h24v7H20z"/><path fill="none" stroke="#ffffff" d="M26 50v18"/>',
+    pastel: '<path fill="#e5e0e9" d="M20 39h24v27l-4 7H24l-4-7z"/><path fill="#c9b6d3" d="M20 39V26c0-4 5-6 12-6s12 2 12 6v13z"/><path fill="#8b7894" d="M20 50h24v10H20z"/><path fill="none" stroke="#ffffff" d="M25 41v26"/>',
+    fine: '<path fill="#e1e6eb" d="M24 34h16v37l-4 7h-8l-4-7z"/><path fill="#acb1bb" d="m24 34 4-17h8l4 17z"/><path fill="#30333b" d="M30 9h4v9h-4z"/><path fill="#7a94ad" d="M24 40h16v5H24z"/><path fill="none" stroke="#ffffff" d="M29 50v21"/>',
+    brush: '<path fill="#f0e9e8" d="M23 37h18l-2 36-5 5h-4l-5-5z"/><path fill="#ae7a84" d="M23 32h18v11H23z"/><path fill="#4b3a3c" d="M23 32c.5-12 8-15 12-25 3 10 8 18 6 25z"/><path fill="none" stroke="#ffffff" d="M28 46v24"/>',
+    spray: '<path fill="#dfe7e1" d="M18 36q0-5 5-7h18q5 2 5 7v35q0 5-5 5H23q-5 0-5-5z"/><path fill="#d4d1bf" d="M24 24h16v6H24z"/><path fill="#444842" d="M28 17h8v7h-8z"/><path fill="#8ca397" d="M18 45h28v12H18z"/><path fill="none" stroke="#ffffff" d="M24 59v10"/>',
+    eraser: '<path fill="#ecebe6" d="M18 35h28v27q0 5-5 5H23q-5 0-5-5z"/><path fill="#d9918e" d="M18 36V23q0-5 5-5h18q5 0 5 5v13z"/><path fill="#a66866" d="M18 52h28v6H18z"/><path fill="none" stroke="#f5d5d2" d="M23 25v8"/>'
+  };
+  const instrumentFamilies = {
+    graphite:'pencil',charcoal:'charcoal',ink:'ink',watercolor:'wash',marker:'marker',pastel:'pastel',
+    fineliner:'fine',ballpoint:'fine',gel:'fine',techpen:'fine',calligraphy:'ink',brushpen:'brush',
+    highlighter:'marker',flat:'brush',spray:'spray',velvet:'fine',washLiner:'wash',
+    grainLiner:'pencil',mangaNib:'ink',speedNib:'fine',bristle:'brush',eraser:'eraser'
+  };
+  window.renderStudioInstrument = brush => {
+    const drawing = instruments[instrumentFamilies[brush]] ?? instruments.fine;
+    return '<svg class="brush-instrument" viewBox="0 0 64 84" aria-hidden="true">' +
+      '<g transform="rotate(10 32 43)" stroke="#404640" stroke-width="1.35" stroke-linejoin="round">' +
+      drawing + '</g></svg>';
+  };
 })();
