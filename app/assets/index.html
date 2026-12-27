@@ -30,6 +30,7 @@
 <script src="art.js" defer></script>
 <script src="drawing-tools.js" defer></script>
 <script src="studio-extras.js" defer></script>
+<script src="studio-layers.js" defer></script>
 <script src="studio-precision.js" defer></script>
 <script src="stroke-stabilizer.js" defer></script>
 <script src="studio.js" defer></script>
@@ -86,8 +87,10 @@
         <details open>
           <summary><span data-icon="layers"></span> Layers <span class="chevron" data-icon="chevron"></span></summary>
           <div class="section-body">
+            <div class="layer-selection-row"><span>Selection layer</span><button class="text-button" id="layerSelection" disabled>No Selection</button></div>
+            <button class="text-button" id="layerSolo" hidden>Stop solo mode</button>
             <div id="layers"></div>
-            <div class="layer-actions"><button class="text-button" id="newLayer"><span data-icon="plus"></span> Layer</button><button class="icon" id="import" data-icon="image" aria-label="Import reference image"></button><button class="icon" id="layerOptions" data-icon="more" aria-label="Layer options"></button></div>
+            <div class="layer-actions"><button class="text-button" id="newLayer"><span data-icon="plus"></span> Layer</button><button class="icon" id="import" data-icon="image" aria-label="Import picture"></button><button class="icon" id="specialLayer" data-icon="sparkle" aria-label="Add special layer"></button><button class="icon" id="layerBackground" data-icon="palette" aria-label="Canvas background"></button><button class="icon" id="layerOptions" data-icon="more" aria-label="Layer options"></button></div>
           </div>
         </details>
         <details id="precisionPanel" open>

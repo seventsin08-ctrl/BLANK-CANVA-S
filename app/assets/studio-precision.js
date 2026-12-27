@@ -491,16 +491,16 @@ function closeColorPicker(){
   panel.replaceChildren();
   $('trayColorPicker').setAttribute('aria-expanded','false');
 }
-function showColorPicker(){
-  closeDialog();toggleTray(false);toggleWheel(false);setPanel(false);
-  let [h,s,v]=hsbFromHex(color),alpha=opacity,mode='hsb';
-  const floating=activePref('floatingColorPaletteEnabled')!=='no';
+function showColorPicker({value=color,apply:applyPaper,title:pickerTitle='Color wheel'}={}){
+  if(!applyPaper){closeDialog();toggleTray(false);toggleWheel(false);setPanel(false);}
+  let [h,s,v]=hsbFromHex(value),alpha=applyPaper?1:opacity,mode='hsb',paperTab='wheel';
+  const floating=!applyPaper&&activePref('floatingColorPaletteEnabled')!=='no';
   const closePicker=()=>floating?closeColorPicker():closeDialog();
   const savedShape=activePref('colorPaletteShape');
-  const paletteShape=['circle','triangle','box'].includes(savedShape)?savedShape:'circle';
+  const paletteShape=applyPaper?'diamond':['circle','triangle','box'].includes(savedShape)?savedShape:'circle';
   const picker=document.createElement('div');picker.className='color-picker';
   const head=document.createElement('header');head.className='color-picker-head';
-  const title=document.createElement('strong');title.textContent='Color wheel';
+  const title=document.createElement('strong');title.textContent=pickerTitle;
   head.append(title,iconButton('Close color wheel','close',closePicker));
   const paletteStrip=document.createElement('div');paletteStrip.className='color-palette-strip';
   const paletteChips=palette.map((hex,index)=>{
@@ -521,6 +521,7 @@ function showColorPicker(){
   wheel.append(hueDot,surface);surface.append(svDot);
   const swatch=document.createElement('div');swatch.className='color-proof';
   const tint=document.createElement('i');swatch.append(tint);
+  if(applyPaper){const original=document.createElement('i');original.style.background=value;swatch.prepend(original);swatch.classList.add('paper-color-pair');}
   const hex=document.createElement('input');hex.setAttribute('aria-label','Hex color');hex.maxLength=7;hex.spellcheck=false;
   const valueRow=document.createElement('div');valueRow.className='color-value';valueRow.append(swatch,hex);
   const modes=document.createElement('div');modes.className='chips';
@@ -538,10 +539,12 @@ function showColorPicker(){
   const tabs=['hsb','rgb'].map(key=>button(key.toUpperCase(),()=>{
     mode=key;render();
   },null,'text-button'));
-  modes.append(...tabs,button('Saved palettes',showPalettes,'palette','text-button'));
+  modes.append(...tabs);
+  if(!applyPaper)modes.append(button('Saved palettes',showPalettes,'palette','text-button'));
   const apply=button('Use color',null,'check','primary');
   bindSelectionTap(apply,()=>{
     const next=hexFromHsb(h,s,v);
+    if(applyPaper){applyPaper(next);return;}
     if(next!==color){history();applyColor(next);}
     opacity=alpha;updateBrush();closePicker();
   });
@@ -631,7 +634,8 @@ function showColorPicker(){
       const pure=1-clamp(y,0,1);
       const black=clamp(x-pure/2,0,1-pure);
       v=1-black;s=v?pure/v:0;
-    }else{s=clamp(x,0,1);v=clamp(1-y,0,1);}
+    }else if(applyPaper){s=clamp(x+y-.5,0,1);v=clamp(.5+x-y,0,1);}
+    else{s=clamp(x,0,1);v=clamp(1-y,0,1);}
   },event=>{
     if(!triangle)return true;
     const [x,y]=relativePoint(surface,event);
@@ -639,7 +643,17 @@ function showColorPicker(){
   });
   const scroll=document.createElement('div');scroll.className='color-picker-scroll';
   const adjustments=document.createElement('div');adjustments.className='color-adjustments';
-  adjustments.append(valueRow,modes,channels,opacityControl);
+  if(applyPaper){
+    const sections=document.createElement('div');sections.className='chips';
+    const controls=['Palette','Wheel','Sliders'].map(label=>button(label,()=>{
+      paperTab=label.toLowerCase();
+      controls.forEach((control,i)=>setPressed(control,['palette','wheel','sliders'][i]===paperTab));
+      paletteStrip.hidden=paperTab!=='palette';wheelSlot.hidden=paperTab!=='wheel';
+      modes.hidden=channels.hidden=paperTab!=='sliders';
+    },null,'text-button'));
+    sections.append(...controls);adjustments.append(valueRow,modes,channels);
+    picker.append(sections);controls[1].click();
+  }else adjustments.append(valueRow,modes,channels,opacityControl);
   scroll.append(paletteStrip,wheelSlot,adjustments);
   if(floating)picker.append(head);
   picker.append(scroll,apply);
@@ -652,6 +666,6 @@ function showColorPicker(){
     positionColorPaletteWindow();
     if(panel.classList.contains('docked-picker'))revealWorkspaceExtra(panel);
     else if(!$('referenceWindow').hidden)showReference(false);
-  }else dialog('Color wheel',[picker]);
+  }else dialog(pickerTitle,[picker]);
   render();
 }

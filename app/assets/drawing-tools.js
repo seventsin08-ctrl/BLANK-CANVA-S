@@ -128,6 +128,7 @@ function makeRegion(a,b){
   if(w*h>10000000||Math.max(w,h)>4096){showToast('Select a smaller area to transform.');return;}
   const bitmap=makeBuffer(w,h), g=bitmap.getContext('2d');
   const layer=selectedLayer();
+  if(!layerCanEdit(layer))return;
   g.translate(-x,-y);renderLayer(g,layer,null);
   const pixels=g.getImageData(0,0,w,h).data;
   let offset=3;
@@ -214,7 +215,7 @@ async function applyRegion(){
     if(!toolLayerIsCurrent(current)){
       showToast('The layer changed. Select the area again.');return;
     }
-    history();layer.ops=appendOps(layer.ops,[op]);changed();
+    history();layer.ops=editLayerOps(layer,[op]);changed();
   }catch{showToast('Could not apply the transform.');}
 }
 
@@ -232,8 +233,8 @@ function pickArtworkColor(point){
 function bucketSource(item,x,y,w,h,background){
   const source=makeBuffer(w,h),g=source.getContext('2d',{willReadFrequently:true});
   if(item.surface==='fixed'&&w*h<=2300000){
-    g.fillStyle=background;g.fillRect(0,0,w,h);
-    drawPaperLayers(g,false);
+    if(needsLayerComposite(item.layers))compositeArtwork(source,item,[x,y,x+w,y+h],1,background,makeBuffer(1,1));
+    else{g.fillStyle=background;g.fillRect(0,0,w,h);drawPaperLayers(g,false);}
   }else compositeArtwork(source,item,[x,y,x+w,y+h],1,background,makeBuffer(1,1));
   return g;
 }
@@ -302,9 +303,9 @@ function runBucketWorker(readPixels,w,h,seed,color){
 
 async function loadArtworkImages(layers){
   const pending=new Set();
-  for(const layer of layers)for(const op of layer.ops){
-    if(!op.src)continue;
-    const image=getBitmap(op.src);
+  for(const layer of layers)for(const op of layer.ops)for(const src of [op.src,op.guard?.mask?.src]){
+    if(!src)continue;
+    const image=getBitmap(src);
     if(!image.complete)pending.add(image);
   }
   if(pending.size)await Promise.allSettled([...pending].map(image=>image.decode()));
@@ -314,17 +315,18 @@ let fillInProgress=false;
 async function fillAt(point){
   if(fillInProgress)return;
   const item=project,layer=selectedLayer(),fillColor=color,background=paperColor();
+  if(!layerCanEdit(layer))return;
   const [x,y,right,bottom]=exportBounds(item).map((n,i)=>i<2?Math.floor(n):Math.ceil(n));
   const w=right-x,h=bottom-y,px=Math.floor(point.x)-x,py=Math.floor(point.y)-y;
   if(px<0||py<0||px>=w||py>=h){showToast('Tap inside the artwork bounds to fill.');return;}
   if(w*h>10000000||Math.max(w,h)>4096){showToast('This artwork is too large to fill at once.');return;}
   if(!item.layers.some(l=>l.visible&&l.opacity>0&&(l.sample||l.ops.length))){
-    history();layer.ops=appendOps(layer.ops,[filledRectangle(x,y,w,h,fillColor)]);changed();return;
+    history();layer.ops=editLayerOps(layer,[filledRectangle(x,y,w,h,fillColor)]);changed();return;
   }
-  const scene=()=>item.layers.flatMap(l=>[l.id,l.ops,l.visible,l.opacity,l.blend]);
+  const scene=()=>item.layers.flatMap(l=>[l.id,l.ops,l.visible,l.opacity,l.blend,l.clip,l.tone,l.filter]);
   const signature=scene();
-  const {width:paperWidth,height:paperHeight}=item.paper,surface=item.surface;
-  const current=()=>project===item&&selectedLayer()===layer&&layer.visible&&sameSignature(signature,scene())&&
+  const {width:paperWidth,height:paperHeight}=item.paper,surface=item.surface,guard=layerEditGuard(layer);
+  const current=()=>project===item&&selectedLayer()===layer&&layer.visible&&layerCanEdit(layer)&&layerEditGuard(layer)?.mask===guard?.mask&&Boolean(layer.alphaLock)===Boolean(guard?.alpha)&&sameSignature(signature,scene())&&
     item.paper.width===paperWidth&&item.paper.height===paperHeight&&
     item.surface===surface&&paperColor()===background;
   fillInProgress=true;
@@ -357,7 +359,7 @@ async function fillAt(point){
       op={type:'image',src,x:left,y:top,w:result.w,h:result.h};
     }else op=filledRectangle(left,top,result.w,result.h,fillColor);
     if(!current()){showToast('The canvas changed. Tap again to fill.');return;}
-    history();layer.ops=appendOps(layer.ops,[op]);changed();
+    history();layer.ops=editLayerOps(layer,[op]);changed();
   }catch{showToast('Could not fill this area.');}
   finally{fillInProgress=false;}
 }
@@ -481,8 +483,7 @@ function selectLasso(points){
     const {width,height}=canvasPaper();
     if(bounds[2]<=0||bounds[3]<=0||bounds[0]>=width||bounds[1]>=height)return;
   }
-  const layer=selectedLayer();
-  lassoSelection={points,bounds,layer,ops:layer.ops,item:project,paper:project.paper,surface:project.surface};
+  lassoSelection={...toolLayerState(),points,bounds};
   updateLassoControls();
 }
 function updateLassoControls(){
@@ -632,7 +633,7 @@ async function lassoCopyPixels(state){
 }
 
 function appendLassoOps(state,...ops){
-  clearRegion();history();state.layer.ops=appendOps(state.ops,ops);changed();
+  clearRegion();history();state.layer.ops=editLayerOps(state.layer,ops);changed();
 }
 async function encodeLassoBitmap(bitmap,type,x,y){
   const src=await rasterSource(bitmap);

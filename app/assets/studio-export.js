@@ -104,9 +104,11 @@ function psdLayerRecord(layer,g,w,h){
   record.u32(top);record.u32(left);record.u32(bottom);record.u32(right);
   record.u16(4);
   for(let i=0;i<4;i++){record.u16(i===3?65535:i);record.u32(planes[i].length);}
-  const blends={'source-over':'norm',multiply:'mul ',screen:'scrn',overlay:'over',darken:'dark',lighten:'lite'};
+  const blends={'source-over':'norm',multiply:'mul ',screen:'scrn',overlay:'over',darken:'dark',lighten:'lite',
+    'color-burn':'idiv','linear-burn':'lbrn','darker-color':'dkCl','color-dodge':'div ','linear-dodge':'lddg',
+    lighter:'lddg','lighter-color':'lgCl','soft-light':'sLit','hard-light':'hLit'};
   record.text('8BIM'+(blends[layer.blend]??'norm'));
-  record.u8(Math.round(layer.opacity*255));record.u8(0);record.u8(layer.visible?0:2);record.u8(0);
+  record.u8(Math.round(layer.opacity*255));record.u8(layer.clip?1:0);record.u8((layer.visible?0:2)|(layer.alphaLock?1:0));record.u8(0);
   record.u32(8+caption.length+unicode.length);
   record.u32(0);record.u32(0);record.raw(caption);record.raw(unicode);
   return {record:record.bytes,planes};
@@ -116,16 +118,23 @@ async function layeredPsd(item){
   const {bounds,scale,w,h}=exportSize(item,4096,Math.floor(6800000/(item.layers.length+2)));
   const [x,y]=bounds,buffer=makeBuffer(w,h),g=buffer.getContext('2d',{willReadFrequently:true});
   const background=paperForExport(item);
-  const records=[];
+  const records=[],adjusted=item.layers.some(layer=>layer.kind==='adjustment'&&layer.visible);
   await loadArtworkImages(item.layers);
+  const out=makeBuffer(w,h);
+  const configure=context=>context.setTransform(scale,0,0,scale,-x*scale,-y*scale);
+  if(adjusted){
+    compositeArtwork(out,item,bounds,scale,null,buffer);
+    records.push(psdLayerRecord({name:'Rendered adjustments',opacity:1,visible:true},out.getContext('2d'),w,h));
+  }
   for(const layer of [...item.layers].reverse()){
-    resetContext(g,w,h);g.setTransform(scale,0,0,scale,-x*scale,-y*scale);renderLayer(g,layer,null);
-    records.push(psdLayerRecord(layer,g,w,h));
+    resetContext(g,w,h);configure(g);renderLayer(g,layer,null);
+    toneLayer(g,layer,w,h,configure);
+    records.push(psdLayerRecord(adjusted?{...layer,visible:false}:layer,g,w,h));
     await new Promise(resolve=>setTimeout(resolve,0));
   }
   resetContext(g,w,h);g.fillStyle=background;g.fillRect(0,0,w,h);
+  configure(g);overlayPaper(g,item.paper??PAPER,x,y,w/scale,h/scale,false);
   records.push(psdLayerRecord({name:'Paper',opacity:1,visible:true},g,w,h));
-  const out=makeBuffer(w,h);
   compositeArtwork(out,item,bounds,scale,background,buffer);
   const composite=psdPlanes(out.getContext('2d').getImageData(0,0,w,h).data,w,h,[0,1,2]);
   const layersBytes=records.map(({record})=>record);
@@ -177,7 +186,20 @@ function timelinePainter(out,timeline){
       if(!layers.has(index))layers.set(index,layerCanvas(item.layers[index]));
       drawOp(layers.get(index),op);
     }
-    resetContext(g,w,h);g.fillStyle=paperForExport(item);g.fillRect(0,0,w,h);
+    resetContext(g,w,h);
+    const configure=p=>p.setTransform(sx,0,0,sy,-x*sx,-y*sy);
+    const paperArea=[x,y,right-x,bottom-y],background=paperForExport(item);
+    if(needsLayerComposite(item.layers)){
+      const empty=makeBuffer(w,h);
+      compositeLayerStack(out,item.layers,layer=>{
+        const index=item.layers.indexOf(layer);
+        if(!layers.has(index)&&layer.sample)layers.set(index,layerCanvas(layer));
+        return layers.get(index)?.canvas??empty;
+      },configure);
+      paintExportPaper(g,item.paper,configure,background,paperArea,true);
+      return;
+    }
+    paintExportPaper(g,item.paper,configure,background,paperArea);
     item.layers.forEach((layer,index)=>{
       if(!layer.visible)return;
       if(!layers.has(index)&&layer.sample)layers.set(index,layerCanvas(layer));

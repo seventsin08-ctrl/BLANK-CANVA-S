@@ -1,5 +1,13 @@
 # BlankCanvas releases
 
+## 1.15.36
+
+- Studio layers now show updated thumbnails, one-percent opacity controls, and individual commands for clipping, Alpha Lock, edit lock, solo, filters, merging, and transparent PNG export.
+- Add layers above the selected layer, import pictures, or create a raster, adjustment, or image layer. Select Opacity constrains painting to the selected pixels. White to Transparent can preserve color or convert the result to grayscale.
+- Transform a whole layer with translation, scaling, rotation, perspective corners, or a nine-point mesh. Repeat keeps the original and adds the transformed copy. Whole-layer flips edit the drawing. Canvas flips change the view.
+- Canvas Background offers a solid paper color, light and dark checkerboard previews, and seven textures. The paper color picker includes a hue ring, saturation and brightness diamond, swatches, channel sliders, and a hex field.
+- Added Darken and Lighten blend groups, Contrast presets, and four screen tones. Editable canvas backups save layer settings, opacity selections, and paper options.
+
 ## 1.15.35
 
 - Landscape moves the eye, Exit to Home, Canvas options, appearance, and Export into the bottom docks. The canvas extends into the former header area.

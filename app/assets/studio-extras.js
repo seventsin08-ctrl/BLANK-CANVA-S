@@ -2,11 +2,12 @@
 
 function toolLayerState(){
   const layer=selectedLayer();
-  return {item:project,layer,ops:layer.ops,paper:project.paper,surface:project.surface};
+  return {item:project,layer,ops:layer.ops,paper:project.paper,surface:project.surface,mask:project.selectionMask,alphaLock:Boolean(layer.alphaLock)};
 }
 function toolLayerIsCurrent(state){
   return project===state.item&&project.paper===state.paper&&project.surface===state.surface&&
-    selectedLayer()===state.layer&&state.layer.visible&&state.layer.ops===state.ops;
+    selectedLayer()===state.layer&&state.layer.visible&&state.layer.ops===state.ops&&layerCanEdit(state.layer)&&
+    state.mask===project.selectionMask&&state.alphaLock===Boolean(state.layer.alphaLock);
 }
 function rectanglePoints(x,y,w,h){
   return [{x,y},{x:x+w,y},{x:x+w,y:y+h},{x,y:y+h}];
@@ -17,7 +18,7 @@ function pixelsOfLayer(layer,x,y,w,h){
   return {canvas,g};
 }
 function layerRasterBounds(state){
-  const bounds=exportBounds({...state.item,layers:[state.layer]}).map((n,i)=>i<2?Math.floor(n):Math.ceil(n));
+  const bounds=exportBounds({...state.item,layers:[{...state.layer,visible:true}]}).map((n,i)=>i<2?Math.floor(n):Math.ceil(n));
   const [x,y,right,bottom]=bounds,w=right-x,h=bottom-y;
   if(w*h>10000000||Math.max(w,h)>4096)throw Error('This layer is too large for this action.');
   return {x,y,w,h};
@@ -90,7 +91,7 @@ async function applyLayerFilter(key){
     g.drawImage(canvas,0,0);
     const op=await encodeLassoBitmap(result,'raster-replace',x,y);
     if(!toolLayerIsCurrent(state))return;
-    history();state.layer.ops=appendOps(state.ops,[op]);changed();showToast(layerFilters[key][0]+' applied.');
+    history();state.layer.ops=editLayerOps(state.layer,[op]);changed();showToast(layerFilters[key][0]+' applied.');
   }catch{showToast('Could not filter this layer.');}
 }
 
@@ -157,7 +158,7 @@ async function paintEffect(state,points,mode,radius,strength){
     }
     const op=await encodeLassoBitmap(canvas,'raster-replace',x,y);
     if(!toolLayerIsCurrent(state))return;
-    history();state.layer.ops=appendOps(state.ops,[op]);changed();
+    history();state.layer.ops=editLayerOps(state.layer,[op]);changed();
   }catch{showToast('Could not apply this stroke.');}
 }
 
@@ -227,7 +228,10 @@ function finishVector(closed){
   const state=vectorDraft;
   if(!state||!toolLayerIsCurrent(state)||state.op.points.length<(closed?3:2))return;
   const ops=state.ops.slice(),op={...state.op,closed};
-  if(state.index<0)ops.push(op);else ops[state.index]=op;
+  if(state.index>=0&&layerEditGuard(state.layer)){
+    showToast('Clear the selection or alpha lock to edit existing vector nodes.');return;
+  }
+  if(state.index<0)ops.push(previewEdit(state.layer,op));else ops[state.index]=op;
   clearVector();history();state.layer.ops=ops;changed();
 }
 function paintVector(g){

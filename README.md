@@ -45,11 +45,13 @@
 | **1.15.21 Preview** — different signing key | [Read warning and download](https://github.com/seventsin08-ctrl/BLANK-CANVA-S/releases/tag/v1.15.21-preview) |
 
 > [!WARNING]
-> **Stable 1.15.35 updates previous stable installs in place.** The 1.15.21 and 1.15.26 previews use a separate signing key. If you are switching between the preview and stable builds, export a studio backup and editable canvases to a folder outside the app and verify the backups before uninstalling. Uninstalling can erase saved artwork.
+> **Stable 1.15.36 updates previous stable installs in place.** The 1.15.21 and 1.15.26 previews use a separate signing key. If you are switching between the preview and stable builds, export a studio backup and editable canvases to a folder outside the app and verify the backups before uninstalling. Uninstalling can erase saved artwork.
 
 Both APKs target Android 8.0 or newer. Open the APK on Android. If prompted, allow your file manager or browser to install apps from that source. [All releases and previous APKs](https://github.com/seventsin08-ctrl/BLANK-CANVA-S/releases)
 
 ## What's new
+
+**1.15.36 stable** adds layer clipping and protection, opacity selections, advanced blending, paper textures, and whole-layer transforms. [Release notes and screenshots](https://github.com/seventsin08-ctrl/BLANK-CANVA-S/releases/tag/v1.15.36)
 
 **1.15.35 stable** moves the eye, Exit to Home, and canvas actions to the bottom docks in landscape. [Release notes and screenshots](https://github.com/seventsin08-ctrl/BLANK-CANVA-S/releases/tag/v1.15.35)
 
@@ -71,18 +73,22 @@ Both APKs target Android 8.0 or newer. Open the APK on Android. If prompted, all
 
 ## Screenshots
 
-The gallery shows BlankCanvas **1.15.35** running in simulated phone and tablet browsers from the signed APK’s bundled interface.
+The gallery shows BlankCanvas **1.15.36** running in simulated phone and tablet browsers from the signed APK’s bundled interface.
 
 ### Landscape studio
 
 <img src="docs/screenshots/current/landscape.jpg" width="920" alt="Landscape canvas with drawing and exit controls at the lower left and Studio, export, and Focus Mode at the lower right" />
 
 <details>
-<summary>Brush wheel and layers</summary>
+<summary>Brush wheel, layers, transforms, and paper</summary>
 
 <img src="docs/screenshots/current/landscape-wheel.jpg" width="920" alt="Circular brush wheel above the landscape drawing dock" />
 
-<img src="docs/screenshots/current/layers.jpg" width="920" alt="Landscape drawing canvas with the Studio layers panel open above the canvas dock" />
+<img src="docs/screenshots/current/layers.jpg" width="920" alt="Studio layers panel showing a clipped Screen layer, an Alpha Lock layer, and separate bottom drawing and canvas docks" />
+
+<img src="docs/screenshots/current/layer-transform.jpg" width="920" alt="Whole-layer mesh transform with nine handles, translation controls, and confirm and cancel buttons" />
+
+<img src="docs/screenshots/current/paper-color.jpg" width="920" alt="Paper color picker with a hue ring, a saturation and brightness diamond, and hex input" />
 
 </details>
 

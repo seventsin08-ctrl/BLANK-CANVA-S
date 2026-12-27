@@ -626,3 +626,37 @@ body:not(.focus):not(.portal) :is(.top-actions,.dock) button:nth-child(even) .ui
 }
 .ui-icon{fill:currentColor}
 .dark .brand img,.dark .portal-mark img{filter:brightness(0) invert(1)}
+
+.layer-selection-row{display:flex;align-items:center;justify-content:space-between;gap:5px;color:var(--muted);font-size:11px}
+.layer-selection-row button,.layer-actions button,.layer-command-grid button{min-height:48px}
+.layer-actions{flex-wrap:wrap}
+.layer-actions .icon{min-width:48px}
+.layer-clipped .layer-main{padding-inline-start:13px}
+.layer-command-grid,.paper-textures{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+.layer-command-grid .dialog-action{font-size:12px;border-color:var(--line)}
+.layer-command-grid .dialog-action[aria-pressed="true"]{background:var(--accent-bg);color:var(--ink)}
+.layer-opacity-controls{display:flex;align-items:center;gap:6px}
+.layer-opacity-controls output{min-width:36px;text-align:right;font-variant-numeric:tabular-nums}
+.paper-textures button{display:flex;align-items:center;gap:6px;border:1px solid var(--line)}
+.paper-textures button[aria-pressed="true"]{background:var(--accent-bg);border-color:var(--accent)}
+.paper-textures canvas{width:30px;height:30px;border-radius:4px;border:1px solid var(--line)}
+.palette-diamond .color-surface{inset:29%;transform:rotate(45deg);border-radius:0}
+.paper-color-pair{display:flex}
+#dialog[open]:has(.layer-transform-editor){display:flex;flex-direction:column;overflow:hidden}
+#dialogBody:has(.layer-transform-editor){grid-template-rows:minmax(0,1fr) auto;min-height:0;padding:10px 12px 12px}
+.layer-transform-editor,.layer-transform-settings{display:grid;gap:8px;align-content:start;min-width:0}
+.layer-transform-editor{overflow:auto;overscroll-behavior:contain;padding:2px 3px}
+.layer-transform-editor .chips button[aria-pressed="true"]{background:var(--accent-bg);color:var(--ink);border-color:var(--accent)}
+.layer-transform-preview{display:block;width:100%;height:auto;margin:auto;aspect-ratio:12/7;
+  background:var(--desk);border:1px solid var(--line);border-radius:8px;touch-action:none}
+.layer-transform-value{display:grid;grid-template-columns:auto minmax(0,1fr) auto 40px;align-items:center;gap:5px}
+.layer-transform-value span{grid-column:1/-1;font-size:12px;color:var(--muted)}
+.layer-transform-value output{text-align:right;font-variant-numeric:tabular-nums}
+.layer-transform-actions{display:flex;justify-content:flex-end;gap:6px}
+.layer-transform-actions button{min-height:48px}
+@media (orientation:landscape) and (min-width:568px){
+  #dialog:has(.layer-transform-editor){width:min(720px,calc(100% - 32px))}
+  .layer-transform-editor{grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);align-items:start}
+  .layer-transform-editor>.chips{grid-column:1/-1}
+}
+.paper-color-chip{display:block;flex:none;width:24px;height:22px;margin-inline-start:auto;border:1px solid var(--line);border-radius:5px}
