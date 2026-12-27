@@ -1,5 +1,10 @@
 # BlankCanvas releases
 
+## 1.15.40
+
+- India Ink, Brush Pen, and other round pens draw curved joins between samples while preserving pressure and tapered tips.
+- Opaque ink reuses the part of a live stroke already drawn, reducing the amount of work needed as long strokes grow.
+
 ## 1.15.39
 
 - The drawing studio opens with 3 px India Ink for clean linework. New canvases start with black ink.

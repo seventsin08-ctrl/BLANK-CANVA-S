@@ -110,6 +110,65 @@ function speedStrokeProfile(points,tail,state,viewScale){
   return {points:result,stableCount,start};
 }
 
+function appendPenDisc(path,x,y,radius){
+  if(!radius)return;
+  path.moveTo(x+radius,y);
+  path.arc(x,y,radius,0,Math.PI*2);
+  path.closePath();
+}
+
+function appendPenSpan(path,x,y,radius,toX,toY,toRadius){
+  const dx=toX-x,dy=toY-y,distance=Math.hypot(dx,dy);
+  if(distance){
+    const nx=-dy/distance,ny=dx/distance;
+    path.moveTo(x-nx*radius,y-ny*radius);
+    path.lineTo(toX-nx*toRadius,toY-ny*toRadius);
+    path.lineTo(toX+nx*toRadius,toY+ny*toRadius);
+    path.lineTo(x+nx*radius,y+ny*radius);
+    path.closePath();
+  }
+  appendPenDisc(path,toX,toY,toRadius);
+}
+
+const roundedPenReach=4;
+function roundedPenPaths(points,widthAt,first,end,batchSize){
+  const last=points.length-1;
+  const smoothAt=index=>{
+    const point=points[index],reach=Math.min(roundedPenReach,index,last-index);
+    let x=point.x*(reach+1),y=point.y*(reach+1);
+    for(let i=1;i<=reach;i++){
+      const weight=reach+1-i,a=points[index-i],b=points[index+i];
+      x+=(a.x+b.x)*weight;y+=(a.y+b.y)*weight;
+    }
+    const weight=(reach+1)**2;
+    return {x:x/weight,y:y/weight,width:widthAt(point)};
+  };
+  const paths=[];
+  if(first>=end)return paths;
+  let a=smoothAt(Math.max(0,first-1)),b=smoothAt(first),c=smoothAt(Math.min(first+1,last));
+  for(let offset=first;offset<end;offset+=batchSize){
+    const path=new Path2D();
+    for(let i=offset;i<Math.min(end,offset+batchSize);i++){
+      const fromX=(a.x+b.x)/2,fromY=(a.y+b.y)/2,toX=(b.x+c.x)/2,toY=(b.y+c.y)/2;
+      const width=b.width,fromRadius=(a.width+width)/4,toRadius=(width+c.width)/4;
+      const bend=Math.hypot(fromX-2*b.x+toX,fromY-2*b.y+toY);
+      const steps=clamp(Math.ceil(Math.sqrt(bend/.08)),1,12);
+      let x=fromX,y=fromY,radius=fromRadius;
+      if(i===offset)appendPenDisc(path,x,y,radius);
+      for(let step=1;step<=steps;step++){
+        const t=step/steps,u=1-t;
+        const nextX=u*u*fromX+2*u*t*b.x+t*t*toX,nextY=u*u*fromY+2*u*t*b.y+t*t*toY;
+        const nextRadius=u*u*fromRadius+u*t*width+t*t*toRadius;
+        appendPenSpan(path,x,y,radius,nextX,nextY,nextRadius);
+        x=nextX;y=nextY;radius=nextRadius;
+      }
+      a=b;b=c;c=smoothAt(Math.min(i+2,last));
+    }
+    paths.push(path);
+  }
+  return paths;
+}
+
 function stabilizedPoint(last,point,settings,viewScale){
   const dx=point.x-last.x,dy=point.y-last.y,amount=settings.strength/100;
   const distance=Math.hypot(dx,dy)*viewScale;

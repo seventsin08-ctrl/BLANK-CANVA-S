@@ -4,10 +4,18 @@ const { join } = require('node:path');
 const test = require('node:test');
 const { runInNewContext } = require('node:vm');
 
-const { appendSpeedPoint, sampleSpeedWidth, speedStrokeProfile } = runInNewContext(
+class RecordedPath {
+  commands = [];
+  moveTo(...args) { this.commands.push(['move', ...args]); }
+  lineTo(...args) { this.commands.push(['line', ...args]); }
+  arc(...args) { this.commands.push(['arc', ...args]); }
+  closePath() { this.commands.push(['close']); }
+}
+
+const { appendSpeedPoint, sampleSpeedWidth, speedStrokeProfile, roundedPenPaths } = runInNewContext(
   readFileSync(join(__dirname, '../app/assets/stroke-stabilizer.js'), 'utf8') +
-    '\n({ appendSpeedPoint, sampleSpeedWidth, speedStrokeProfile });',
-  { clamp: (value, minimum, maximum) => Math.min(maximum, Math.max(minimum, value)) }
+    '\n({ appendSpeedPoint, sampleSpeedWidth, speedStrokeProfile, roundedPenPaths });',
+  { Path2D: RecordedPath, clamp: (value, minimum, maximum) => Math.min(maximum, Math.max(minimum, value)) }
 );
 
 function trace({ zoom = 1, minimumWidth } = {}) {
@@ -75,4 +83,23 @@ test('a solid pen keeps a strong center through a fast stroke and tapers both ti
   assert(body.every(point => point.speedWidth >= .71 && point.speedWidth <= .73));
   assert.equal(points[0].speedWidth, 0);
   assert.equal(points.at(-1).speedWidth, 0);
+});
+
+test('rounded pen samples a curve through a turn and keeps the tapered endpoints', () => {
+  const points = [{ x: 0, y: 0, width: 0 }, { x: 12, y: 0, width: 4 }, { x: 12, y: 12, width: 0 }];
+  const [outline] = roundedPenPaths(points, point => point.width, 0, points.length, 16);
+  const centers = outline.commands.filter(([kind]) => kind === 'arc');
+  assert(centers.some(([, x, y]) => x > 6 && x < 12 && y > 0 && y < 6));
+  assert(!centers.some(([, x, y]) => x === 12 && y === 0));
+  assert(!centers.some(([, x, y]) => (x === 0 && y === 0) || (x === 12 && y === 12)));
+});
+
+test('drawing a cached prefix and moving tip uses the same curves as replaying the stroke', () => {
+  const points = Array.from({ length: 35 }, (_, i) => ({ x: i, y: Math.sin(i / 2), width: 1 + i / 18 }));
+  const widthAt = point => point.width;
+  const whole = roundedPenPaths(points, widthAt, 0, points.length, 16);
+  const prefix = roundedPenPaths(points.slice(0, 21), widthAt, 0, 16, 16);
+  const movingTip = roundedPenPaths(points.slice(11), widthAt, 5, points.length - 11, 16);
+  assert.deepEqual([...prefix, ...movingTip].map(path => path.commands),
+    Array.from(whole, path => path.commands));
 });
