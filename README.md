@@ -45,11 +45,13 @@
 | **1.15.21 Preview** — different signing key | [Read warning and download](https://github.com/seventsin08-ctrl/BLANK-CANVA-S/releases/tag/v1.15.21-preview) |
 
 > [!WARNING]
-> **Stable 1.15.36 updates previous stable installs in place.** The 1.15.21 and 1.15.26 previews use a separate signing key. If you are switching between the preview and stable builds, export a studio backup and editable canvases to a folder outside the app and verify the backups before uninstalling. Uninstalling can erase saved artwork.
+> **Stable 1.15.37 updates previous stable installs in place.** The 1.15.21 and 1.15.26 previews use a separate signing key. If you are switching between the preview and stable builds, export a studio backup and editable canvases to a folder outside the app and verify the backups before uninstalling. Uninstalling can erase saved artwork.
 
 Both APKs target Android 8.0 or newer. Open the APK on Android. If prompted, allow your file manager or browser to install apps from that source. [All releases and previous APKs](https://github.com/seventsin08-ctrl/BLANK-CANVA-S/releases)
 
 ## What's new
+
+**1.15.37 stable** adds live speed taper. Draw slowly for a steady line, flick to make a fine tip, or slow down again to widen the same stroke. [Release notes and preview](https://github.com/seventsin08-ctrl/BLANK-CANVA-S/releases/tag/v1.15.37)
 
 **1.15.36 stable** adds layer clipping and protection, opacity selections, advanced blending, paper textures, and whole-layer transforms. [Release notes and screenshots](https://github.com/seventsin08-ctrl/BLANK-CANVA-S/releases/tag/v1.15.36)
 
@@ -73,7 +75,17 @@ Both APKs target Android 8.0 or newer. Open the APK on Android. If prompted, all
 
 ## Screenshots
 
-The gallery shows BlankCanvas **1.15.36** running in simulated phone and tablet browsers from the signed APK’s bundled interface.
+The speed taper images show **1.15.37**. The rest of the gallery shows the **1.15.36** interface. Both were captured from signed APKs in simulated phone and tablet browsers.
+
+<details>
+<summary>Speed taper and Stabilizer</summary>
+
+<p align="center">
+  <img src="docs/screenshots/current/speed-taper.jpg" width="40%" alt="A steady slow line, a fast tapered flick, and a line that widens again as the hand slows" />
+  <img src="docs/screenshots/current/speed-taper-settings.jpg" width="40%" alt="Stroke Stabilizer with Speed taper on and an option to adjust the current brush" />
+</p>
+
+</details>
 
 ### Landscape studio
 
@@ -188,7 +200,7 @@ Tap the eye inside the focus dock to return to the full studio. Tap the canvas o
 
 Use **Settings → Brush tray & focus dock** to add and reorder favorites. Tray favorites appear ahead of the rest of your brushes. The focus dock has room for seven shortcuts alongside the eye button. Drag the bottom dot or the center of the open dock to move it, or use the arrow keys when either control has focus. Studio backups retain both layouts and the dock position.
 
-Tap the current brush name to open the **Brush Tray**. Use the size slider or the **−** and **+** buttons to change size by 1 px. Adjust **Opacity** in the same tray. Open **Stabilizer** to set smoothing strength, pick **Real Time** or **After**, and set overrides for the current brush. **Force Fade** tapers the start and end of finished strokes.
+Tap the current brush name to open the **Brush Tray**. Use the size slider or the **−** and **+** buttons to change size by 1 px. Adjust **Opacity** in the same tray. Open **Stabilizer** to set smoothing strength, pick **Real Time** or **After**, and set overrides for the current brush. **Speed taper** responds to movement while drawing. **Force Fade** sets separate taper lengths for the start and end.
 
 ## Canvases and export
 

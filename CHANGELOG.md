@@ -1,5 +1,11 @@
 # BlankCanvas releases
 
+## 1.15.37
+
+- Brush and pen strokes respond to hand speed as you draw. Slow strokes keep their width, fast flicks taper to a fine point, and the stroke widens smoothly as you slow down again.
+- Speed taper is on by default for finger and stylus drawing. Change it for all brushes or for the current brush in **Brush Tray → Stabilizer**.
+- The live tip carries its width through Real Time stabilization and pen lift. Editable backups retain the width changes from the original stroke.
+
 ## 1.15.36
 
 - Studio layers now show updated thumbnails, one-percent opacity controls, and individual commands for clipping, Alpha Lock, edit lock, solo, filters, merging, and transparent PNG export.

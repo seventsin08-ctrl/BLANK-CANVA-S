@@ -466,15 +466,17 @@ function penCenterline(points){
   return path;
 }
 
-function penOutline(points,widthAt){
+function penOutline(points,widthAt,square=false){
   const path=new Path2D(),right=new Float64Array(points.length*2);
   for(let i=0;i<points.length;i++){
     const p=points[i],previous=points[Math.max(0,i-1)],next=points[Math.min(points.length-1,i+1)];
     const dx=next.x-previous.x,dy=next.y-previous.y;
     const length=Math.hypot(dx,dy),radius=widthAt(p)/2;
     const nx=length?-dy/length*radius:0,ny=length?dx/length*radius:-radius;
-    if(i)path.lineTo(p.x+nx,p.y+ny);else path.moveTo(p.x+nx,p.y+ny);
-    right[i*2]=p.x-nx;right[i*2+1]=p.y-ny;
+    const cap=square?(i===0?-1:i===points.length-1?1:0):0;
+    const x=p.x+cap*ny,y=p.y-cap*nx;
+    if(i)path.lineTo(x+nx,y+ny);else path.moveTo(x+nx,y+ny);
+    right[i*2]=x-nx;right[i*2+1]=y-ny;
   }
   for(let i=right.length-2;i>=0;i-=2)path.lineTo(right[i],right[i+1]);
   path.closePath();
@@ -503,11 +505,16 @@ function strokeShape(g,op,points,texture,paths={}) {
     const soft=brushKey==='soft',draft=brushKey==='draft',washWide=brushKey==='washWide';
     const chalkDust=brushKey==='chalkDust',mist=brushKey==='mist',spot=brushKey==='spot';
     const dry=brushKey==='dry',broad=brushKey==='broad';
+    const speedTaper=start.speedWidth!==undefined;
+    const evenPen=['fineliner','gel','techpen'].includes(kind);
+    const flatNib=['marker','flat','highlighter','calligraphy'].includes(kind);
     if(kind==='eraser')g.globalCompositeOperation='destination-out';
-    const widthAt=p=>op.size*(p.taper??1)*(kind==='fineliner'||kind==='gel'||kind==='techpen'&&p.taper!==undefined?1:
+    const widthAt=p=>op.size*(p.taper??1)*(p.speedWidth??1)*
+      (kind==='fineliner'||kind==='gel'||kind==='techpen'&&(speedTaper||p.taper!==undefined)?1:
+      speedTaper&&flatNib?(kind==='calligraphy'?.65:.9):
       kind==='ballpoint'?.65+.35*p.p:kind==='brushpen'?.14+1.4*p.p*p.p:
       kind==='marker'||kind==='highlighter'?.9:.32+1.03*p.p);
-    const segmentWidth=(a,b,t)=>a.taper===undefined&&b.taper===undefined?
+    const segmentWidth=(a,b,t)=>!speedTaper&&a.taper===undefined&&b.taper===undefined?
       widthAt(b):(1-t)*widthAt(a)+t*widthAt(b);
     if(kind!=='eraser'&&(op.tip||op.rough>0)){
       stampBrush(g,op,points,segmentWidth,texture);
@@ -531,34 +538,37 @@ function strokeShape(g,op,points,texture,paths={}) {
               const angle=random()*Math.PI*2, scatter=r*Math.sqrt(random())*(spray?(mist?.8:spot?.65:1.35):dry?1.65:1);
               const size=(.45+random())*(pastel?(chalkDust?3.2:2.5):charcoal?(dry?.7:1.45):
                 spray?(mist?.65:spot?1.55:1.3):soft?1.2:draft?.65:.95)*
-                ((a.taper??1)*(1-t)+(b.taper??1)*t);
+                ((a.taper??1)*(a.speedWidth??1)*(1-t)+(b.taper??1)*(b.speedWidth??1)*t);
               g.fillRect(x+Math.cos(angle)*scatter,y+Math.sin(angle)*scatter,size,size);
             }
           }
         }
       }
-    }else if(['marker','flat','highlighter','calligraphy'].includes(kind)){
+    }else if(flatNib){
       const nibWidth=kind==='calligraphy'?op.size*.65:op.size*.9;
       g.lineWidth=nibWidth;g.lineCap='butt';g.lineJoin='round';
       g.globalAlpha=op.opacity*(kind==='marker'?(broad?.38:.61):kind==='highlighter'?.30:1);
-      g.stroke(paths.centerline??=penCenterline(points));
-    }else if(kind==='techpen'){
+      if(speedTaper&&points.length>1)g.fill(paths.outline??=penOutline(points,widthAt));
+      else g.stroke(paths.centerline??=penCenterline(points));
+    }else if(kind==='techpen'&&(!speedTaper||points.length===1)){
       g.lineCap='square';
       if(points.length===1)g.fillRect(start.x-op.size/2,start.y-op.size/2,op.size,op.size);
       else{
         g.lineWidth=op.size;g.stroke(paths.centerline??=penCenterline(points));
       }
-    }else if(['fineliner','gel','eraser'].includes(kind)){
+    }else if(kind==='eraser'||evenPen&&!speedTaper){
       g.globalAlpha=kind==='eraser'?1:op.opacity;
       g.lineCap='round';g.lineWidth=op.size;
       if(points.length===1){g.beginPath();g.arc(start.x,start.y,op.size/2,0,Math.PI*2);g.fill();}
       else g.stroke(paths.centerline??=penCenterline(points));
-    }else if(['ink','ballpoint','brushpen'].includes(kind)){
-      g.fill(paths.outline??=penOutline(points,widthAt));
-      const radius=widthAt(start)/2;
-      g.beginPath();g.arc(start.x,start.y,radius,0,Math.PI*2);g.fill();
-      const endRadius=widthAt(end)/2;
-      g.beginPath();g.arc(end.x,end.y,endRadius,0,Math.PI*2);g.fill();
+    }else if(evenPen||['ink','ballpoint','brushpen'].includes(kind)){
+      g.fill(paths.outline??=penOutline(points,widthAt,kind==='techpen'));
+      if(kind!=='techpen'){
+        const radius=widthAt(start)/2;
+        g.beginPath();g.arc(start.x,start.y,radius,0,Math.PI*2);g.fill();
+        const endRadius=widthAt(end)/2;
+        g.beginPath();g.arc(end.x,end.y,endRadius,0,Math.PI*2);g.fill();
+      }
     }else{
       g.globalAlpha=op.opacity;
       g.beginPath();
@@ -1146,7 +1156,11 @@ cv.addEventListener('pointerdown',event=>{
       const settings=strokeSettingsFor(currentBrushKey());
       gesture.stabilizer=settings;
       gesture.strokeViewScale=position().scale;
-      if(settings.strength&&settings.method==='realtime'&&!settings.legacy&&project.precision.ruler==='off')
+      if(settings.speedTaper!==false){
+        gesture.speedTaper={screen:local,time:event.timeStamp,speed:0,width:1};
+        preview.points[0].speedWidth=1;
+      }
+      if((settings.strength||gesture.speedTaper)&&settings.method==='realtime'&&!settings.legacy&&project.precision.ruler==='off')
         gesture.realtime=beginRealtimeStroke(preview.points[0],event.timeStamp,settings.strength,gesture.strokeViewScale);
     }
     invalidate();
@@ -1178,8 +1192,9 @@ function trackTouch(event){
   return origin;
 }
 function appendStrokeSample(event,rect){
-  const raw=toPaper(localPoint(event,rect));
+  const screen=localPoint(event,rect),raw=toPaper(screen);
   let point=preview.type==='effect-guide'?raw:freehandPoint(raw,gesture.rawStart);
+  if(gesture.speedTaper)point={...point,speedWidth:sampleSpeedWidth(gesture.speedTaper,screen,event.timeStamp)};
   const settings=gesture.stabilizer;
   if(gesture.realtime){
     point=sampleRealtimeStroke(gesture.realtime,point,event.timeStamp);
@@ -1304,10 +1319,10 @@ function finishPointer(event,canceled=false) {
         if(gesture.realtime){
           const {raw,viewScale}=gesture.realtime;
           // Ignore small pointer-up coordinate noise and keep the point shown under the pen.
-          const finalTip=Math.hypot(end.x-raw.x,end.y-raw.y)*viewScale>.5?end:raw;
+          const finalTip=Math.hypot(end.x-raw.x,end.y-raw.y)*viewScale>.5?{...raw,...end}:raw;
           preview.points.push(...realtimeStrokeTail(preview.points,finalTip,viewScale));
         }
-        else if(Math.hypot(end.x-last.x,end.y-last.y)>.3)preview.points.push({...end,p:last.p});
+        else if(Math.hypot(end.x-last.x,end.y-last.y)>.3)preview.points.push({...last,x:end.x,y:end.y});
         const settings=gesture.stabilizer;
         if(settings?.strength&&settings.method==='after'&&project.precision.ruler==='off')
           preview.points=stabilizeFinishedStroke(preview.points,settings,gesture.strokeViewScale);
@@ -2155,7 +2170,8 @@ function readBackup(data){
         Array.isArray(op.points)&&op.points.length>0);
       for(const point of op.points)requireValid(point&&between(point.x,-1000000,1000000)&&
         between(point.y,-1000000,1000000)&&between(point.p,0,1)&&
-        (point.taper===undefined||between(point.taper,0,1)));
+        (point.taper===undefined||between(point.taper,0,1))&&
+        (point.speedWidth===undefined||between(point.speedWidth,0,1)));
       if(op.type==='text')requireValid(typeof op.text==='string');
       if(op.type==='shape')requireValid(data.version>=6&&Object.hasOwn(shapeNames,op.shape)&&op.points.length===2);
       const copies=data.version>=6?op.copies:undefined;

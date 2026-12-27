@@ -1,11 +1,12 @@
 'use strict';
 
-const defaultStrokeSettings={strength:0,method:'realtime',legacy:false,fade:false,startFade:20,endFade:20};
+const defaultStrokeSettings={strength:0,method:'realtime',legacy:false,speedTaper:true,fade:false,startFade:20,endFade:20};
 let strokePreferences={shared:defaultStrokeSettings,brushes:Object.create(null)};
 
 function validStrokeSettings(value){
   return value&&typeof value==='object'&&Number.isInteger(value.strength)&&value.strength>=0&&value.strength<=100&&
     ['realtime','after'].includes(value.method)&&typeof value.legacy==='boolean'&&typeof value.fade==='boolean'&&
+    (value.speedTaper===undefined||typeof value.speedTaper==='boolean')&&
     [value.startFade,value.endFade].every(n=>Number.isInteger(n)&&n>=0&&n<=50);
 }
 function validStrokePreferences(value){
@@ -21,6 +22,27 @@ function loadStrokePreferences(){
 }
 function strokeSettingsFor(key){
   return Object.hasOwn(strokePreferences.brushes,key)?strokePreferences.brushes[key]:strokePreferences.shared;
+}
+
+function sampleSpeedWidth(state,screen,time){
+  // Measure in screen pixels per millisecond so zoom and pressure do not change the response.
+  const travel=Math.hypot(screen.x-state.screen.x,screen.y-state.screen.y);
+  if(!travel)return state.width;
+  const dt=Math.max(1,time-state.time);
+  const instant=travel/dt;
+  const timeConstant=instant>state.speed?9:22;
+  state.speed+=(instant-state.speed)*(-Math.expm1(-dt/timeConstant));
+  state.screen=screen;
+  state.time=Math.max(time,state.time);
+  const t=clamp((state.speed-.12)/(1.65-.12),0,1);
+  state.width=Math.round(1000*(1-.91*t*t*(3-2*t)))/1000;
+  return state.width;
+}
+
+function interpolateSpeedWidth(a,b,t){
+  if(a.speedWidth===undefined&&b.speedWidth===undefined)return {};
+  const start=a.speedWidth??1,end=b.speedWidth??1;
+  return {speedWidth:start+(end-start)*t};
 }
 
 function stabilizedPoint(last,point,settings,viewScale){
@@ -64,7 +86,7 @@ function sampleRealtimeStroke(state,point,time){
   const distance=Math.hypot(dx,dy)*viewScale;
   const weight=Math.max(-Math.expm1(-dt/delay),1-limit/Math.max(.01,distance));
   const pressureWeight=-Math.expm1(-dt/(4+10*state.amount));
-  const filtered={x:last.x+dx*weight,y:last.y+dy*weight,p:last.p+(point.p-last.p)*pressureWeight};
+  const filtered={...point,x:last.x+dx*weight,y:last.y+dy*weight,p:last.p+(point.p-last.p)*pressureWeight};
   if(dxRaw||dyRaw)state.previousRaw=raw;
   state.raw=point;
   state.filtered=filtered;
@@ -87,7 +109,8 @@ function realtimeStrokeTail(points,end,viewScale){
       const steps=clamp(Math.ceil(screenLength/2),2,6);
       for(let i=1;i<steps;i++){
         const t=i/steps,u=1-t;
-        tail.push({x:u*u*last.x+2*u*t*cx+t*t*end.x,y:u*u*last.y+2*u*t*cy+t*t*end.y,p:last.p});
+        tail.push({x:u*u*last.x+2*u*t*cx+t*t*end.x,y:u*u*last.y+2*u*t*cy+t*t*end.y,p:last.p,
+          ...interpolateSpeedWidth(last,end,t)});
       }
     }
   }
@@ -136,7 +159,8 @@ function fadeFinishedStroke(points,settings){
       const distance=extra[sample++];
       if(distance<=from+.001||to-distance<=.001)continue;
       const t=(distance-from)/(to-from);
-      faded.push({x:a.x+(b.x-a.x)*t,y:a.y+(b.y-a.y)*t,p:a.p+(b.p-a.p)*t,taper:taperAt(distance)});
+      faded.push({x:a.x+(b.x-a.x)*t,y:a.y+(b.y-a.y)*t,p:a.p+(b.p-a.p)*t,taper:taperAt(distance),
+        ...interpolateSpeedWidth(a,b,t)});
     }
     faded.push({...b,taper:taperAt(to)});
   }
@@ -149,7 +173,8 @@ function showStrokeStabilizer(){
   let override=Object.hasOwn(strokePreferences.brushes,key)?{...strokePreferences.brushes[key]}:null;
   let scoped=Boolean(override);
   const scope=document.createElement('input'),legacy=document.createElement('input'),fade=document.createElement('input');
-  for(const toggle of [scope,legacy,fade])toggle.type='checkbox';
+  const speedTaper=document.createElement('input');
+  for(const toggle of [scope,legacy,fade,speedTaper])toggle.type='checkbox';
   scope.checked=scoped;
   const strength=range(0,100,0),startFade=range(0,50,20),endFade=range(0,50,20);
   const method=selectFrom([['realtime','Real Time'],['after','After']],defaultStrokeSettings.method);
@@ -168,7 +193,7 @@ function showStrokeStabilizer(){
   const strengthRow=settingRange('Strength',strength,'%');
   fadeLengths.append(settingRange('Start length',startFade,'%'),settingRange('End length',endFade,'%'));
   function readFields(){
-    return {strength:Number(strength.value),method:method.value,legacy:legacy.checked,fade:fade.checked,
+    return {strength:Number(strength.value),method:method.value,legacy:legacy.checked,speedTaper:speedTaper.checked,fade:fade.checked,
       startFade:Number(startFade.value),endFade:Number(endFade.value)};
   }
   function updateHints(){
@@ -184,6 +209,7 @@ function showStrokeStabilizer(){
     }
     method.value=current.method;
     legacy.checked=current.legacy;
+    speedTaper.checked=current.speedTaper!==false;
     fade.checked=current.fade;
     summary.textContent=scoped?'Settings for '+brushName:'Shared settings for brushes without an override.';
     updateHints();
@@ -196,7 +222,10 @@ function showStrokeStabilizer(){
   };
   method.onchange=legacy.onchange=fade.onchange=updateHints;
   const fields=document.createElement('div');fields.className='stroke-settings';
-  fields.append(formField('Set for current brush',scope),summary,strengthRow,formField('Method',method),pathHint,
+  const speedNote=document.createElement('p');speedNote.className='stroke-settings-note';
+  speedNote.textContent='Slow strokes keep their width. Fast flicks narrow as you draw.';
+  fields.append(formField('Set for current brush',scope),summary,formField('Speed taper',speedTaper),speedNote,
+    strengthRow,formField('Method',method),pathHint,
     formField('Legacy Stabilization',legacy),formField('Force Fade',fade),fadeLengths);
   showFields();
   dialog('Stroke Stabilizer',[fields,button('Save settings',()=>{
