@@ -45,11 +45,13 @@
 | **1.15.21 Preview** — different signing key | [Read warning and download](https://github.com/seventsin08-ctrl/BLANK-CANVA-S/releases/tag/v1.15.21-preview) |
 
 > [!WARNING]
-> **Stable 1.15.42 updates previous stable installs in place.** The 1.15.21 and 1.15.26 previews use a separate signing key. If you are switching between the preview and stable builds, export a studio backup and editable canvases to a folder outside the app and verify the backups before uninstalling. Uninstalling can erase saved artwork.
+> **Stable 1.15.43 updates previous stable installs in place.** The 1.15.21 and 1.15.26 previews use a separate signing key. If you are switching between the preview and stable builds, export a studio backup and editable canvases to a folder outside the app and verify the backups before uninstalling. Uninstalling can erase saved artwork.
 
 Both APKs target Android 8.0 or newer. Open the APK on Android. If prompted, allow your file manager or browser to install apps from that source. [All releases and previous APKs](https://github.com/seventsin08-ctrl/BLANK-CANVA-S/releases)
 
 ## What's new
+
+**1.15.43 stable** fixes the lasso placement preview and includes the long-stroke improvements. [Release notes and preview](https://github.com/seventsin08-ctrl/BLANK-CANVA-S/releases/tag/v1.15.43)
 
 **1.15.42 stable** improves responsiveness during long Watercolor, Marker, Technical Pen, and eraser strokes. [Release notes and preview](https://github.com/seventsin08-ctrl/BLANK-CANVA-S/releases/tag/v1.15.42)
 

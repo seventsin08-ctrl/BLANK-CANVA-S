@@ -1,5 +1,9 @@
 # BlankCanvas releases
 
+## 1.15.43
+
+- Fixed the lasso placement preview while retaining the long-stroke performance improvements.
+
 ## 1.15.42
 
 - Long Watercolor, Wide Wash, and textured strokes reuse their stable samples as you drag.

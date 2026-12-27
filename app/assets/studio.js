@@ -867,7 +867,7 @@ function layerImage(layer,raster,signature,configure,w,h,draft,pending,crop){
   // Keep the neighboring samples used to smooth the moving end of the path.
   const lookahead=rounded?roundedPenReach+1:0;
   const stableCount=rounded?Math.max(0,Math.floor((stableSamples-lookahead)/roundedPenBatch)*roundedPenBatch):stableSamples;
-  const stableLimit=Math.min(points.length,stableCount+lookahead);
+  const stableLimit=incremental?Math.min(points.length,stableCount+lookahead):0;
   const display=fade?fadeFinishedStroke(points,settings):points;
   const reset=resized||!incremental||draft.pending!==pending||draft.base!==buffer||
     draft.baseSignature!==buffer.signature||draft.baseOps!==buffer.ops||
