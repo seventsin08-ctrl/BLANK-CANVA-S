@@ -1,5 +1,11 @@
 # BlankCanvas releases
 
+## 1.15.46
+
+- Added Auto, Performance, and Full quality under Settings → Canvas rendering. Performance mode reduces on-screen pixel work and keeps exports at their original resolution.
+- Recent stroke undo restores the affected pixels from a bounded cache. Busy canvases can skip replaying their drawing history.
+- The studio creates sample artwork when it is first displayed, reducing work during startup.
+
 ## 1.15.45
 
 - Busy canvases reuse unchanged layer effects beneath the active stroke, including blending, clipping, and screen tones.

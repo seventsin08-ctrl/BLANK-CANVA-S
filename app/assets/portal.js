@@ -191,7 +191,7 @@
   }
   function fillPavilion(){
     for(const target of portal.querySelectorAll('.pavilion-art canvas')){
-      target.getContext('2d').drawImage(target.dataset.study==='botanical'?botanicalCanvas:sampleCanvas,0,0,target.width,target.height);
+      target.getContext('2d').drawImage(studyBitmap(target.dataset.study),0,0,target.width,target.height);
     }
   }
   function appendActions(container,...buttons){portal.querySelector(container).append(...buttons);}
@@ -698,6 +698,9 @@
       '<button class="setting-row" id="settingsShortcuts"><span>Brush tray &amp; focus dock</span>'+glyph('forward')+'</button>'+
       '<button class="setting-row" id="settingsFiles"><span>File locations</span>'+glyph('forward')+'</button>'+
       '<label class="setting-row"><span>Draw with a finger</span><input type="checkbox" id="fingerDrawing"></label>'+
+      '<label class="setting-row canvas-rendering-setting"><span>Canvas rendering<small id="canvasRenderingHint">Performance mode reduces preview detail and keeps full-resolution exports.</small></span>'+
+      '<select id="canvasRendering" aria-label="Canvas rendering" aria-describedby="canvasRenderingHint">'+
+      '<option value="auto">Auto</option><option value="performance">Performance</option><option value="quality">Full quality</option></select></label>'+
       '<label class="setting-row"><span>Preferred hand</span><select id="dockHand" aria-label="Preferred hand"><option value="right">Right</option><option value="left">Left</option></select></label>'+
       '<label class="setting-row"><span>Sound effects</span><input type="checkbox" id="soundEnabled"></label>'+
       '<div class="setting-row sound-level"><label for="soundVolume">Sound volume <output id="soundValue"></output></label>'+
@@ -707,7 +710,7 @@
       '<button class="setting-row" id="settingsProfile"><span>Profile &amp; account</span>'+glyph('forward')+'</button>'+
       '<button class="setting-row" data-plan><span>Studio Plus example</span>'+glyph('forward')+'</button>'+
       '<button class="setting-row" id="settingsLegal"><span>About &amp; legal</span>'+glyph('forward')+'</button>'+
-      '<div class="setting-row"><span>Version</span><small>1.15.45</small></div></div>');
+      '<div class="setting-row"><span>Version</span><small>1.15.46</small></div></div>');
     $('settingsBackup').onclick=()=>{backupFrom='settings';navigate('backup');};
     $('settingsShortcuts').onclick=()=>navigate('shortcutSettings');
     $('settingsFiles').onclick=showFileLocations;
@@ -765,6 +768,11 @@
     });
     $('fingerDrawing').checked=fingerDrawing;
     $('fingerDrawing').onchange=event=>setFingerDrawing(event.target.checked);
+    const renderingControl=$('canvasRendering');
+    renderingControl.value=canvasRenderingMode();
+    renderingControl.onchange=()=>{
+      if(!setCanvasRenderingMode(renderingControl.value))renderingControl.value=canvasRenderingMode();
+    };
     $('dockHand').value=activePref('dockHand')??'right';
     $('dockHand').onchange=event=>setHandedness(event.target.value);
     const enabled=$('soundEnabled'),volume=$('soundVolume'),preview=$('previewSound');
@@ -976,7 +984,7 @@
   ];
   function legal(){
     portal.innerHTML=chrome('<div class="detail-back"></div>'+
-      heading('BLACKGATE OFFICIAL APPS','About &amp; legal','BlankCanvas 1.15.45 · Updated December 2026')+
+      heading('BLACKGATE OFFICIAL APPS','About &amp; legal','BlankCanvas 1.15.46 · Updated December 2026')+
       '<div class="legal-content"><section><h2>Special thanks to Rain (雨)</h2>'+
       '<p>Thank you for testing BlankCanvas and sharing five suggestions from your drawing workflow.</p>'+
       artistSuggestions+'<p>'+artistProfile+'</p></section>'+

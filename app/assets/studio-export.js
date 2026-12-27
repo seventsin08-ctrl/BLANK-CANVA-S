@@ -1,11 +1,13 @@
 'use strict';
 
 const numberedArtwork=new WeakMap();
+const numberedOperationLists=new WeakSet();
 let artworkSequence=0;
 function numberArtworkEdits(item){
   for(const layer of item.layers){
     const previous=numberedArtwork.get(layer),ops=layer.ops;
     if(previous===ops)continue;
+    if(numberedOperationLists.has(ops)){numberedArtwork.set(layer,ops);continue;}
     const append=previous?.length&&ops.length>=previous.length&&ops[previous.length-1]===previous.at(-1)&&
       ops[0]===previous[0];
     const start=append?previous.length:0;
@@ -15,6 +17,7 @@ function numberArtworkEdits(item){
       else op.seq=artworkSequence=Math.max(Date.now()*1000,artworkSequence+1);
     }
     numberedArtwork.set(layer,ops);
+    numberedOperationLists.add(ops);
   }
 }
 function exportSnapshot(item){
@@ -175,7 +178,7 @@ function timelinePainter(out,timeline){
   function layerCanvas(layer){
     const raster=makeBuffer(w,h),p=raster.getContext('2d');
     p.setTransform(sx,0,0,sy,-x*sx,-y*sy);
-    if(layer.sample)p.drawImage(layer.sample==='botanical'?botanicalCanvas:sampleCanvas,0,0);
+    if(layer.sample)p.drawImage(studyBitmap(layer.sample),0,0);
     return p;
   }
   return fraction=>{

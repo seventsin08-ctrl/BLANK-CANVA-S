@@ -173,16 +173,24 @@ function makeProject(sample=false) {
 
 const cv = $('canvas'), ctx = cv.getContext('2d', {alpha:true});
 const views = new Map(), paperLayers=new Map(), activePaperLayer=new Map(), imageCache = new Map();
-const sampleCanvas = document.createElement('canvas');
-sampleCanvas.width=PAPER.width; sampleCanvas.height=PAPER.height;
-pavilion(sampleCanvas.getContext('2d'));
-const botanicalCanvas=document.createElement('canvas');
-botanicalCanvas.width=PAPER.width;botanicalCanvas.height=PAPER.height;
-botanical(botanicalCanvas.getContext('2d'));
+const studyCanvases=new Map();
+function studyBitmap(sample){
+  const name=sample==='botanical'?'botanical':'pavilion';
+  if(!studyCanvases.has(name)){
+    const canvas=makeBuffer();
+    (name==='botanical'?botanical:pavilion)(canvas.getContext('2d'));
+    studyCanvases.set(name,canvas);
+  }
+  return studyCanvases.get(name);
+}
 let project = makeProject(), tool='brush', brush=defaultBrush, color=project.inkColor, inkSize=brushes[brush].size, opacity=1;
 let undo=[], redo=[], drawPending=false, gesture=null, preview=null, toastTimer, saveTimer;
 let width=1,height=1,dpr=1, zoom=1, rotation=0, panX=0, panY=0, fit=1, measure=false;
 let dockInset=0;
+const lowResourceDevice=(navigator.deviceMemory>0&&navigator.deviceMemory<=3)||
+  (navigator.hardwareConcurrency>0&&navigator.hardwareConcurrency<=4);
+let lighterCanvas=lowResourceDevice;
+const canvasRasterBudget=()=>lighterCanvas?900000:2300000;
 let database, loaded=false, draftProject=true;
 const sessionProjects=new Map();
 const reduceMotion=matchMedia('(prefers-reduced-motion: reduce)');
@@ -240,7 +248,8 @@ function onCanvasResize(){
   const center=retainedView?.center??toPaper(viewCenter());
   if(retainedView){zoom=retainedView.zoom;rotation=retainedView.rotation;retainedView=null;}
   width=Math.max(1,rect.width); height=Math.max(1,rect.height);
-  dpr=Math.min(devicePixelRatio||1,2,Math.sqrt(2600000/(width*height)));
+  dpr=Math.min(devicePixelRatio||1,lighterCanvas?1.35:2,
+    Math.sqrt((lighterCanvas?1060000:2600000)/(width*height)));
   const pixelsWide=Math.round(width*dpr),pixelsHigh=Math.round(height*dpr);
   if(cv.width!==pixelsWide||cv.height!==pixelsHigh){cv.width=pixelsWide;cv.height=pixelsHigh;}
   const toolbar=$('studioTools');
@@ -726,12 +735,11 @@ function blendStrokeCoverage(g,bitmap,op,alpha,patch){
   g.restore();
 }
 const strokeCoverageBitmap=makeBuffer(1,1);
-function drawStrokeCoverage(g,op,alpha,crop){
-  const {a,b,c,d,e,f}=g.getTransform(),raster=[a,b,c,d,e,f],bounds=strokeArea(op);
+function strokeRasterPatch(op,raster,width,height){
+  const bounds=strokeArea(op);
   const placements=[bounds];
   if(op.mirror)placements.push(transformedBounds(bounds,[-1,0,0,1,op.mirrorWidth??PAPER.width,0]));
   for(const matrix of op.copies??[])placements.push(transformedBounds(bounds,matrix));
-  const {width,height}=g.canvas;
   let x=width,y=height,right=0,bottom=0;
   for(const placement of placements){
     const [left,top,endX,endY]=transformedBounds(placement,raster);
@@ -739,8 +747,13 @@ function drawStrokeCoverage(g,op,alpha,crop){
     x=Math.min(x,Math.max(0,Math.floor(left)-2));y=Math.min(y,Math.max(0,Math.floor(top)-2));
     right=Math.max(right,Math.min(width,Math.ceil(endX)+2));bottom=Math.max(bottom,Math.min(height,Math.ceil(endY)+2));
   }
-  const w=right-x,h=bottom-y;
-  if(w<=0||h<=0)return;
+  if(right>x&&bottom>y)return [x,y,right-x,bottom-y];
+}
+function drawStrokeCoverage(g,op,alpha,crop){
+  const {a,b,c,d,e,f}=g.getTransform(),{width,height}=g.canvas;
+  const patch=strokeRasterPatch(op,[a,b,c,d,e,f],width,height);
+  if(!patch)return;
+  const [x,y,w,h]=patch;
   const bitmap=strokeCoverageBitmap;
   if(bitmap.width!==width||bitmap.height!==height){bitmap.width=width;bitmap.height=height;}
   const mask=bitmap.getContext('2d');
@@ -748,13 +761,13 @@ function drawStrokeCoverage(g,op,alpha,crop){
   mask.setTransform(1,0,0,1,0,0);mask.clearRect(x,y,w,h);
   mask.setTransform(a,b,c,d,e,f);
   drawOp(mask,op,null,crop,true);
-  blendStrokeCoverage(g,bitmap,op,alpha,[x,y,w,h]);
+  blendStrokeCoverage(g,bitmap,op,alpha,patch);
 }
 function intersectsRaster(op,crop){
   return !crop||op.type!=='stroke'||op.mirror||op.copies?.length||!op.points.length||overlapsRaster(strokeArea(op),crop);
 }
 function renderLayer(g, layer, pending,crop){
-  if(layer.sample)g.drawImage(layer.sample==='botanical'?botanicalCanvas:sampleCanvas,0,0);
+  if(layer.sample)g.drawImage(studyBitmap(layer.sample),0,0);
   for(const op of layer.ops)if(intersectsRaster(op,crop))drawOp(g,op,null,crop);
   if(pending)drawOp(g,pending);
 }
@@ -818,8 +831,45 @@ function rasterHasNewImages(buffer){
     if(image.complete&&image.naturalWidth)return true;
   return false;
 }
+let rasterUndoTarget=null,rasterUndoArea=0;
+const rasterUndoPatches=new Map();
+function resetRasterUndo(target=null){
+  rasterUndoTarget=target;rasterUndoArea=0;rasterUndoPatches.clear();
+}
+function rememberStrokeRaster(g,op,version){
+  const target=g.canvas;
+  if(target!==rasterUndoTarget)resetRasterUndo(target);
+  if(rasterUndoPatches.has(version))return;
+  const {a,b,c,d,e,f}=g.getTransform();
+  const patch=strokeRasterPatch(op,[a,b,c,d,e,f],target.width,target.height);
+  const [x,y,w,h]=patch??[0,0,0,0],area=w*h;
+  // Limit both the largest patch and the total history held in pixel memory.
+  const budget=canvasRasterBudget();
+  if(area>budget/3)return;
+  while(rasterUndoPatches.size>=48||rasterUndoArea+area>budget){
+    const first=rasterUndoPatches.keys().next().value;
+    rasterUndoArea-=rasterUndoPatches.get(first).area;
+    rasterUndoPatches.delete(first);
+  }
+  const pixels=patch?g.getImageData(x,y,w,h):null;
+  rasterUndoArea+=area;
+  rasterUndoPatches.set(version,{x,y,area,pixels});
+}
+function restoreStrokeRaster(g,from,to){
+  if(g.canvas!==rasterUndoTarget||from.count<=to.count)return false;
+  const patches=[];
+  let version=from;
+  while(version&&version.count>to.count){
+    const patch=rasterUndoPatches.get(version);
+    if(!patch)return false;
+    patches.push(patch);version=version.parent;
+  }
+  if(version!==to)return false;
+  for(const {x,y,pixels} of patches)if(pixels)g.putImageData(pixels,x,y);
+  return true;
+}
 function layerBuffer(layer,raster,signature,configure,w,h,crop,draft){
-  const limit=clamp(Math.floor(4200000/(w*h)),1,6);
+  const limit=clamp(Math.floor((lighterCanvas?1800000:4200000)/(w*h)),1,6);
   while(raster.size>limit)raster.delete(raster.keys().next().value);
   let buffer=raster.get(layer.id);
   if(!buffer){
@@ -831,9 +881,14 @@ function layerBuffer(layer,raster,signature,configure,w,h,crop,draft){
     if(buffer.width!==w||buffer.height!==h){buffer.width=w;buffer.height=h;}
     const g=buffer.getContext('2d');
     const version=operationVersion(layer.ops),cached=buffer.operationsVersion;
-    const append=stable&&buffer.layerId===layer.id&&buffer.ops&&cached&&
-      cached.count===buffer.ops.length&&extendsOperations(version,cached);
+    const compatible=stable&&buffer.layerId===layer.id&&buffer.ops&&cached&&cached.count===buffer.ops.length;
+    const append=compatible&&extendsOperations(version,cached);
     const last=layer.ops.at(-1);
+    if(append){
+      configure(g);
+      if(draft&&buffer!==overflowBuffer&&layer.id===project.active&&!buffer.waitingImages?.size&&
+        version.count===cached.count+1&&last.type==='stroke'&&!last.guard)rememberStrokeRaster(g,last,version);
+    }
     const promoted=append&&layer.ops.length===cached.count+1&&last===draft?.pending&&last.points===draft.points&&
       draft.base===buffer&&draft.baseSignature===buffer.signature&&draft.baseOps===buffer.ops;
     if(promoted){
@@ -844,9 +899,9 @@ function layerBuffer(layer,raster,signature,configure,w,h,crop,draft){
       else{resetContext(g,w,h);g.drawImage(draft,0,0);}
       draft.pending=null;
     }else if(append){
-      configure(g);
       for(let i=buffer.ops.length;i<layer.ops.length;i++)if(intersectsRaster(layer.ops[i],crop))drawOp(g,layer.ops[i],null,crop);
-    }else{
+    }else if(!compatible||!restoreStrokeRaster(g,cached,version)){
+      if(buffer===rasterUndoTarget)resetRasterUndo();
       resetContext(g,w,h);buffer.waitingImages=new Set();configure(g);renderLayer(g,layer,null,crop);
     }
     buffer.signature=signature;buffer.ops=layer.ops;buffer.operationsVersion=version;buffer.layerId=layer.id;
@@ -1042,7 +1097,7 @@ function drawCachedLayers(g,raster,draw,pending,background){
   stacks.length=Math.min(stacks.length,index);
 }
 function drawPaperLayers(g,includePreview=true,background){
-  const paper=canvasPaper(),scale=Math.min(1,Math.sqrt(2300000/(paper.width*paper.height)));
+  const paper=canvasPaper(),scale=Math.min(1,Math.sqrt(canvasRasterBudget()/(paper.width*paper.height)));
   const w=Math.ceil(paper.width*scale),h=Math.ceil(paper.height*scale);
   const configure=target=>target.setTransform(w/paper.width,0,0,h/paper.height,0,0);
   drawCachedLayers(g,{width:w,height:h,configure,signature:[paper.width,paper.height],
@@ -1059,7 +1114,7 @@ function drawViewportLayers(g,bounds,pixelated,scale,background){
     const dx=(right-left)*.28,dy=(bottom-top)*.28;
     const x=Math.floor(left-dx),y=Math.floor(top-dy);
     const w=Math.ceil(right+dx)-x,h=Math.ceil(bottom+dy)-y;
-    const ratio=Math.min(desired,4096/Math.max(w,h),Math.sqrt(2300000/(w*h)));
+    const ratio=Math.min(desired,4096/Math.max(w,h),Math.sqrt((pixelated?2300000:canvasRasterBudget())/(w*h)));
     const width=Math.max(1,Math.floor(w*ratio)),height=Math.max(1,Math.floor(h*ratio));
     const sx=width/w,sy=height/h;
     cachedView={x,y,w,h,width,height,desired,pixelated,crop:[x,y,x+w,y+h],
@@ -1105,12 +1160,12 @@ function paint(){
   const settingsPaper=canvasPaper();
   const hasPattern=[settingsPaper.texture,settingsPaper.preview].some(value=>value&&value!=='off');
   const uniform=guides||hasPattern?undefined:paper;
-  const shadow=fixed&&(bounds[0]<0||bounds[1]<0||bounds[2]>paperWidth||bounds[3]>paperHeight);
+  const shadow=!lighterCanvas&&fixed&&(bounds[0]<0||bounds[1]<0||bounds[2]>paperWidth||bounds[3]>paperHeight);
   const viewMoving=gesture?.type==='pinch'||gesture?.type==='pan'||viewAnimating;
   ctx.save();
   if(!viewMoving&&(guides||hasPattern||shadow)){
     const signature=[cv.width,cv.height,width,height,dpr,pos.x,pos.y,pos.scale,pos.angle,
-      fixed,paperWidth,paperHeight,paper,project.guide,settings,settingsPaper,viewFlipX,viewFlipY];
+      fixed,shadow,paperWidth,paperHeight,paper,project.guide,settings,settingsPaper,viewFlipX,viewFlipY];
     if(!sameSignature(paperBackdrop.signature,signature)){
       if(paperBackdrop.width!==cv.width||paperBackdrop.height!==cv.height){
         paperBackdrop.width=cv.width;paperBackdrop.height=cv.height;
@@ -1966,6 +2021,7 @@ function activateCanvas(next,draft=false){
   saveCanvasView();
   cancelGesture();showReference(false);
   for(const cache of [views,paperLayers,activePaperLayer,activeViewLayer,paperBlendLayers,viewBlendLayers,imageCache])cache.clear();
+  resetRasterUndo();
   viewStacks.length=0;paperStacks.length=0;cachedView=null;
   for(const composite of [paperComposite,viewComposite]){
     composite.signature=null;composite.prefixRaster=null;
@@ -2524,6 +2580,24 @@ function setHandedness(hand){
 }
 function setFingerDrawing(enabled){
   fingerDrawing=enabled;activePref('fingerDrawing',enabled?'yes':'no');
+}
+function canvasRenderingMode(){
+  const saved=activePref('canvasRendering');
+  return saved==='performance'||saved==='quality'?saved:'auto';
+}
+function applyCanvasRendering(){
+  const mode=canvasRenderingMode();
+  const lighter=mode==='performance'||mode==='auto'&&lowResourceDevice;
+  document.documentElement.toggleAttribute('data-lightweight-canvas',lighter);
+  if(lighter!==lighterCanvas){
+    lighterCanvas=lighter;cachedView=null;resetRasterUndo();onCanvasResize();
+  }
+}
+function setCanvasRenderingMode(mode){
+  if(!['auto','performance','quality'].includes(mode))return false;
+  if(activePref('canvasRendering',mode)!==mode){showToast('Could not save canvas rendering settings.');return false;}
+  applyCanvasRendering();
+  return true;
 }
 function toggleFocusDock(open=$('focusDock').hidden){
   setPopupVisibility('focusDock',open);
@@ -3153,4 +3227,5 @@ new ResizeObserver(onCanvasResize).observe(cv);
 applyAppearance();
 setHandedness(activePref('dockHand')??'right');
 setFingerDrawing(activePref('fingerDrawing')!=='no');
+applyCanvasRendering();
 refreshUI();const studioReady=initialize();

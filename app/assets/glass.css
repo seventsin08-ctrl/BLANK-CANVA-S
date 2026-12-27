@@ -392,7 +392,8 @@ dialog,
   }
 }
 
-.dark :is(#header,#studioTools,dialog,.portal-rail) {
+.dark :is(#header,#studioTools,dialog,.portal-rail),
+[data-lightweight-canvas] :is(#header,#studioTools,dialog,.portal-rail) {
   backdrop-filter: none;
   -webkit-backdrop-filter: none;
 }
