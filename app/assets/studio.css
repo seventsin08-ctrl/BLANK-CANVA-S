@@ -7,6 +7,7 @@
   --button:#f2f2f7;--button-hover:#e5e5ea;--solid:#0066cc;--solid-hover:#0058b0;--on-solid:#ffffff;
   --motion-tap:150ms;--motion-in:260ms;--motion-out:155ms;--motion-spin:475ms;
   --motion-ease:cubic-bezier(.2,.68,.26,1);--motion-exit:cubic-bezier(.42,0,.82,.42);
+  --window-inset-left:0px;--window-inset-right:0px;
   --font:-apple-system,BlinkMacSystemFont,"SF Pro Text","SF Pro Display",system-ui,"Segoe UI",sans-serif;
   font:14px var(--font);color:var(--ink);background:var(--surface);
 }
@@ -61,9 +62,12 @@ dialog{width:min(420px,calc(100% - 28px));max-height:85dvh;padding:0;border:1px 
 #title{min-height:27px}
 #focus{background:var(--solid);color:var(--on-solid);border-radius:12px}
 #focus:not(:disabled):hover{background:var(--solid-hover)}
-#studioTools{position:relative;z-index:3;display:grid;grid-template-columns:1fr auto auto auto;
-  grid-template-areas:"brush tools history zoom";align-items:center;gap:8px;flex:none;padding:6px 13px;
+#studioTools{position:relative;z-index:3;display:grid;grid-template-columns:minmax(0,1fr) auto auto auto auto;
+  grid-template-areas:"brush tools panels history zoom";align-items:center;gap:8px;flex:none;padding:6px 13px;
   background:var(--surface);border-top:1px solid var(--line)}
+.tool-dock{display:contents}
+#panelToggle{grid-area:panels}
+#compactZoom{display:none}
 #brushDock{grid-area:brush;justify-self:start;max-width:100%}
 .brush-switch{display:flex;align-items:center;max-width:100%;padding:0 2px;box-shadow:none}
 .brush-switch .brush-toggle{border-radius:10px;padding-inline:8px;min-width:44px;max-width:100%;gap:6px;font-size:13px}
@@ -74,7 +78,7 @@ dialog{width:min(420px,calc(100% - 28px));max-height:85dvh;padding:0;border:1px 
 .dock .icon{flex:none}
 .history{grid-area:history;justify-self:end}
 .zoom{grid-area:zoom;justify-self:end}
-.left-handed #studioTools{grid-template-columns:auto auto auto 1fr;grid-template-areas:"zoom history tools brush"}
+.left-handed #studioTools{grid-template-columns:auto auto auto auto minmax(0,1fr);grid-template-areas:"zoom history panels tools brush"}
 .left-handed #brushDock{justify-self:end}
 .left-handed .brush-tray{align-self:flex-end}
 #inspector{display:none;flex-direction:column;width:clamp(228px,34vw,305px);min-height:0;overflow:hidden;
@@ -153,9 +157,9 @@ dialog{width:min(420px,calc(100% - 28px));max-height:85dvh;padding:0;border:1px 
 #dialogBody .focus-palette input[type=color]{width:32px;height:28px;min-height:0;padding:0;border:0;background:none}
 
 @media(max-width:880px){
-  #studioTools,.left-handed #studioTools{grid-template-columns:minmax(0,1fr) auto auto;
-    grid-template-areas:"brush history zoom" "tools tools tools";gap:3px;padding:3px 8px 5px}
-  .left-handed #studioTools{grid-template-columns:auto auto minmax(0,1fr);grid-template-areas:"zoom history brush" "tools tools tools"}
+  #studioTools,.left-handed #studioTools{grid-template-columns:minmax(0,1fr) auto auto 44px;
+    grid-template-areas:"brush history zoom zoom" "tools tools tools panels";gap:3px;padding:3px 8px 5px}
+  .left-handed #studioTools{grid-template-columns:44px auto auto minmax(0,1fr);grid-template-areas:"zoom zoom history brush" "panels tools tools tools"}
   .dock .optional{display:none}
   .mobile-tools{display:inline-grid!important}
 }
@@ -194,37 +198,79 @@ dialog{width:min(420px,calc(100% - 28px));max-height:85dvh;padding:0;border:1px 
   #workspaceExtras{max-height:38dvh}
   .brush-tray{max-height:34dvh}
 }
-@media(min-width:480px) and (max-width:880px) and (max-height:520px) and (orientation:landscape){
-  #studioTools,.left-handed #studioTools{grid-template-columns:minmax(94px,1fr) auto auto auto;grid-template-areas:"brush tools history zoom"}
-  .left-handed #studioTools{grid-template-columns:auto auto auto minmax(94px,1fr);grid-template-areas:"zoom history tools brush"}
+@media(orientation:landscape){
+  #header{padding-left:calc(clamp(6px,2vw,21px) + var(--window-inset-left));
+    padding-right:calc(clamp(6px,2vw,21px) + var(--window-inset-right))}
+  #appPortal{padding-left:var(--window-inset-left);padding-right:var(--window-inset-right)}
+  #dialog{left:var(--window-inset-left);right:var(--window-inset-right);
+    max-width:calc(100% - 20px - var(--window-inset-left) - var(--window-inset-right))}
+  #footer{padding-left:calc(9px + var(--window-inset-left));padding-right:calc(9px + var(--window-inset-right))}
 }
-@media(min-width:480px) and (max-width:780px) and (max-height:520px) and (orientation:landscape){
-  .zoom #zoomReadout{width:60px;min-width:0;white-space:normal;line-height:1.12;font-size:11px}
-}
-@media(min-width:480px) and (max-width:759px) and (max-height:520px) and (orientation:landscape){
-  .dock :is([data-tool="line"],[data-tool="rect"]){display:none}
-}
-@media(min-width:480px) and (max-width:649px) and (max-height:520px) and (orientation:landscape){
-  .dock :is([data-tool="fill"],[data-tool="pan"]){display:none}
-  .brush-switch .brush-toggle{justify-content:center;padding-inline:0}
-  .brush-toggle>span{display:none}
-}
-@media(min-width:480px) and (max-width:549px) and (max-height:520px) and (orientation:landscape){
-  .dock [data-tool="eraser"]{display:none}
-  .zoom #zoomReadout{width:40px}
+@media(max-width:479px) and (orientation:landscape){
+  #studioTools,.left-handed #studioTools{padding-left:calc(5px + var(--window-inset-left));
+    padding-right:calc(5px + var(--window-inset-right))}
+  #workspaceExtras{padding-inline:var(--window-inset-left) var(--window-inset-right)}
 }
 @media(min-width:480px) and (orientation:landscape){
+  #studio{--dock-clearance:62px;--dock-left:calc(8px + var(--window-inset-left));--dock-right:calc(8px + var(--window-inset-right))}
+  #studioTools,.left-handed #studioTools{position:absolute;left:var(--dock-left);right:var(--dock-right);bottom:6px;
+    z-index:6;display:flex;justify-content:space-between;align-items:center;gap:0;padding:0;
+    pointer-events:none;container:studio-tools / inline-size}
+  .left-handed #studioTools,.left-handed #studioTools .tool-dock{flex-direction:row-reverse}
+  #studioTools .tool-dock{display:flex;align-items:center;gap:4px;padding:3px;pointer-events:auto;flex:none}
+  #studioTools :is(.dock,.history,.zoom,.brush-switch){gap:2px;padding:0;overflow:visible}
+  #studioTools .brush-toggle{height:44px}
+  #studioTools #currentBrush{max-width:74px}
+  #workspaceExtras:has(> :not([hidden])){padding-bottom:var(--dock-clearance);
+    max-height:min(calc(38dvh + var(--dock-clearance)),calc(100% - 100px))}
+  #studio:has(.corner-wheel:not([hidden])) #workspaceExtras:not(:has(> #lessonHint:not([hidden]))),
+  .focus #studio #workspaceExtras{padding-bottom:0}
+  #drawingArea{--panel-bottom:var(--dock-clearance)}
+  #studio:has(#workspaceExtras > :is(#lessonHint,#vectorControls,#transformControls,#lassoControls):not([hidden])) #drawingArea{
+    --panel-bottom:6px
+  }
+  #studio:has(.corner-wheel:not([hidden])) #drawingArea{--panel-bottom:var(--dock-clearance)}
+  .wheel.corner-wheel{left:var(--dock-left);bottom:var(--panel-bottom);
+    width:min(200px,33cqw,calc(100cqh - var(--panel-bottom) - 6px))}
+  .left-handed .wheel.corner-wheel{left:auto;right:var(--dock-right)}
   body:not(.focus) :is(#inspector,.brush-tray.side-tray){
-    position:absolute;z-index:5;bottom:6px;width:clamp(220px,36cqw,300px);height:auto;
-    max-height:min(max(132px,76cqh),calc(100cqh - 12px),300px);
+    position:absolute;z-index:5;bottom:var(--panel-bottom);width:clamp(220px,36cqw,300px);height:auto;
+    max-height:min(max(132px,76cqh),calc(100cqh - var(--panel-bottom) - 6px),300px);
     border:1px solid var(--line);border-radius:14px
   }
-  body:not(.focus) #inspector{inset-inline:auto 8px}
-  body:not(.focus) .brush-tray.side-tray{inset-inline:8px auto;border-color:#666}
-  .left-handed:not(.focus) #inspector{inset-inline:8px auto}
-  .left-handed:not(.focus) .brush-tray.side-tray{inset-inline:auto 8px}
+  body:not(.focus) #inspector{left:auto;right:var(--dock-right)}
+  body:not(.focus) .brush-tray.side-tray{left:var(--dock-left);right:auto;border-color:#666}
+  .left-handed:not(.focus) #inspector{left:var(--dock-left);right:auto}
+  .left-handed:not(.focus) .brush-tray.side-tray{left:auto;right:var(--dock-right)}
   body:not(.focus) #inspector .inspector-head{height:44px;padding-inline:12px 4px}
   body:not(.focus) #inspector summary{min-height:40px}
+  #colorPickerPanel.side-picker{margin-right:var(--window-inset-right)}
+  .left-handed #colorPickerPanel.side-picker{margin-right:0;margin-left:var(--window-inset-left)}
+  body:not(.focus) :is(#colorPickerPanel.side-picker,.transform-controls.side-selection){margin-bottom:var(--panel-bottom)}
+  #workspaceExtras{padding-inline:var(--window-inset-left) var(--window-inset-right)}
+}
+@container studio-tools (max-width:959px){
+  #studioTools .dock .optional{display:none}
+}
+@container studio-tools (max-width:859px){
+  #studioTools .dock :is([data-tool="line"],[data-tool="rect"]){display:none}
+  #studioTools .zoom #zoomReadout{width:56px;min-width:0;white-space:normal;line-height:1.12;font-size:11px}
+}
+@container studio-tools (max-width:749px){
+  #studioTools .dock :is([data-tool="fill"],[data-tool="pan"]){display:none}
+  #studioTools .brush-switch .brush-toggle{justify-content:center;padding-inline:0}
+  #studioTools .brush-toggle>span{display:none}
+}
+@container studio-tools (max-width:609px){
+  #studioTools .dock [data-tool="eraser"]{display:none}
+}
+@container studio-tools (max-width:509px){
+  #studioTools .dock [data-tool="brush"]{display:none}
+  #studioTools .zoom #zoomReadout{width:40px}
+}
+@container studio-tools (max-width:430px){
+  #studioTools .zoom>button:not(#compactZoom){display:none}
+  #studioTools #compactZoom{display:inline-grid}
 }
 
 /* Color libraries and selection handles */

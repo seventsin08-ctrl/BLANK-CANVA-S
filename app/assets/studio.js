@@ -2768,6 +2768,11 @@ $('closePanel').onclick=closeStudioPanel;
 $('zoomOut').onclick=()=>stepZoom(1/1.25);
 $('zoomIn').onclick=()=>stepZoom(1.25);
 $('zoomReadout').onclick=()=>resetView(true);
+$('compactZoom').onclick=()=>dialog('Canvas zoom',[
+  button('Zoom out',()=>{closeDialog();stepZoom(1/1.25);},'minus'),
+  button('Zoom in',()=>{closeDialog();stepZoom(1.25);},'plus'),
+  button('Fit canvas',()=>{closeDialog();resetView(true);},'expand')
+]);
 $('guide').onchange=()=>{history();project.guide=$('guide').value;changed();};
 $('surface').onchange=()=>{clearRegion();history();project.surface=$('surface').value;changed();refreshUI();};
 $('snap').onclick=()=>{history();project.snap=!project.snap;setPressed($('snap'),project.snap);changed();};

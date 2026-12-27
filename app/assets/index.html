@@ -171,29 +171,33 @@
     </section>
   </div>
   <div id="studioTools" role="group" aria-label="Studio tools">
-    <div id="brushDock">
-      <div class="brush-switch float">
-        <button id="trayToggle" class="brush-toggle" aria-expanded="false" aria-controls="brushTray"><i id="brushDot"></i><span id="currentBrush">Graphite</span><span data-icon="chevron"></span></button>
-        <button id="brushToggle" class="icon" data-icon="circle" aria-label="Brush wheel" aria-expanded="false" aria-controls="wheel"></button>
+    <div class="tool-dock draw-dock" role="group" aria-label="Drawing dock">
+      <div id="brushDock">
+        <div class="brush-switch float">
+          <button id="trayToggle" class="brush-toggle" aria-expanded="false" aria-controls="brushTray"><i id="brushDot"></i><span id="currentBrush">Graphite</span><span data-icon="chevron"></span></button>
+          <button id="brushToggle" class="icon" data-icon="circle" aria-label="Brush wheel" aria-expanded="false" aria-controls="wheel"></button>
+        </div>
+      </div>
+      <div class="dock" role="group" aria-label="Drawing tools">
+        <button class="icon selected" data-tool="brush" data-icon="pencil" aria-label="Brush"></button>
+        <button class="icon" data-tool="eraser" data-icon="eraser" aria-label="Eraser"></button>
+        <button class="icon" data-tool="line" data-icon="line" aria-label="Line"></button>
+        <button class="icon compact-optional" data-tool="rect" data-icon="square" aria-label="Rectangle" title="Rectangle"></button>
+        <button class="icon" data-tool="fill" data-icon="fill" aria-label="Fill bucket"></button>
+        <button class="icon optional" data-tool="ellipse" data-icon="circle" aria-label="Ellipse"></button>
+        <button class="icon optional" data-tool="text" data-icon="type" aria-label="Annotation"></button>
+        <button class="icon" id="mobileTools" data-icon="more" aria-label="More drawing tools"></button>
+        <button class="icon" data-tool="pan" data-icon="hand" aria-label="Pan canvas"></button>
       </div>
     </div>
-    <div class="dock" role="group" aria-label="Drawing tools">
-      <button class="icon selected" data-tool="brush" data-icon="pencil" aria-label="Brush"></button>
-      <button class="icon" data-tool="eraser" data-icon="eraser" aria-label="Eraser"></button>
-      <button class="icon" data-tool="line" data-icon="line" aria-label="Line"></button>
-      <button class="icon compact-optional" data-tool="rect" data-icon="square" aria-label="Rectangle" title="Rectangle"></button>
-      <button class="icon" data-tool="fill" data-icon="fill" aria-label="Fill bucket"></button>
-      <button class="icon optional" data-tool="ellipse" data-icon="circle" aria-label="Ellipse"></button>
-      <button class="icon optional" data-tool="text" data-icon="type" aria-label="Annotation"></button>
-      <button class="icon" id="mobileTools" data-icon="more" aria-label="More drawing tools"></button>
-      <button class="icon" data-tool="pan" data-icon="hand" aria-label="Pan canvas"></button>
+    <div class="tool-dock view-dock" role="group" aria-label="Canvas dock">
       <button class="icon" data-icon="layers" id="panelToggle" aria-label="Studio panels" aria-expanded="false" aria-controls="inspector"></button>
+      <div class="history" role="group" aria-label="History">
+        <button class="icon" data-icon="undo" id="undo" aria-label="Undo"></button>
+        <button class="icon" data-icon="redo" id="redo" aria-label="Redo"></button>
+      </div>
+      <div class="zoom" role="group" aria-label="Canvas view"><button class="icon" data-icon="minus" id="zoomOut" aria-label="Zoom out"></button><button id="zoomReadout" title="Fit canvas">100%</button><button class="icon" data-icon="plus" id="zoomIn" aria-label="Zoom in"></button><button id="compactZoom" class="icon" data-icon="plus" aria-label="Zoom controls"></button></div>
     </div>
-    <div class="history" role="group" aria-label="History">
-      <button class="icon" data-icon="undo" id="undo" aria-label="Undo"></button>
-      <button class="icon" data-icon="redo" id="redo" aria-label="Redo"></button>
-    </div>
-    <div class="zoom" role="group" aria-label="Canvas view"><button class="icon" data-icon="minus" id="zoomOut" aria-label="Zoom out"></button><button id="zoomReadout" title="Fit canvas">100%</button><button class="icon" data-icon="plus" id="zoomIn" aria-label="Zoom in"></button></div>
   </div>
 </main>
 <footer id="footer"><span><i></i> Offline workspace</span><span id="statusLine" role="status"></span><span id="footerSurface">1400 × 1000 px</span></footer>

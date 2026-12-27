@@ -1,5 +1,11 @@
 # BlankCanvas releases
 
+## 1.15.34
+
+- The main landscape toolbar splits into two bottom-corner docks. The canvas stays visible and drawable between them.
+- The drawing dock keeps the brush wheel and drawing tools together. The opposite dock holds Studio, undo, redo, and zoom. Both docks mirror in left-handed mode.
+- On Android 11 and newer, the normal landscape workspace can draw into the side cutout area. The main docks use Android’s reported safe insets.
+
 ## 1.15.33
 
 - In landscape, the brush wheel and Brush Tray open at one bottom corner and Studio opens at the other. Left-handed mode mirrors the placement.

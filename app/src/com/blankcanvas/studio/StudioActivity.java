@@ -4,7 +4,9 @@ import android.app.Activity;
 import android.content.ActivityNotFoundException;
 import android.content.ClipData;
 import android.content.Intent;
+import android.content.res.Configuration;
 import android.graphics.Color;
+import android.graphics.Insets;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
@@ -26,6 +28,7 @@ import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.Button;
+import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import java.io.ByteArrayOutputStream;
@@ -54,6 +57,9 @@ public final class StudioActivity extends Activity {
     private static final long STARTUP_TIMEOUT_MS = 20_000;
     private final Runnable startupTimeout = this::showStartupFailure;
     private WebView studio;
+    private FrameLayout studioFrame;
+    private int studioInsetLeft;
+    private int studioInsetRight;
     private ValueCallback<Uri[]> imagePicker;
     private File pendingExport;
     private boolean night;
@@ -114,6 +120,12 @@ public final class StudioActivity extends Activity {
     }
 
     @Override
+    public void onConfigurationChanged(Configuration configuration) {
+        super.onConfigurationChanged(configuration);
+        applyChrome();
+    }
+
+    @Override
     protected void onStop() {
         playOpeningOnReturn = !showingExternalScreen;
         super.onStop();
@@ -141,6 +153,7 @@ public final class StudioActivity extends Activity {
             @Override
             public void onPageFinished(WebView view, String url) {
                 if (view != studio || !START_PAGE.equals(url)) return;
+                publishStudioInsets();
                 view.evaluateJavascript("document.querySelector('#appPortal[data-screen]') !== null", ready -> {
                     if (view != studio) return;
                     view.removeCallbacks(startupTimeout);
@@ -200,7 +213,23 @@ public final class StudioActivity extends Activity {
             }
         });
         studio.addJavascriptInterface(new StudioBridge(), "AndroidStudio");
-        setContentView(studio);
+        studioFrame = new FrameLayout(this);
+        studioFrame.addView(studio, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        if (Build.VERSION.SDK_INT >= 30) {
+            studioFrame.setOnApplyWindowInsetsListener((view, insets) -> {
+                if (drawsIntoLandscapeCutout()) {
+                    Insets bars = insets.getInsets(WindowInsets.Type.systemBars());
+                    Insets cutout = insets.getInsetsIgnoringVisibility(WindowInsets.Type.displayCutout());
+                    Insets keyboard = insets.getInsets(WindowInsets.Type.ime());
+                    view.setPadding(0, Math.max(bars.top, cutout.top), 0,
+                            Math.max(keyboard.bottom, Math.max(bars.bottom, cutout.bottom)));
+                    setStudioSideInsets(Math.max(bars.left, cutout.left), Math.max(bars.right, cutout.right));
+                }
+                return insets;
+            });
+        }
+        setContentView(studioFrame);
         requestFastDisplayMode();
         applyChrome();
         studio.postDelayed(startupTimeout, STARTUP_TIMEOUT_MS);
@@ -211,6 +240,8 @@ public final class StudioActivity extends Activity {
         if (studio == null) return;
         WebView previous = studio;
         studio = null;
+        studioFrame = null;
+        studioInsetLeft = studioInsetRight = 0;
         previous.removeCallbacks(startupTimeout);
         imagePicker = null;
         if (previous.getParent() instanceof ViewGroup) ((ViewGroup) previous.getParent()).removeView(previous);
@@ -459,10 +490,49 @@ public final class StudioActivity extends Activity {
         super.onDestroy();
     }
 
+    private boolean drawsIntoLandscapeCutout() {
+        return studioFrame != null && !focused
+                && getResources().getConfiguration().orientation == Configuration.ORIENTATION_LANDSCAPE;
+    }
+
+    private void setStudioSideInsets(int left, int right) {
+        float density = getResources().getDisplayMetrics().density;
+        int leftDp = (int) Math.ceil(left / density);
+        int rightDp = (int) Math.ceil(right / density);
+        if (leftDp == studioInsetLeft && rightDp == studioInsetRight) return;
+        studioInsetLeft = leftDp;
+        studioInsetRight = rightDp;
+        publishStudioInsets();
+    }
+
+    private void publishStudioInsets() {
+        if (studio == null) return;
+        studio.evaluateJavascript("document.documentElement.style.setProperty('--window-inset-left','"
+                + studioInsetLeft + "px');document.documentElement.style.setProperty('--window-inset-right','"
+                + studioInsetRight + "px')", null);
+    }
+
     private void applyChrome() {
         getWindow().setStatusBarColor(night ? Color.BLACK : Color.WHITE);
         getWindow().setNavigationBarColor(night ? Color.BLACK : Color.WHITE);
         if (Build.VERSION.SDK_INT >= 30) {
+            boolean landscape = drawsIntoLandscapeCutout();
+            WindowManager.LayoutParams layout = getWindow().getAttributes();
+            int cutoutMode = landscape ? WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
+                    : WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_DEFAULT;
+            if (layout.layoutInDisplayCutoutMode != cutoutMode) {
+                layout.layoutInDisplayCutoutMode = cutoutMode;
+                getWindow().setAttributes(layout);
+            }
+            getWindow().setDecorFitsSystemWindows(!landscape);
+            if (studioFrame != null) {
+                studioFrame.setBackgroundColor(night ? Color.BLACK : Color.WHITE);
+                if (!landscape) {
+                    studioFrame.setPadding(0, 0, 0, 0);
+                    setStudioSideInsets(0, 0);
+                }
+                studioFrame.requestApplyInsets();
+            }
             WindowInsetsController controller = getWindow().getInsetsController();
             if (controller == null) return;
             int bars = WindowInsets.Type.systemBars();
