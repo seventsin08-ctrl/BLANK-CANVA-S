@@ -205,7 +205,7 @@ const touchOrigins=new Map();
 const TOUCH_TAP_SLOP=10;
 const TOUCH_CHORD_TIME=240;
 const TOUCH_TAP_TIME=420;
-const COLOR_HOLD_TIME=3000;
+const COLOR_HOLD_TIME=2000;
 let colorHoldTimer, colorLoupe=null;
 const selectedLayer = () => project.layers.find(layer=>layer.id===project.active) ?? project.layers.at(-1);
 const configBrush = k => customBrushes[k]??brushes[k]??brushes.graphite;

@@ -1,5 +1,9 @@
 # BlankCanvas releases
 
+## 1.15.49
+
+- Hold on the canvas for two seconds to open the eyedropper magnifier. Lift to use the sampled color.
+
 ## 1.15.48
 
 - Hold a finger or stylus still on the canvas for three seconds to open the eyedropper magnifier. Slide to inspect nearby pixels, then lift to use the selected color.
