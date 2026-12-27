@@ -948,29 +948,58 @@ function stackImage(stack,layers,raster,background){
   g.globalAlpha=1;stack.signature=signature;
   return stack;
 }
+function compositeSignature(layers,end,signature,solo){
+  const key=[solo,...signature];
+  for(let i=0;i<end;i++){
+    const layer=layers[i];
+    key.push(layer.id,layer.ops,layer.visible,layer.opacity,layer.sample,layer.blend,
+      layer.clip,layer.tone,layer.kind,layer.filter);
+  }
+  return key;
+}
 function drawCachedLayers(g,raster,draw,pending,background){
   const {width,height,configure,signature,stacks,buffers,active,blended,draft,crop}=raster;
   const solo=studioSoloId(project);
   if(needsLayerComposite(project.layers)){
+    const layers=project.layers;
     const frame=draft===paperDraft?paperComposite:viewComposite;
     if(frame.width!==width||frame.height!==height){frame.width=width;frame.height=height;frame.signature=null;}
-    const fingerprint=[solo,...signature,...project.layers.flatMap(layer=>
-      [layer.id,layer.ops,layer.visible,layer.opacity,layer.sample,layer.blend,layer.clip,layer.tone,layer.kind,layer.filter])];
+    const fingerprint=pending?null:compositeSignature(layers,layers.length,signature,solo);
     if(!pending&&sameSignature(frame.signature,fingerprint)&&!rasterHasNewImages(frame)){
       draw(frame);return;
     }
-    const target=frame.getContext('2d',{willReadFrequently:project.layers.some(l=>computedBlends.has(l.blend))});
+    const willReadFrequently=layers.some(layer=>computedBlends.has(layer.blend));
+    const target=frame.getContext('2d',{willReadFrequently});
     resetContext(target,width,height);
-    frame.signature=pending?null:fingerprint;
+    frame.signature=fingerprint;
     frame.waitingImages=new Set();
     for(const key of active.keys())if(key!==project.active)active.delete(key);
-    compositeLayerStack(frame,project.layers,layer=>{
+    const bitmapFor=(layer,destination)=>{
       const current=layer.id===project.active,cache=current?active:buffers;
       const bitmap=layerImage(layer,cache,[layer.sample,...signature],configure,width,height,draft,
         pending?.layerId===layer.id?previewEdit(layer,pending):null,crop);
-      for(const image of cache.get(layer.id)?.waitingImages??bitmap.waitingImages??[])frame.waitingImages.add(image);
+      for(const image of cache.get(layer.id)?.waitingImages??bitmap.waitingImages??[])destination.waitingImages.add(image);
       return bitmap;
-    },configure,solo);
+    };
+    const liveLayer=pending?.layerId??project.active;
+    let start=Math.max(0,layers.findIndex(layer=>layer.id===liveLayer));
+    // Keep the clipping base in the live portion whenever the active layer is clipped.
+    while(start>0&&(layers[start].clip||layers[start].kind==='adjustment'))start--;
+    if(start){
+      const prefix=frame.prefixRaster??=makeBuffer(1,1);
+      const prefixKey=compositeSignature(layers,start,signature,solo);
+      if(prefix.width!==width||prefix.height!==height||!sameSignature(prefix.signature,prefixKey)||rasterHasNewImages(prefix)){
+        if(prefix.width!==width||prefix.height!==height){prefix.width=width;prefix.height=height;}
+        const context=prefix.getContext('2d',{willReadFrequently});
+        resetContext(context,width,height);
+        prefix.waitingImages=new Set();
+        compositeLayerStack(prefix,layers,layer=>bitmapFor(layer,prefix),configure,solo,{end:start,workspace:frame});
+        prefix.signature=prefixKey;
+      }
+      target.drawImage(prefix,0,0);
+      for(const image of prefix.waitingImages)frame.waitingImages.add(image);
+    }
+    compositeLayerStack(frame,layers,layer=>bitmapFor(layer,frame),configure,solo,{start});
     draw(frame);return;
   }
   const layers=project.layers.filter(layer=>layer.visible&&(!solo||layer.id===solo));
@@ -1657,18 +1686,29 @@ function enableLayerReorder(main,handle,row,layer){
   };
 }
 const layerThumbnails=new WeakMap();
+const recentLayerThumbnails=new WeakMap();
 function updateLayerThumbnail(thumb,layer){
   const paper=canvasPaper(),scale=Math.min(52/paper.width,52/paper.height);
   const signature=[layer.sample,scale,layer.kind,layer.filter,layer.tone];
   let thumbnail=layerThumbnails.get(layer.ops);
   if(!sameSignature(thumbnail?.signature,signature)||rasterHasNewImages(thumbnail)){
+    const previous=recentLayerThumbnails.get(layer),version=operationVersion(layer.ops);
     thumbnail=makeBuffer(52,52);thumbnail.signature=signature;
-    thumbnail.waitingImages=new Set();
-    const g=thumbnail.getContext('2d');g.scale(scale,scale);renderLayer(g,layer,null);
+    thumbnail.operationsVersion=version;
+    const append=(!layer.tone||layer.tone==='off')&&sameSignature(previous?.signature,signature)&&
+      !rasterHasNewImages(previous)&&extendsOperations(version,previous.operationsVersion);
+    thumbnail.waitingImages=new Set(append?previous.waitingImages:undefined);
+    const g=thumbnail.getContext('2d');
+    if(append)g.drawImage(previous,0,0);
+    g.scale(scale,scale);
+    if(append){
+      for(let i=previous.operationsVersion.count;i<layer.ops.length;i++)drawOp(g,layer.ops[i]);
+    }else renderLayer(g,layer,null);
     toneLayer(g,layer,52,52,target=>target.setTransform(scale,0,0,scale,0,0));
     if(layer.kind==='adjustment'){g.setTransform(1,0,0,1,0,0);g.font='bold 14px sans-serif';g.fillStyle='#777';g.fillText('FX',16,30);}
     layerThumbnails.set(layer.ops,thumbnail);
   }
+  recentLayerThumbnails.set(layer,thumbnail);
   if(thumb.sourceThumbnail===thumbnail)return;
   const g=thumb.getContext('2d');g.clearRect(0,0,52,52);g.drawImage(thumbnail,0,0);
   thumb.sourceThumbnail=thumbnail;
@@ -1927,6 +1967,9 @@ function activateCanvas(next,draft=false){
   cancelGesture();showReference(false);
   for(const cache of [views,paperLayers,activePaperLayer,activeViewLayer,paperBlendLayers,viewBlendLayers,imageCache])cache.clear();
   viewStacks.length=0;paperStacks.length=0;cachedView=null;
+  for(const composite of [paperComposite,viewComposite]){
+    composite.signature=null;composite.prefixRaster=null;
+  }
   viewFlipX=viewFlipY=1;soloCanvas=null;
   project=normalizeCanvas(next);draftProject=draft;color=project.inkColor??palette[0];
   activePref('projectId',draft?'':project.id);undo=[];redo=[];measure=false;

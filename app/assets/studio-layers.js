@@ -81,15 +81,15 @@ function needsLayerComposite(layers){
   return layers.some(l=>l.clip||l.kind==='adjustment'||l.tone&&l.tone!=='off'||computedBlends.has(l.blend));
 }
 const layerCompositeParts=new WeakMap();
-function compositeLayerStack(out,layers,bitmap,configure,solo){
+function compositeLayerStack(out,layers,bitmap,configure,solo,{start=0,end=layers.length,workspace=out}={}){
   const {width:w,height:h}=out,g=out.getContext('2d');
-  let storage=layerCompositeParts.get(out);
+  let storage=layerCompositeParts.get(workspace);
   if(!storage||storage.part.width!==w||storage.part.height!==h){
-    storage={part:makeBuffer(w,h)};layerCompositeParts.set(out,storage);
+    storage={part:makeBuffer(w,h)};layerCompositeParts.set(workspace,storage);
   }
   const part=storage.part,p=part.getContext('2d',{willReadFrequently:layers.some(layer=>computedBlends.has(layer.blend))});
   let baseActive=false;
-  for(let index=0;index<layers.length;index++){
+  for(let index=start;index<end;index++){
     const layer=layers[index];
     const showing=layer.visible&&(!solo||solo===layer.id);
     if(layer.kind==='adjustment'){
@@ -105,8 +105,11 @@ function compositeLayerStack(out,layers,bitmap,configure,solo){
     const nextClips=layers[next]?.clip;
     if(!layer.clip)baseActive=Boolean(nextClips&&layer.visible);
     if(!showing&&(!baseActive||layer.clip))continue;
-    resetContext(p,w,h);p.drawImage(bitmap(layer),0,0);
-    toneLayer(p,layer,w,h,configure);
+    let pixels=bitmap(layer);
+    if(layer.clip||baseActive||layer.tone&&layer.tone!=='off'){
+      resetContext(p,w,h);p.drawImage(pixels,0,0);
+      toneLayer(p,layer,w,h,configure);pixels=part;
+    }
     if(layer.clip){
       if(!baseActive)continue;
       p.globalCompositeOperation='destination-in';p.drawImage(storage.base,0,0);p.globalCompositeOperation='source-over';
@@ -116,9 +119,9 @@ function compositeLayerStack(out,layers,bitmap,configure,solo){
       resetContext(baseContext,w,h);baseContext.globalAlpha=layer.opacity;baseContext.drawImage(part,0,0);
     }
     if(!showing||!layer.opacity)continue;
-    if(computedBlends.has(layer.blend))blendLayerPixels(g,part,layer.blend,layer.opacity);
+    if(computedBlends.has(layer.blend))blendLayerPixels(g,pixels,layer.blend,layer.opacity);
     else{
-      g.globalAlpha=layer.opacity;g.globalCompositeOperation=layer.blend;g.drawImage(part,0,0);
+      g.globalAlpha=layer.opacity;g.globalCompositeOperation=layer.blend;g.drawImage(pixels,0,0);
       g.globalAlpha=1;g.globalCompositeOperation='source-over';
     }
   }

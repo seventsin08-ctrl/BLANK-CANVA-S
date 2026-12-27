@@ -1,5 +1,10 @@
 # BlankCanvas releases
 
+## 1.15.45
+
+- Busy canvases reuse unchanged layer effects beneath the active stroke, including blending, clipping, and screen tones.
+- Layer thumbnails draw new strokes onto their cached preview when possible, so the Layers panel stays responsive on detailed drawings.
+
 ## 1.15.44
 
 - Two-finger undo and three-finger redo happen on the first lift. Pinch, pan, and drawing keep their own touch behavior.
