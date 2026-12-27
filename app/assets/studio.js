@@ -1606,9 +1606,11 @@ function toggleWheel(open=$('wheel').hidden){
   if(open){
     positionBrushWheel();
     const wheel=$('wheel');
-    const selected=wheel.querySelector('.selected');
-    if(selected)wheel.scrollLeft=selected.offsetLeft+(selected.offsetWidth-wheel.clientWidth)/2;
-    revealWorkspaceExtra(wheel);
+    if(wheel.parentNode===$('workspaceExtras')){
+      const selected=wheel.querySelector('.selected');
+      if(selected)wheel.scrollLeft=selected.offsetLeft+(selected.offsetWidth-wheel.clientWidth)/2;
+      revealWorkspaceExtra(wheel);
+    }
   }
 }
 function toggleTray(open=$('brushTray').hidden){
@@ -1618,18 +1620,18 @@ function toggleTray(open=$('brushTray').hidden){
   if(open){
     $('trayBrushes').scrollLeft=0;updateSizeControls();positionBrushTray();revealWorkspaceExtra($('brushTray'));
   }
+  positionSelectionControls();
 }
 const sidePanelLayout=matchMedia('(min-width: 760px), (min-width: 480px) and (orientation: landscape)');
 const shortLandscape=matchMedia('(min-width: 568px) and (max-height: 440px) and (orientation: landscape)');
 const compactColorLayout=matchMedia('(max-width: 759px), (max-height: 560px)');
-const landscapeBrushWheel=matchMedia('(min-width: 650px) and (min-height: 275px) and (orientation: landscape), '+
-  '(min-width: 480px) and (min-height: 320px) and (orientation: landscape)');
+const landscapeBrushWheel=matchMedia('(min-width: 480px) and (min-height: 275px) and (orientation: landscape)');
 function positionBrushWheel(){
   const wheel=$('wheel');
   if(wheel.hidden)return;
-  const side=landscapeBrushWheel.matches;
-  wheel.classList.toggle('side-wheel',side);
-  const parent=$(side?'drawingArea':'workspaceExtras');
+  const corner=landscapeBrushWheel.matches;
+  wheel.classList.toggle('corner-wheel',corner);
+  const parent=$(corner?'drawingArea':'workspaceExtras');
   if(wheel.parentNode!==parent)parent.append(wheel);
 }
 function positionBrushTray(){
@@ -1663,6 +1665,7 @@ function setPanel(open){
   $('inspector').inert=!open;
   $('studio').classList.toggle('panels-open',open);
   $('panelToggle').setAttribute('aria-expanded',String(open));
+  positionSelectionControls();
 }
 function continuous(input,change){
   let before=false;

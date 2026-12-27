@@ -1,5 +1,11 @@
 # BlankCanvas releases
 
+## 1.15.33
+
+- In landscape, the brush wheel and Brush Tray open at one bottom corner and Studio opens at the other. Left-handed mode mirrors the placement.
+- The landscape brush wheel uses a circular outline and touch area. The canvas extends beneath it and stays drawable around its edge.
+- Short landscape screens use one bottom toolbar row. Additional drawing tools remain available through More drawing tools.
+
 ## 1.15.32
 
 - The landscape brush wheel has a round outline and docks beside the canvas. Portrait and compact landscape screens use a single scrollable row.
