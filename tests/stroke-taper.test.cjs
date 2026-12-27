@@ -18,8 +18,8 @@ const { appendSpeedPoint, sampleSpeedWidth, speedStrokeProfile, roundedPenPaths 
   { Path2D: RecordedPath, clamp: (value, minimum, maximum) => Math.min(maximum, Math.max(minimum, value)) }
 );
 
-function trace({ zoom = 1, minimumWidth } = {}) {
-  const state = { screen: { x: 0, y: 0 }, time: 0, speed: 0, width: 1, travel: 0, minimumWidth };
+function trace({ zoom = 1, minimumWidth, tipTaper } = {}) {
+  const state = { screen: { x: 0, y: 0 }, time: 0, speed: 0, width: 1, travel: 0, minimumWidth, tipTaper };
   const points = [{ x: 0, y: 0, p: .65, speedWidth: 1 }];
 
   return {
@@ -83,6 +83,14 @@ test('a solid pen keeps a strong center through a fast stroke and tapers both ti
   assert(body.every(point => point.speedWidth >= .71 && point.speedWidth <= .73));
   assert.equal(points[0].speedWidth, 0);
   assert.equal(points.at(-1).speedWidth, 0);
+});
+
+test('the speed nib narrows with movement and follows its own tip profile', () => {
+  const stroke = trace({ minimumWidth: .26, tipTaper: false });
+  for (let i = 1; i <= 20; i++) stroke.move(i * 6, i * 3);
+  const { points } = stroke.profile();
+  assert.equal(points[0].speedWidth, 1);
+  assert(Math.abs(points.at(-1).speedWidth - .26) < .02);
 });
 
 test('rounded pen samples a curve through a turn and keeps the tapered endpoints', () => {

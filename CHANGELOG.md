@@ -1,5 +1,11 @@
 # BlankCanvas releases
 
+## 1.15.41
+
+- Added Velvet Liner, Wash Liner, Grain Liner, Manga Nib, Speed Nib, and Bristle Brush.
+- Pens and markers have individual nib shapes, pressure curves, speed responses, and textures. Brush Gallery previews use the same profiles as drawing.
+- New strokes save their pen style in editable backups. Existing strokes retain their original appearance.
+
 ## 1.15.40
 
 - India Ink, Brush Pen, and other round pens draw curved joins between samples while preserving pressure and tapered tips.

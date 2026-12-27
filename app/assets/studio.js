@@ -92,20 +92,26 @@ const brushes = {
   watercolor:{name:'Watercolor',desc:'Translucent wash',icon:'wash',size:37},
   marker:{name:'Marker',desc:'Broad chisel tip',icon:'chisel',size:23},
   pastel:{name:'Soft Pastel',desc:'Soft color and chalk grain',icon:'pastel',size:30},
-  fineliner:{name:'Fineliner',desc:'Even-width ink for clean details',icon:'fineliner',size:4,extra:true},
-  ballpoint:{name:'Ballpoint',desc:'Fine, pressure-sensitive sketch lines',icon:'ballpoint',size:3,opacity:.8,extra:true},
+  fineliner:{name:'Fineliner',desc:'Firm, nearly even ink for clean details',icon:'fineliner',size:4,extra:true},
+  ballpoint:{name:'Ballpoint',desc:'Fine, lightly grainy ink that darkens with pressure',icon:'ballpoint',size:3,opacity:.8,extra:true},
   gel:{name:'Gel Pen',desc:'Opaque rounded lines for details and highlights',icon:'gel',size:7,extra:true},
   techpen:{name:'Technical Pen',desc:'Fixed-width ink with square ends',icon:'techpen',size:5,extra:true},
-  calligraphy:{name:'Calligraphy Pen',desc:'Angled nib for lettering',icon:'calligraphy',size:18,extra:true},
+  calligraphy:{name:'Calligraphy Pen',desc:'Wide angled nib for thin upstrokes and broad downstrokes',icon:'calligraphy',size:18,extra:true},
   brushpen:{name:'Brush Pen',desc:'Flexible tip with a strong pressure taper',icon:'brushpen',size:14,extra:true},
   highlighter:{name:'Highlighter',desc:'Translucent bands for emphasis',icon:'highlighter',size:33,extra:true},
-  flat:{name:'Flat Brush',desc:'Opaque angled strokes',icon:'flat',size:27,extra:true},
+  flat:{name:'Flat Brush',desc:'Opaque ribbon strokes with a steep nib angle',icon:'flat',size:27,extra:true},
   spray:{name:'Spray',desc:'Scattered pigment for soft shading',icon:'spray',size:42,extra:true},
   hairline:{name:'Hairline Pen',desc:'Fine lines for tiny details',icon:'hairline',size:1,base:'fineliner',extra:true},
-  dip:{name:'Dip Pen',desc:'Fine beginnings and wider pressure strokes',icon:'dip',size:10,base:'ink',extra:true},
-  round:{name:'Round Pen',desc:'Rounded, even-width contour strokes',icon:'round',size:12,base:'gel',extra:true},
-  block:{name:'Block Pen',desc:'Thicker square-finished lettering',icon:'block',size:14,base:'techpen',extra:true},
-  script:{name:'Script Pen',desc:'Narrow angled strokes for small lettering',icon:'script',size:7,base:'calligraphy',extra:true},
+  dip:{name:'Dip Pen',desc:'Springy nib with hairlines under light pressure',icon:'dip',size:10,base:'ink',extra:true},
+  round:{name:'Round Pen',desc:'Broad, full rounded contours',icon:'round',size:12,base:'gel',extra:true},
+  block:{name:'Block Pen',desc:'Low, wide nib for block lettering',icon:'block',size:14,base:'techpen',extra:true},
+  script:{name:'Script Pen',desc:'Fine reverse-angle nib for small lettering',icon:'script',size:7,base:'calligraphy',extra:true},
+  velvet:{name:'Velvet Liner',desc:'Dense, even line with a soft edge',icon:'velvet',size:11,extra:true},
+  washLiner:{name:'Wash Liner',desc:'Pressure builds from a pale trace to pooled ink',icon:'washLiner',size:14,extra:true},
+  grainLiner:{name:'Grain Liner',desc:'Toothy, pressure-sensitive line for rough sketches',icon:'grainLiner',size:9,extra:true},
+  mangaNib:{name:'Manga Nib',desc:'Hairlines swell into black ink with a dry edge',icon:'mangaNib',size:13,extra:true},
+  speedNib:{name:'Speed Nib',desc:'Full slow lines that narrow during quick motion',icon:'speedNib',size:10,extra:true},
+  bristle:{name:'Bristle Brush',desc:'Separate ink strands follow the direction of the stroke',icon:'bristle',size:23,extra:true},
   draft:{name:'Drafting Pencil',desc:'A subtle, fine graphite line',icon:'draft',size:3,opacity:.65,base:'graphite',extra:true},
   soft:{name:'Soft Pencil',desc:'Wide graphite shading',icon:'soft',size:18,opacity:.8,base:'graphite',extra:true},
   washWide:{name:'Wide Wash',desc:'Translucent pigment over a broad area',icon:'washWide',size:78,opacity:.75,base:'watercolor',extra:true},
@@ -503,6 +509,8 @@ function strokeShape(g,op,points,texture,paths={}) {
     g.strokeRect(start.x,start.y,end.x-start.x,end.y-start.y);
   }else if(op.type==='ellipse'){
     g.beginPath();g.ellipse((end.x+start.x)/2,(end.y+start.y)/2,Math.abs(end.x-start.x)/2,Math.abs(end.y-start.y)/2,0,0,Math.PI*2);g.stroke();
+  }else if(op.type==='stroke'&&op.brush!=='eraser'&&penStyleFor(op.penStyle)){
+    drawProfiledPen(g,op,points,penStyleFor(op.penStyle),texture,paths);
   }else{
     const brushKey=op.brush==='eraser'?'eraser':op.brushKey??op.brush;
     const kind=brushes[op.brush]?.base??op.brush;
@@ -793,9 +801,10 @@ function layerImage(layer,raster,signature,configure,w,h,draft,pending,crop){
   const tail=live?realtimeStrokeTail(pending.points,live.raw,live.viewScale):[];
   const profile=drawing?.speedTaper&&!forceFade?
     speedStrokeProfile(pending.points,tail,drawing.speedTaper,drawing.strokeViewScale):null;
-  const rounded=pending.rounded&&pending.opacity===1;
+  const penStyle=penStyleFor(pending.penStyle);
+  const rounded=pending.rounded&&pending.opacity===1&&(penStyle?.opacity??1)===1;
   const incremental=!fade&&!pending.guard&&pending.type==='stroke'&&pending.brush!=='eraser'&&
-    (rounded||pending.tip||pending.rough>0||texturedBrushes.includes(pending.brush));
+    (rounded||penStyle?.stamp||pending.tip||pending.rough>0||texturedBrushes.includes(pending.brush));
   const points=profile?.points??(tail.length?pending.points.concat(tail):pending.points);
   const stableSamples=profile?.stableCount??pending.points?.length??0;
   // Keep the neighboring samples used to smooth the moving end of the path.
@@ -1049,6 +1058,14 @@ function snapAt(point,start){
 function freehandPoint(point,start){
   return project.precision.ruler==='off'?point:rulerPoint(point,start);
 }
+function applyPenStyle(op,key,profile){
+  if(op.tip||op.rough||op.brush==='eraser')return;
+  const styleKey=penStyleFor(key)?key:profile.base;
+  const style=penStyleFor(styleKey);
+  if(!style)return;
+  op.penStyle=styleKey;
+  if(isRoundedStyle(style))op.rounded=true;
+}
 function newOp(type,p){
   const profile=configBrush(brush);
   const key=tool==='eraser'?'eraser':brush;
@@ -1060,8 +1077,7 @@ function newOp(type,p){
   if(type==='stroke'&&tool!=='eraser'){
     if(validBrushTip(profile.tip))op.tip=profile.tip;
     if(profile.rough>0)op.rough=clamp(profile.rough,0,100);
-    const kind=brushes[op.brush]?.base??op.brush;
-    if(continuousPens.includes(kind)&&kind!=='techpen'&&!op.tip&&!op.rough)op.rounded=true;
+    applyPenStyle(op,key,profile);
   }
   return op;
 }
@@ -1150,7 +1166,7 @@ cv.addEventListener('pointerdown',event=>{
   else if(!layerCanEdit(selectedLayer())){showToast('Choose an unlocked drawing layer to make edits.');}
   else if(tool==='eraser'||event.button===5){
     preview={...newOp('stroke',freehandPoint(point)),brush:'eraser',brushKey:'eraser',size:preferredBrushSize('eraser')};
-    delete preview.tip;delete preview.rough;delete preview.rounded;
+    delete preview.tip;delete preview.rough;delete preview.rounded;delete preview.penStyle;
     gesture={...begin,type:'draw'};
     invalidate();
   }
@@ -1190,7 +1206,9 @@ cv.addEventListener('pointerdown',event=>{
       if(settings.speedTaper!==false){
         const kind=brushes[preview.brush]?.base??preview.brush;
         const solid=continuousPens.includes(kind)&&!preview.tip&&!preview.rough;
-        gesture.speedTaper={screen:local,time:event.timeStamp,speed:0,width:1,travel:0,minimumWidth:solid?.72:.22};
+        const style=penStyleFor(preview.penStyle);
+        const minimumWidth=style?.speed??(solid?.72:.22);
+        gesture.speedTaper={screen:local,time:event.timeStamp,speed:0,width:1,travel:0,minimumWidth,tipTaper:style?.tipTaper};
         preview.points[0].speedWidth=1;
       }
       if((settings.strength||gesture.speedTaper)&&settings.method==='realtime'&&!settings.legacy&&project.precision.ruler==='off')
@@ -1656,8 +1674,13 @@ function paintBrushSample(canvas,key,size,alpha,value,profile=configBrush(key)){
     g.fillStyle='#707070';
     for(let x=6;x<canvas.width;x+=7)g.fillRect(x,6,4,canvas.height-12);
   }
-  drawOp(g,{type:'stroke',brush:kind,brushKey:key,color:value,size:Math.min(size,28),opacity:alpha,points:samplePoints,seed:8417,
-    tip:validBrushTip(profile.tip)?profile.tip:undefined,rough:profile.rough});
+  const op={type:'stroke',brush:kind,brushKey:key,color:value,size:Math.min(size,28),opacity:alpha,points:samplePoints,seed:8417,
+    tip:validBrushTip(profile.tip)?profile.tip:undefined,rough:profile.rough};
+  applyPenStyle(op,key,profile);
+  if(op.penStyle==='speedNib')op.points=samplePoints.map((point,i)=>({
+    ...point,speedWidth:1-.74*Math.sin(Math.PI*i/(samplePoints.length-1))**4
+  }));
+  drawOp(g,op);
 }
 function updateSizeControls(){
   const key=currentBrushKey(),max=brushSizeLimit(key);
@@ -2234,6 +2257,7 @@ function readBackup(data){
         opacity:op.opacity,color:op.color,points:op.points,seed:Number.isFinite(op.seed)?op.seed:1,text:op.text,
         mirror:Boolean(op.mirror),mirrorWidth:between(op.mirrorWidth,256,4096)?op.mirrorWidth:paper.width,
         tip:op.tip,rough:op.rough,copies,rounded:op.type==='stroke'&&op.rounded===true?true:undefined,
+        penStyle:op.type==='stroke'&&op.brush!=='eraser'&&penStyleFor(op.penStyle)?op.penStyle:undefined,
         shape:op.type==='shape'?op.shape:undefined,seq,closed:op.type==='vector'&&op.closed===true,
         style:Object.hasOwn(specialPens,op.style)?op.style:undefined,
         fontSize:between(op.fontSize,12,240)?op.fontSize:undefined,

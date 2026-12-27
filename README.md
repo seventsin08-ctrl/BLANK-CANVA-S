@@ -45,11 +45,13 @@
 | **1.15.21 Preview** — different signing key | [Read warning and download](https://github.com/seventsin08-ctrl/BLANK-CANVA-S/releases/tag/v1.15.21-preview) |
 
 > [!WARNING]
-> **Stable 1.15.40 updates previous stable installs in place.** The 1.15.21 and 1.15.26 previews use a separate signing key. If you are switching between the preview and stable builds, export a studio backup and editable canvases to a folder outside the app and verify the backups before uninstalling. Uninstalling can erase saved artwork.
+> **Stable 1.15.41 updates previous stable installs in place.** The 1.15.21 and 1.15.26 previews use a separate signing key. If you are switching between the preview and stable builds, export a studio backup and editable canvases to a folder outside the app and verify the backups before uninstalling. Uninstalling can erase saved artwork.
 
 Both APKs target Android 8.0 or newer. Open the APK on Android. If prompted, allow your file manager or browser to install apps from that source. [All releases and previous APKs](https://github.com/seventsin08-ctrl/BLANK-CANVA-S/releases)
 
 ## What's new
+
+**1.15.41 stable** adds six brushes and gives pens individual pressure response, nib shapes, and textures. [Release notes and brush samples](https://github.com/seventsin08-ctrl/BLANK-CANVA-S/releases/tag/v1.15.41)
 
 **1.15.40 stable** rounds joins while drawing and reuses the finished portion of long ink strokes. [Release notes and preview](https://github.com/seventsin08-ctrl/BLANK-CANVA-S/releases/tag/v1.15.40)
 
@@ -81,7 +83,14 @@ Both APKs target Android 8.0 or newer. Open the APK on Android. If prompted, all
 
 ## Screenshots
 
-These images were captured from signed APKs in simulated phone and tablet browsers. The rounded ink study shows **1.15.40**, the speed taper images show **1.15.39**, and the other gallery images show **1.15.36**.
+These images were captured from signed APKs in simulated phone and tablet browsers. The brush gallery shows **1.15.41**, the rounded ink study shows **1.15.40**, the speed taper images show **1.15.39**, and the other gallery images show **1.15.36**.
+
+<details>
+<summary>Brush Gallery</summary>
+
+<img src="docs/screenshots/current/pen-gallery.jpg" width="400" alt="Brush Gallery with stroke previews for the six new pen and brush presets" />
+
+</details>
 
 <details>
 <summary>Rounded ink</summary>

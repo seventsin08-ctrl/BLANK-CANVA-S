@@ -37,7 +37,7 @@ function sampleSpeedWidth(state,screen,time){
   const instant=travel/dt;
   const minimumWidth=state.minimumWidth??.22;
   if(instant>=.8&&travel>=1.4){
-    if(state.travel<12&&state.startWidth===undefined){
+    if(state.tipTaper!==false&&state.travel<12&&state.startWidth===undefined){
       // Start from the observed speed so a quick takeoff does not leave a broad shoulder.
       state.speed=instant;
       state.startWidth=widthForSpeed(instant,minimumWidth);
@@ -96,7 +96,7 @@ function speedStrokeProfile(points,tail,state,viewScale){
   measure(tailOffsets,tail,points.at(-1),offsets.at(-1));
   const length=tailOffsets.at(-1)??offsets.at(-1);
   const start=state.startWidth!==undefined?Math.min(12,length*.4):0;
-  const end=state.flick?Math.min(14,length*.4):0;
+  const end=state.tipTaper!==false&&state.flick?Math.min(14,length*.4):0;
   const result=start||end||tail.length?points.concat(tail):points;
   const distanceAt=i=>i<points.length?offsets[i]:tailOffsets[i-points.length];
   const edge=t=>t*t*(3-2*t);
@@ -131,7 +131,7 @@ function appendPenSpan(path,x,y,radius,toX,toY,toRadius){
 }
 
 const roundedPenReach=4;
-function roundedPenPaths(points,widthAt,first,end,batchSize){
+function roundedPenPaths(points,widthAt,first,end,batchSize,projectPoint){
   const last=points.length-1;
   const smoothAt=index=>{
     const point=points[index],reach=Math.min(roundedPenReach,index,last-index);
@@ -141,7 +141,8 @@ function roundedPenPaths(points,widthAt,first,end,batchSize){
       x+=(a.x+b.x)*weight;y+=(a.y+b.y)*weight;
     }
     const weight=(reach+1)**2;
-    return {x:x/weight,y:y/weight,width:widthAt(point)};
+    const position=projectPoint?projectPoint(x/weight,y/weight):{x:x/weight,y:y/weight};
+    return {...position,width:widthAt(point)};
   };
   const paths=[];
   if(first>=end)return paths;
