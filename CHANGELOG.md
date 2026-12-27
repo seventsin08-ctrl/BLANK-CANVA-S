@@ -1,5 +1,10 @@
 # BlankCanvas releases
 
+## 1.15.39
+
+- The drawing studio opens with 3 px India Ink for clean linework. New canvases start with black ink.
+- Solid pens keep a stronger ink line through the middle of a fast stroke, with fine starts and pointed finishes. Graphite is available in the Brush Tray for textured sketching.
+
 ## 1.15.38
 
 - Fast flicks start fine and finish in a point while you draw. The tip keeps its shape on lift, including after a short pause or a slight finger movement.

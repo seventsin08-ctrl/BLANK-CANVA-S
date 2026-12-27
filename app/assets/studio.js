@@ -88,7 +88,7 @@ const glyph = name => window.renderStudioIcon(name) ??
 const brushes = {
   graphite:{name:'Graphite',desc:'Grainy pencil',icon:'pencil',size:6},
   charcoal:{name:'Charcoal',desc:'Soft, textured shading',icon:'charcoal',size:17},
-  ink:{name:'India Ink',desc:'Clean pressure taper',icon:'ink',size:8},
+  ink:{name:'India Ink',desc:'Solid ink with fine, tapered tips',icon:'ink',size:3},
   watercolor:{name:'Watercolor',desc:'Translucent wash',icon:'wash',size:37},
   marker:{name:'Marker',desc:'Broad chisel tip',icon:'chisel',size:23},
   pastel:{name:'Soft Pastel',desc:'Soft color and chalk grain',icon:'pastel',size:30},
@@ -131,6 +131,8 @@ const artworkTypes=['stroke','line','rect','ellipse','text','image','transform',
   'raster-replace','vector','special','frame','frame-cut','shape'];
 const artworkPaths=['stroke','line','rect','ellipse','text','shape-fill','vector','special','frame','frame-cut','shape'];
 const texturedBrushes=['graphite','charcoal','watercolor','pastel','spray'];
+const continuousPens=['ink','ballpoint','brushpen','fineliner','gel','techpen'];
+const defaultBrush='ink';
 const validBrushTip=tip=>typeof tip==='string'&&/^[01]{256}$/.test(tip)&&tip.includes('1');
 const brushStamps=new Map();
 const operationVersions=new WeakMap();
@@ -158,7 +160,8 @@ function extendsOperations(version,cached){
 function makeProject(sample=false) {
   const layers = [makeLayer('Drawing')];
   if (sample) layers.unshift(makeLayer('Botanical reference',{sample:'botanical'}));
-  return {id:id(),title:sample?'Botanical Study':'Untitled sketch',layers,active:layers.at(-1).id,guide:'off',surface:'fixed',snap:false,precision:precisionOptions(),paper:{...PAPER,color:'theme'},revised:Date.now()};
+  return {id:id(),title:sample?'Botanical Study':'Untitled sketch',layers,active:layers.at(-1).id,
+    inkColor:'#000000',guide:'off',surface:'fixed',snap:false,precision:precisionOptions(),paper:{...PAPER,color:'theme'},revised:Date.now()};
 }
 
 const cv = $('canvas'), ctx = cv.getContext('2d', {alpha:true});
@@ -169,7 +172,7 @@ pavilion(sampleCanvas.getContext('2d'));
 const botanicalCanvas=document.createElement('canvas');
 botanicalCanvas.width=PAPER.width;botanicalCanvas.height=PAPER.height;
 botanical(botanicalCanvas.getContext('2d'));
-let project = makeProject(), tool='brush', brush='graphite', color=palette[0], inkSize=6, opacity=1;
+let project = makeProject(), tool='brush', brush=defaultBrush, color=project.inkColor, inkSize=brushes[brush].size, opacity=1;
 let undo=[], redo=[], drawPending=false, gesture=null, preview=null, toastTimer, saveTimer;
 let width=1,height=1,dpr=1, zoom=1, rotation=0, panX=0, panY=0, fit=1, measure=false;
 let database, loaded=false, draftProject=true;
@@ -419,7 +422,7 @@ function loadBrushPreferences(){
     }
   }catch{}
   loadStrokePreferences();
-  if(!Object.hasOwn(brushes,brush)&&!Object.hasOwn(customBrushes,brush))brush='graphite';
+  if(!Object.hasOwn(brushes,brush)&&!Object.hasOwn(customBrushes,brush))brush=defaultBrush;
   inkSize=preferredBrushSize(currentBrushKey());
   refreshShortcutLayouts();
   updateBrush();
@@ -561,7 +564,7 @@ function strokeShape(g,op,points,texture,paths={}) {
       g.lineCap='round';g.lineWidth=op.size;
       if(points.length===1){g.beginPath();g.arc(start.x,start.y,op.size/2,0,Math.PI*2);g.fill();}
       else g.stroke(paths.centerline??=penCenterline(points));
-    }else if(evenPen||['ink','ballpoint','brushpen'].includes(kind)){
+    }else if(continuousPens.includes(kind)){
       g.fill(paths.outline??=penOutline(points,widthAt,kind==='techpen'));
       if(kind!=='techpen'){
         const radius=widthAt(start)/2;
@@ -1167,7 +1170,9 @@ cv.addEventListener('pointerdown',event=>{
       gesture.stabilizer=settings;
       gesture.strokeViewScale=position().scale;
       if(settings.speedTaper!==false){
-        gesture.speedTaper={screen:local,time:event.timeStamp,speed:0,width:1,travel:0};
+        const kind=brushes[preview.brush]?.base??preview.brush;
+        const solid=continuousPens.includes(kind)&&!preview.tip&&!preview.rough;
+        gesture.speedTaper={screen:local,time:event.timeStamp,speed:0,width:1,travel:0,minimumWidth:solid?.72:.22};
         preview.points[0].speedWidth=1;
       }
       if((settings.strength||gesture.speedTaper)&&settings.method==='realtime'&&!settings.legacy&&project.precision.ruler==='off')

@@ -10,8 +10,8 @@ const { appendSpeedPoint, sampleSpeedWidth, speedStrokeProfile } = runInNewConte
   { clamp: (value, minimum, maximum) => Math.min(maximum, Math.max(minimum, value)) }
 );
 
-function trace({ zoom = 1 } = {}) {
-  const state = { screen: { x: 0, y: 0 }, time: 0, speed: 0, width: 1, travel: 0 };
+function trace({ zoom = 1, minimumWidth } = {}) {
+  const state = { screen: { x: 0, y: 0 }, time: 0, speed: 0, width: 1, travel: 0, minimumWidth };
   const points = [{ x: 0, y: 0, p: .65, speedWidth: 1 }];
 
   return {
@@ -63,4 +63,16 @@ test('a deliberate slowdown widens the line without narrowing its slow start', (
   assert.equal(points[0].speedWidth, 1);
   assert(points.some(point => point.speedWidth < .35));
   assert.equal(points.at(-1).speedWidth, 1);
+});
+
+test('a solid pen keeps a strong center through a fast stroke and tapers both tips', () => {
+  const stroke = trace({ zoom: 4.3, minimumWidth: .72 });
+  for (let i = 1; i <= 30; i++) stroke.move(i * 6, i * 3);
+  stroke.move(181, 178);
+  const { points } = stroke.profile();
+  const body = points.filter(point => point.x * 4.3 >= 25 && point.x * 4.3 <= 156);
+  assert(body.length > 15);
+  assert(body.every(point => point.speedWidth >= .71 && point.speedWidth <= .73));
+  assert.equal(points[0].speedWidth, 0);
+  assert.equal(points.at(-1).speedWidth, 0);
 });

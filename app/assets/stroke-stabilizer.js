@@ -24,9 +24,9 @@ function strokeSettingsFor(key){
   return Object.hasOwn(strokePreferences.brushes,key)?strokePreferences.brushes[key]:strokePreferences.shared;
 }
 
-function widthForSpeed(speed){
+function widthForSpeed(speed,minimumWidth){
   const t=clamp((speed-.12)/(1.65-.12),0,1);
-  return 1-.78*t*t*(3-2*t);
+  return 1-(1-minimumWidth)*t*t*(3-2*t);
 }
 
 function sampleSpeedWidth(state,screen,time){
@@ -35,11 +35,12 @@ function sampleSpeedWidth(state,screen,time){
   if(!travel)return state.width;
   const dt=Math.max(1,time-state.time);
   const instant=travel/dt;
+  const minimumWidth=state.minimumWidth??.22;
   if(instant>=.8&&travel>=1.4){
     if(state.travel<12&&state.startWidth===undefined){
       // Start from the observed speed so a quick takeoff does not leave a broad shoulder.
       state.speed=instant;
-      state.startWidth=widthForSpeed(instant);
+      state.startWidth=widthForSpeed(instant,minimumWidth);
     }
     state.flick=true;
     state.slowFrom=null;
@@ -54,7 +55,7 @@ function sampleSpeedWidth(state,screen,time){
   state.screen=screen;
   state.time=Math.max(time,state.time);
   state.travel+=travel;
-  const target=widthForSpeed(state.speed);
+  const target=widthForSpeed(state.speed,minimumWidth);
   // A pause can change the estimated speed, but width only recovers with movement.
   state.width=Math.min(target,state.width+travel*.075);
   return state.width;
