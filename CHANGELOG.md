@@ -1,5 +1,10 @@
 # BlankCanvas releases
 
+## 1.15.48
+
+- Hold a finger or stylus still on the canvas for three seconds to open the eyedropper magnifier. Slide to inspect nearby pixels, then lift to use the selected color.
+- The magnifier shows a swatch and hex value for the pixel under the crosshair. The Eyedropper tool opens the same magnifier immediately.
+
 ## 1.15.47
 
 - A compact brush palette with illustrated pen tips, swatches, and a separate panel for brush settings.

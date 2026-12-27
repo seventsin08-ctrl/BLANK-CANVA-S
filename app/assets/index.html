@@ -59,6 +59,10 @@
   <div id="drawingArea">
     <section id="workspace" aria-label="Drawing workspace">
       <canvas id="canvas" aria-label="Drawing canvas" tabindex="0"></canvas>
+      <div id="colorLoupe" aria-hidden="true" hidden>
+        <div class="color-loupe-lens"><canvas id="colorLoupeGlass" width="216" height="216"></canvas></div>
+        <div class="color-loupe-readout"><span data-icon="drop"></span><i></i><span id="colorLoupeHex"></span></div>
+      </div>
       <section id="referenceWindow" aria-label="Reference image" hidden>
         <div id="referenceViewport" class="reference-viewport">
           <div id="referenceImageSurface" class="reference-image-surface">

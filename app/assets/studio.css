@@ -24,7 +24,20 @@
 #workspace{position:relative;min-width:0;min-height:0;flex:1;overflow:hidden;container-type:size;
   background-color:var(--desk);background-image:radial-gradient(#69736626 .65px,transparent .92px);background-size:22px 22px}
 .dark #workspace{background-image:none}
-#canvas{display:block;width:100%;height:100%;touch-action:none;cursor:crosshair;outline:none}
+#canvas{display:block;width:100%;height:100%;touch-action:none;user-select:none;cursor:crosshair;outline:none}
+#colorLoupe{position:absolute;left:0;top:0;z-index:12;display:grid;justify-items:center;gap:5px;
+  pointer-events:none;animation:motion-fade var(--motion-tap) var(--motion-ease) both}
+.color-loupe-lens{position:relative;width:clamp(44px,calc(100cqh - 52px),108px);aspect-ratio:1;
+  border-radius:50%;outline:2px solid var(--card);box-shadow:0 0 0 3px #0005,0 5px 16px #0005;
+  overflow:hidden;background:var(--desk)}
+.color-loupe-lens canvas{display:block;width:100%;height:100%}
+.color-loupe-lens::after{content:'';position:absolute;top:50%;left:50%;translate:-50% -50%;
+  width:11px;height:11px;border:1.5px solid #fff;border-radius:50%;box-shadow:0 0 0 1px #000b}
+.color-loupe-readout{display:flex;align-items:center;gap:6px;min-height:27px;padding:3px 7px;
+  border:1px solid var(--line);border-radius:999px;background:var(--card);color:var(--ink);
+  box-shadow:0 3px 12px #0002;white-space:nowrap;font-size:11px;font-weight:680;font-variant-numeric:tabular-nums}
+.color-loupe-readout .ui-icon{--icon-size:12px;color:var(--muted)}
+.color-loupe-readout i{width:14px;height:14px;border-radius:50%;border:1px solid var(--line);background:var(--picked-color)}
 #workspaceExtras{position:relative;display:flex;flex-direction:column;flex:none;min-width:0;
   max-height:min(44dvh,420px);overflow:auto;overscroll-behavior:contain;scrollbar-width:thin}
 #workspaceExtras>*{flex:none}

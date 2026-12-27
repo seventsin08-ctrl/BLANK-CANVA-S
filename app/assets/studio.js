@@ -205,6 +205,8 @@ const touchOrigins=new Map();
 const TOUCH_TAP_SLOP=10;
 const TOUCH_CHORD_TIME=240;
 const TOUCH_TAP_TIME=420;
+const COLOR_HOLD_TIME=3000;
+let colorHoldTimer, colorLoupe=null;
 const selectedLayer = () => project.layers.find(layer=>layer.id===project.active) ?? project.layers.at(-1);
 const configBrush = k => customBrushes[k]??brushes[k]??brushes.graphite;
 const currentBrushKey=()=>tool==='eraser'?'eraser':brush;
@@ -232,6 +234,7 @@ function transform(g, ratio, pos) {
     ratio*pos.y-b*canvasPaper().width/2-d*canvasPaper().height/2);
 }
 function flipCanvasView(axis){
+  interruptColorPicking();
   const view=viewCenter(),center=toPaper(view);
   if(axis==='x')viewFlipX=-viewFlipX;else viewFlipY=-viewFlipY;
   const point=toScreen(center);panX+=view.x-point.x;panY+=view.y-point.y;
@@ -242,6 +245,7 @@ function resetContext(g,w,h) {
   g.globalAlpha=1; g.globalCompositeOperation='source-over'; g.clearRect(0,0,w,h);
 }
 function onCanvasResize(){
+  interruptColorPicking();
   positionColorPaletteWindow();positionBrushWheel();positionSelectionControls();
   const rect=cv.getBoundingClientRect();
   if(!rect.width||!rect.height)return;
@@ -1145,8 +1149,8 @@ function paintPaper(g,rect,fixed,shadow,pos,paper,guides){
     g.restore();
   }
 }
-function paint(){
-  resetContext(ctx,cv.width,cv.height);
+function paintArtwork(g,showGuides){
+  resetContext(g,cv.width,cv.height);
   const pos=position(),{width:paperWidth,height:paperHeight}=canvasPaper();
   const viewport=[{x:0,y:0},{x:width,y:0},{x:width,y:height},{x:0,y:height}].map(toPaper);
   const fixed=project.surface==='fixed';
@@ -1156,54 +1160,57 @@ function paint(){
   ];
   const rect=fixed?[0,0,paperWidth,paperHeight]:bounds;
   const paper=paperColor(),settings=project.precision;
-  const guides=project.guide!=='off'||settings.ruler!=='off'||settings.symmetry!=='off'||settings.manga;
+  const guides=showGuides&&(project.guide!=='off'||settings.ruler!=='off'||settings.symmetry!=='off'||settings.manga);
   const settingsPaper=canvasPaper();
   const hasPattern=[settingsPaper.texture,settingsPaper.preview].some(value=>value&&value!=='off');
   const uniform=guides||hasPattern?undefined:paper;
   const shadow=!lighterCanvas&&fixed&&(bounds[0]<0||bounds[1]<0||bounds[2]>paperWidth||bounds[3]>paperHeight);
   const viewMoving=gesture?.type==='pinch'||gesture?.type==='pan'||viewAnimating;
-  ctx.save();
-  if(!viewMoving&&(guides||hasPattern||shadow)){
+  g.save();
+  if(showGuides&&!viewMoving&&(guides||hasPattern||shadow)){
     const signature=[cv.width,cv.height,width,height,dpr,pos.x,pos.y,pos.scale,pos.angle,
       fixed,shadow,paperWidth,paperHeight,paper,project.guide,settings,settingsPaper,viewFlipX,viewFlipY];
     if(!sameSignature(paperBackdrop.signature,signature)){
       if(paperBackdrop.width!==cv.width||paperBackdrop.height!==cv.height){
         paperBackdrop.width=cv.width;paperBackdrop.height=cv.height;
       }
-      const g=paperBackdrop.getContext('2d');
-      resetContext(g,cv.width,cv.height);transform(g,dpr,pos);
-      paintPaper(g,rect,fixed,shadow,pos,paper,guides);
+      const backdrop=paperBackdrop.getContext('2d');
+      resetContext(backdrop,cv.width,cv.height);transform(backdrop,dpr,pos);
+      paintPaper(backdrop,rect,fixed,shadow,pos,paper,guides);
       paperBackdrop.signature=signature;
     }
-    ctx.drawImage(paperBackdrop,0,0);
-    transform(ctx,dpr,pos);
+    g.drawImage(paperBackdrop,0,0);
+    transform(g,dpr,pos);
   }else{
-    transform(ctx,dpr,pos);
-    paintPaper(ctx,rect,fixed,shadow,pos,paper,guides);
+    transform(g,dpr,pos);
+    paintPaper(g,rect,fixed,shadow,pos,paper,guides);
   }
-  if(fixed)clipToPaper(ctx,paperWidth,paperHeight);
+  if(fixed)clipToPaper(g,paperWidth,paperHeight);
   const pixelated=project.precision.pixels&&pos.scale*dpr>1;
-  ctx.imageSmoothingEnabled=!pixelated;
+  g.imageSmoothingEnabled=!pixelated;
   if(fixed&&!pixelated&&(gesture?.type==='pinch'||gesture?.type==='pan'||paperWidth*paperHeight<=2300000&&zoom<=2)){
-    drawPaperLayers(ctx,true,uniform);
+    drawPaperLayers(g,true,uniform);
   }else{
     const pixelBounds=[Math.floor(bounds[0]),Math.floor(bounds[1]),Math.ceil(bounds[2]),Math.ceil(bounds[3])];
-    drawViewportLayers(ctx,pixelBounds,pixelated,pos.scale*dpr,uniform);
+    drawViewportLayers(g,pixelBounds,pixelated,pos.scale*dpr,uniform);
   }
-  if(gesture?.measureEnd)paintMeasure(gesture.start,gesture.measureEnd);
-  ctx.restore();
+  if(showGuides&&gesture?.measureEnd)paintMeasure(g,gesture.start,gesture.measureEnd);
+  g.restore();
+}
+function paint(){
+  paintArtwork(ctx,true);
   paintLayerMask(ctx);
   paintRegion(ctx);
   paintVector(ctx);
 }
-function paintMeasure(a,b){
+function paintMeasure(g,a,b){
   const start=toScreen(a),end=toScreen(b);
-  ctx.setTransform(dpr,0,0,dpr,0,0);ctx.setLineDash([5,5]);
-  segment(ctx,start.x,start.y,end.x,end.y,'#555555',1.6);
-  ctx.setLineDash([]);
+  g.setTransform(dpr,0,0,dpr,0,0);g.setLineDash([5,5]);
+  segment(g,start.x,start.y,end.x,end.y,'#555555',1.6);
+  g.setLineDash([]);
   const value=Math.round(Math.hypot(b.x-a.x,b.y-a.y))+' px · '+Math.round(Math.atan2(a.y-b.y,b.x-a.x)*180/Math.PI)+'°';
-  ctx.font='600 12px sans-serif'; const w=ctx.measureText(value).width+15;
-  ctx.fillStyle='#222222';ctx.fillRect(end.x+7,end.y-29,w,22);ctx.fillStyle='#fff';ctx.fillText(value,end.x+14,end.y-14);
+  g.font='600 12px sans-serif'; const w=g.measureText(value).width+15;
+  g.fillStyle='#222222';g.fillRect(end.x+7,end.y-29,w,22);g.fillStyle='#fff';g.fillText(value,end.x+14,end.y-14);
   $('statusLine').textContent=value;
 }
 
@@ -1245,6 +1252,7 @@ function newOp(type,p){
   return op;
 }
 function cancelGesture(keepTouches=false){
+  interruptColorPicking();
   gesture=null;preview=null;
   if(!keepTouches){touchPoints.clear();touchOrigins.clear();}
   clearRegion();
@@ -1262,6 +1270,7 @@ function zoomAt(point,factor,destination=point,turn=0){
   updateViewIndicator();invalidate();
 }
 function stepZoom(factor){
+  interruptColorPicking();
   const token=++viewAnimation,from=zoom,target=clamp(zoom*factor,.23,12),start=performance.now();
   function frame(now){
     if(token!==viewAnimation)return;
@@ -1273,6 +1282,7 @@ function stepZoom(factor){
   frame(start);
 }
 function resetView(animated=false){
+  interruptColorPicking();
   const token=++viewAnimation;
   const start={zoom,rotation,panX,panY,time:performance.now()};
   function frame(now){
@@ -1290,6 +1300,75 @@ function pinchInfo(){
   const [a,b]=[...touchPoints.values()];
   return {x:(a.x+b.x)/2,y:(a.y+b.y)/2,d:Math.max(1,Math.hypot(a.x-b.x,a.y-b.y)),
     angle:Math.atan2(b.y-a.y,b.x-a.x)};
+}
+function insideColorCanvas(local){
+  if(local.x<0||local.y<0||local.x>=width||local.y>=height)return false;
+  if(project.surface!=='fixed')return true;
+  const point=toPaper(local),paper=canvasPaper();
+  return point.x>=0&&point.y>=0&&point.x<paper.width&&point.y<paper.height;
+}
+function hideColorLoupe(){
+  if(!colorLoupe)return;
+  cancelAnimationFrame(colorLoupe.frame);
+  colorLoupe=null;
+  $('colorLoupe').hidden=true;
+}
+function interruptColorPicking(){
+  clearTimeout(colorHoldTimer);colorHoldTimer=undefined;
+  if(gesture?.type==='color-pick'){
+    gesture=null;hideColorLoupe();invalidate();
+  }
+}
+function sampledColor(local){
+  if(!insideColorCanvas(local))return null;
+  const {source}=colorLoupe;
+  const x=Math.floor(local.x*source.canvas.width/width);
+  const y=Math.floor(local.y*source.canvas.height/height);
+  const [r,g,b,a]=source.getImageData(x,y,1,1).data;
+  return a?'#'+[r,g,b].map(value=>value.toString(16).padStart(2,'0')).join(''):null;
+}
+function paintColorLoupe(){
+  const {local,source,glass,lensSize,width:panelWidth,height:panelHeight}=colorLoupe;
+  const panel=$('colorLoupe'),hex=sampledColor(local);
+  const {width:w,height:h}=glass.canvas;
+  const spanX=lensSize*source.canvas.width/width/3;
+  const spanY=lensSize*source.canvas.height/height/3;
+  glass.clearRect(0,0,w,h);
+  glass.imageSmoothingEnabled=false;
+  glass.drawImage(source.canvas,local.x*source.canvas.width/width-spanX/2,
+    local.y*source.canvas.height/height-spanY/2,spanX,spanY,0,0,w,h);
+  const x=clamp(local.x,0,width),y=clamp(local.y,0,height),margin=8,gap=28;
+  let left=x-panelWidth/2,top=y-panelHeight-gap;
+  if(top<margin){
+    top=y+gap;
+    if(top+panelHeight>height-margin){
+      left=x+gap+panelWidth<=width-margin?x+gap:x-panelWidth-gap;
+      top=y-panelHeight/2;
+    }
+  }
+  panel.style.translate=`${clamp(left,margin,width-panelWidth-margin)}px ${clamp(top,margin,height-panelHeight-margin)}px`;
+  panel.style.setProperty('--picked-color',hex??'transparent');
+  $('colorLoupeHex').textContent=hex?.toUpperCase()??'Off canvas';
+}
+function startColorPicking(local,manual=false){
+  gesture={...gesture,type:'color-pick',manual};
+  preview=null;
+  // Capture the rendered artwork once. Moving the loupe only reads and enlarges this snapshot.
+  const source=makeBuffer(cv.width,cv.height).getContext('2d',{willReadFrequently:true});
+  paintArtwork(source,false);
+  const panel=$('colorLoupe');
+  const glass=$('colorLoupeGlass').getContext('2d');
+  panel.hidden=false;
+  colorLoupe={source,local,glass,lensSize:glass.canvas.clientWidth,width:panel.offsetWidth,height:panel.offsetHeight,frame:0};
+  paintColorLoupe();invalidate();
+}
+function armColorHold(){
+  const current=gesture;
+  current.colorPoint=current.local;
+  colorHoldTimer=setTimeout(()=>{
+    colorHoldTimer=undefined;
+    if(gesture===current&&insideColorCanvas(current.colorPoint))startColorPicking(current.colorPoint);
+  },COLOR_HOLD_TIME);
 }
 cv.addEventListener('pointerdown',event=>{
   if(!loaded||event.button>1&&event.button!==5)return;
@@ -1311,6 +1390,7 @@ cv.addEventListener('pointerdown',event=>{
       return;
     }
     if(touchPoints.size===2){
+      interruptColorPicking();
       const [first,second]=touchOrigins.values();
       const canTap=!first.moved&&second.time-first.time<=TOUCH_CHORD_TIME;
       if(lassoSelection||region){if(gesture)restoreSelectionDrag();}
@@ -1321,15 +1401,17 @@ cv.addEventListener('pointerdown',event=>{
     }
   }
   if(gesture)return;
-  const navigating=event.button!==5&&(tool==='pan'||event.button===1||event.pointerType==='touch'&&!fingerDrawing);
+  const navigating=event.button!==5&&(tool==='pan'||event.button===1||event.pointerType==='touch'&&!fingerDrawing&&tool!=='drop');
   if(project.surface==='fixed'&&!navigating&&tool!=='lasso'&&!(tool==='wand'&&lassoSelection?.move)&&!(tool==='select'&&region)
     &&(point.x<0||point.y<0||point.x>canvasPaper().width||point.y>canvasPaper().height))return;
   cv.setPointerCapture(event.pointerId);
   const begin={id:event.pointerId,pointerType:event.pointerType,start:snapAt(point),rawStart:point,local};
   if(navigating)gesture={...begin,type:'pan',last:local};
-  else if(tool==='drop'&&event.button!==5)gesture={...begin,type:'drop',start:point};
-  else if(!selectedLayer().visible){showToast('Show this layer before drawing.');}
-  else if(!layerCanEdit(selectedLayer())){showToast('Choose an unlocked drawing layer to make edits.');}
+  else if(tool==='drop'&&event.button!==5){gesture=begin;startColorPicking(local,true);}
+  else if(!selectedLayer().visible||!layerCanEdit(selectedLayer())){
+    if(tool==='brush'||tool==='eraser')gesture={...begin,type:'color-wait'};
+    showToast(selectedLayer().visible?'Choose an unlocked drawing layer to make edits.':'Show this layer before drawing.');
+  }
   else if(tool==='eraser'||event.button===5){
     preview={...newOp('stroke',freehandPoint(point)),brush:'eraser',brushKey:'eraser',size:preferredBrushSize('eraser'),coverage:true};
     delete preview.tip;delete preview.rough;delete preview.rounded;delete preview.penStyle;
@@ -1382,6 +1464,8 @@ cv.addEventListener('pointerdown',event=>{
     }
     invalidate();
   }
+  if(event.button===0&&(gesture?.type==='pan'||gesture?.type==='color-wait'||
+    gesture?.type==='draw'&&preview?.type==='stroke')&&insideColorCanvas(local))armColorHold();
 });
 function annotate(point){
   const input=document.createElement('textarea');input.maxLength=900;input.rows=3;input.setAttribute('aria-label','Text');
@@ -1444,7 +1528,22 @@ cv.addEventListener('pointermove',event=>{
   }
   if(event.pointerId!==gesture.id)return;
   const rect=cv.getBoundingClientRect();
-  const sample=localPoint(event,rect), point=toPaper(sample);
+  const sample=localPoint(event,rect);
+  if(gesture.type==='color-pick'){
+    colorLoupe.local=sample;
+    if(!colorLoupe.frame)colorLoupe.frame=requestAnimationFrame(()=>{
+      colorLoupe.frame=0;paintColorLoupe();
+    });
+    return;
+  }
+  if(colorHoldTimer!==undefined){
+    const {local}=gesture;
+    const moved=point=>Math.hypot(point.x-local.x,point.y-local.y)>TOUCH_TAP_SLOP;
+    if(origin?.moved||moved(sample)||event.getCoalescedEvents?.().some(input=>moved(localPoint(input,rect))))
+      interruptColorPicking();
+    else gesture.colorPoint=sample;
+  }
+  const point=toPaper(sample);
   if(gesture.type==='pan'){
     panX+=sample.x-gesture.last.x;panY+=sample.y-gesture.last.y;gesture.last=sample;
   }else if(gesture.type==='measure'){
@@ -1503,6 +1602,18 @@ function finishPointer(event,canceled=false) {
     return;
   }
   if(gesture.id!==event.pointerId)return;
+  if(gesture.type==='color-pick'){
+    const hex=canceled?null:sampledColor(localPoint(event));
+    const {manual}=gesture;
+    interruptColorPicking();
+    if(hex){
+      if(hex!==color){history();applyColor(hex);}
+      if(manual)chooseTool('brush');
+      showToast('Picked '+hex.toUpperCase());
+    }
+    return;
+  }
+  interruptColorPicking();
   if(gesture.type==='lasso'){
     const points=gesture.points;gesture=null;invalidate();
     if(!canceled)selectLasso([...points,toPaper(localPoint(event))]);
@@ -1528,7 +1639,7 @@ function finishPointer(event,canceled=false) {
     gesture=null;invalidate();
     return;
   }
-  if(['select','transform','drop','fill','wand'].includes(gesture.type)){
+  if(['select','transform','fill','wand'].includes(gesture.type)){
     const endpoint=localPoint(event);
     if(gesture.type==='select'&&!canceled)makeRegion(gesture.start,toPaper(endpoint));
     if(gesture.type==='transform'&&region){
@@ -1536,7 +1647,6 @@ function finishPointer(event,canceled=false) {
       else dragRegion(toPaper(endpoint));
     }
     if(!canceled&&Math.hypot(endpoint.x-gesture.local.x,endpoint.y-gesture.local.y)<=TOUCH_TAP_SLOP){
-      if(gesture.type==='drop')pickArtworkColor(gesture.start);
       if(gesture.type==='fill')fillAt(gesture.start);
       if(gesture.type==='wand')selectWand(gesture.start);
     }
@@ -1591,6 +1701,7 @@ cv.addEventListener('pointercancel',event=>finishPointer(event,true));
 cv.addEventListener('lostpointercapture',event=>finishPointer(event,true));
 cv.addEventListener('contextmenu',event=>event.preventDefault());
 cv.addEventListener('wheel',event=>{
+  interruptColorPicking();
   event.preventDefault();viewAnimation++;viewAnimating=false;
   zoomAt(localPoint(event),Math.exp(-clamp(event.deltaY,-120,120)*.004));saveCanvasView();
 },{passive:false});
@@ -1893,6 +2004,7 @@ function saveBrushSizes(){
   activePref('brushSizes',JSON.stringify(brushSizes));
 }
 function chooseBrush(key){
+  interruptColorPicking();
   clearRegion();
   studioSound.play('select');
   const p=configBrush(key);
@@ -1902,12 +2014,13 @@ function chooseBrush(key){
   updateBrush();setPressed($('measure'),false);toggleWheel(false);closeDialog();
 }
 function chooseTool(next){
+  interruptColorPicking();
   clearRegion();
   if(tool==='eraser'&&next!=='eraser')inkSize=preferredBrushSize(brush);
   if(next==='eraser'&&tool!=='eraser')inkSize=preferredBrushSize('eraser');
   tool=next;measure=false;setPressed($('measure'),false);updateBrush();closeDialog();
   if(next==='select')showToast('Drag around the artwork on the active layer.');
-  if(next==='drop')showToast('Tap the artwork to sample a color.');
+  if(next==='drop')showToast('Touch the artwork and lift to pick a color.');
   if(next==='fill')showToast('Tap an area to fill it with the current color.');
   if(next==='lasso')showToast('Draw around artwork to copy, move, resize, rotate, or fill.');
   if(next==='wand')showToast('Tap a connected color on the active layer to select it.');
@@ -3217,6 +3330,9 @@ $('measure').onclick=()=>{measure=!measure;if(measure)tool='line';setPressed($('
 $('mobileTools').onclick=showFocusTools;
 document.addEventListener('keydown',event=>{
   if(document.body.classList.contains('portal'))return;
+  if(event.key==='Escape'&&gesture?.type==='color-pick'){
+    interruptColorPicking();event.preventDefault();return;
+  }
   if(event.key==='Escape'&&!$('dialog').open&&dismissStudioControl()){
     event.preventDefault();return;
   }
@@ -3229,7 +3345,10 @@ document.addEventListener('keydown',event=>{
   }
 });
 window.addEventListener('pagehide',()=>{saveCanvasView();if(saveTimer)saveNow();});
-document.addEventListener('visibilitychange',()=>{if(document.hidden&&saveTimer)saveNow();});
+document.addEventListener('visibilitychange',()=>{
+  if(!document.hidden)return;
+  interruptColorPicking();if(saveTimer)saveNow();
+});
 landscapeHeader.addEventListener('change',positionHeaderControls);
 positionHeaderControls();
 new ResizeObserver(onCanvasResize).observe(cv);

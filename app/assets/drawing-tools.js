@@ -219,16 +219,6 @@ async function applyRegion(){
   }catch{showToast('Could not apply the transform.');}
 }
 
-function pickArtworkColor(point){
-  const x=Math.floor(point.x),y=Math.floor(point.y);
-  const pixel=makeBuffer(1,1);
-  compositeArtwork(pixel,project,[x,y,x+1,y+1],1,paperColor(),makeBuffer(1,1));
-  const rgb=pixel.getContext('2d').getImageData(0,0,1,1).data.slice(0,3);
-  const hex='#'+Array.from(rgb,value=>value.toString(16).padStart(2,'0')).join('');
-  if(hex!==color){history();applyColor(hex);}
-  chooseTool('brush');showToast('Picked '+hex.toUpperCase());
-}
-
 // Reuse native-size paper caches when they contain the exact pixels used for export.
 function bucketSource(item,x,y,w,h,background){
   const source=makeBuffer(w,h),g=source.getContext('2d',{willReadFrequently:true});

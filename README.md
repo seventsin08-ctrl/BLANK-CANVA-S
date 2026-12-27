@@ -45,11 +45,13 @@
 | **1.15.21 Preview** — different signing key | [Read warning and download](https://github.com/seventsin08-ctrl/BLANK-CANVA-S/releases/tag/v1.15.21-preview) |
 
 > [!WARNING]
-> **Stable 1.15.47 updates previous stable installs in place.** The 1.15.21 and 1.15.26 previews use a separate signing key. If you are switching between the preview and stable builds, export a studio backup and editable canvases to a folder outside the app and verify the backups before uninstalling. Uninstalling can erase saved artwork.
+> **Stable 1.15.48 updates previous stable installs in place.** The 1.15.21 and 1.15.26 previews use a separate signing key. If you are switching between the preview and stable builds, export a studio backup and editable canvases to a folder outside the app and verify the backups before uninstalling. Uninstalling can erase saved artwork.
 
 Both APKs target Android 8.0 or newer. Open the APK on Android. If prompted, allow your file manager or browser to install apps from that source. [All releases and previous APKs](https://github.com/seventsin08-ctrl/BLANK-CANVA-S/releases)
 
 ## What's new
+
+**1.15.48 stable** adds a hold-to-pick eyedropper with a magnified view, a live color swatch, and a hex readout. [Release notes and preview](https://github.com/seventsin08-ctrl/BLANK-CANVA-S/releases/tag/v1.15.48)
 
 **1.15.47 stable** introduces a compact brush palette with illustrated tips and swatches, a separate brush settings panel, and refreshed Sketchbooks covers. [Release notes and preview](https://github.com/seventsin08-ctrl/BLANK-CANVA-S/releases/tag/v1.15.47)
 
@@ -95,7 +97,14 @@ Both APKs target Android 8.0 or newer. Open the APK on Android. If prompted, all
 
 ## Screenshots
 
-These images were captured from signed APKs in simulated phone and tablet browsers. The light studio, OLED studio, landscape docks, Sketchbooks, Brush Tray, and color picker show **1.15.47**. The brush gallery and drawing studies below show earlier releases.
+These images were captured from signed APKs in simulated phone and tablet browsers. The eyedropper shows **1.15.48**. The light studio, OLED studio, landscape docks, Sketchbooks, Brush Tray, and color picker show **1.15.47**. The brush gallery and drawing studies below show earlier releases.
+
+<details>
+<summary>Hold-to-pick eyedropper</summary>
+
+<img src="docs/screenshots/releases/1.15.48.jpg" width="400" alt="Canvas eyedropper with a circular magnifier, sampled color swatch, and hex value" />
+
+</details>
 
 <details>
 <summary>Brush Gallery</summary>
