@@ -79,11 +79,13 @@ function appendSpeedPoint(points,point,viewScale){
   points.push(point);
 }
 
-function speedStrokeProfile(points,tail,state,viewScale){
-  if(state.path!==points){state.path=points;state.offsets=[0];}
+function speedStrokeProfile(points,tail,state,viewScale,reuse=false){
+  if(state.path!==points||state.offsets.length>points.length){
+    state.path=points;state.offsets=[0];state.liveProfile=null;
+  }
   const offsets=state.offsets;
-  function measure(distances,samples,previous,offset){
-    for(let i=0;i<samples.length;i++){
+  function measure(distances,samples,first,previous,offset){
+    for(let i=first;i<samples.length;i++){
       const point=samples[i];
       offset+=Math.hypot(point.x-previous.x,point.y-previous.y)*viewScale;
       distances.push(offset);
@@ -91,23 +93,33 @@ function speedStrokeProfile(points,tail,state,viewScale){
     }
   }
   const first=offsets.length;
-  measure(offsets,points.slice(first),points[first-1],offsets.at(-1));
+  measure(offsets,points,first,points[first-1],offsets.at(-1));
   const tailOffsets=[];
-  measure(tailOffsets,tail,points.at(-1),offsets.at(-1));
+  measure(tailOffsets,tail,0,points.at(-1),offsets.at(-1));
   const length=tailOffsets.at(-1)??offsets.at(-1);
   const start=state.startWidth!==undefined?Math.min(12,length*.4):0;
   const end=state.tipTaper!==false&&state.flick?Math.min(14,length*.4):0;
-  const result=start||end||tail.length?points.concat(tail):points;
+  // The head stops changing after the takeoff. Refresh the provisional tail only.
+  const previous=reuse?state.liveProfile:null;
+  const result=previous?.start===start?previous.points:
+    reuse||start||end||tail.length?points.concat(tail):points;
+  if(previous?.start===start){
+    result.length=points.length+tail.length;
+    for(let i=previous.stableCount;i<points.length;i++)result[i]=points[i];
+    for(let i=0;i<tail.length;i++)result[points.length+i]=tail[i];
+  }
   const distanceAt=i=>i<points.length?offsets[i]:tailOffsets[i-points.length];
   const edge=t=>t*t*(3-2*t);
-  for(let i=0;start&&distanceAt(i)<start;i++)
+  for(let i=previous?.start===start?previous.stableCount:0;start&&distanceAt(i)<start;i++)
     result[i]={...result[i],speedWidth:Math.min(result[i].speedWidth??1,state.startWidth)*edge(distanceAt(i)/start)};
   for(let i=result.length-1;end&&length-distanceAt(i)<end;i--)
     result[i]={...result[i],speedWidth:(result[i].speedWidth??1)*edge((length-distanceAt(i))/end)};
   // Cache the part behind the moving taper even when the current tip is broad.
   let stableCount=points.length;
   while(stableCount>1&&offsets.at(-1)-offsets[stableCount-1]<14)stableCount--;
-  return {points:result,stableCount,start};
+  const profile={points:result,stableCount,start};
+  if(reuse)state.liveProfile=profile;
+  return profile;
 }
 
 function appendPenDisc(path,x,y,radius){

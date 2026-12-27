@@ -93,6 +93,26 @@ test('the speed nib narrows with movement and follows its own tip profile', () =
   assert(Math.abs(points.at(-1).speedWidth - .26) < .02);
 });
 
+test('the reusable live profile matches a fresh render as the stroke grows and changes speed', () => {
+  const zoom = 2.4;
+  const state = { screen: { x: 0, y: 0 }, time: 0, speed: 0, width: 1, travel: 0 };
+  const points = [{ x: 0, y: 0, p: .65, speedWidth: 1 }];
+  let time = 0;
+  let previous;
+  for (let i = 1; i < 400; i++) {
+    time += i % 66 < 33 ? 3 : 50;
+    const x = i * 6, y = Math.sin(i / 3) * 8;
+    const speedWidth = sampleSpeedWidth(state, { x, y }, time);
+    appendSpeedPoint(points, { x: x / zoom, y: y / zoom, p: .65, speedWidth }, zoom);
+    const tail = i % 3 ? [{ ...points.at(-1), x: (x + 3) / zoom }] : [];
+    const live = speedStrokeProfile(points, tail, state, zoom, true);
+    const fresh = speedStrokeProfile(points, tail, { startWidth: state.startWidth, flick: state.flick }, zoom);
+    assert.deepEqual(live, fresh);
+    if (previous?.start === live.start) assert.equal(live.points, previous.points);
+    previous = live;
+  }
+});
+
 test('rounded pen samples a curve through a turn and keeps the tapered endpoints', () => {
   const points = [{ x: 0, y: 0, width: 0 }, { x: 12, y: 0, width: 4 }, { x: 12, y: 12, width: 0 }];
   const [outline] = roundedPenPaths(points, point => point.width, 0, points.length, 16);

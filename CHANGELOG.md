@@ -1,5 +1,11 @@
 # BlankCanvas releases
 
+## 1.15.42
+
+- Long Watercolor, Wide Wash, and textured strokes reuse their stable samples as you drag.
+- Markers, translucent pens, the Technical Pen, and the eraser cache their stroke coverage so they can update the moving tip without repainting the full stroke.
+- Cached paper backgrounds and smaller updates for symmetry copies reduce per-frame canvas work.
+
 ## 1.15.41
 
 - Added Velvet Liner, Wash Liner, Grain Liner, Manga Nib, Speed Nib, and Bristle Brush.

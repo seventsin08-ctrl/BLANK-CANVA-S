@@ -74,12 +74,13 @@ function penMask(kind,color){
 
 function drawPenStamps(g,op,points,style,trace,widthAt){
   const stamp=penMask(style.stamp,op.color),[minimum,pressure]=style.density;
-  for(let i=trace?.first??0;i<points.length;i++){
+  for(let i=trace?.first??0,end=trace?.end??points.length;i<end;i++){
     const a=points[Math.max(0,i-1)],b=points[i];
     const dx=b.x-a.x,dy=b.y-a.y,distance=Math.hypot(dx,dy);
     const steps=Math.max(1,Math.ceil(distance/Math.max(.60,op.size*(style.spacing??.22))));
     const fromWidth=widthAt(a),toWidth=widthAt(b);
     const bristles=style.stamp==='bristle'&&distance>0;
+    const angle=bristles?Math.atan2(dy,dx):0;
     for(let step=1;step<=steps;step++){
       const t=step/steps,w=fromWidth+(toWidth-fromWidth)*t;
       if(w<.02)continue;
@@ -87,25 +88,37 @@ function drawPenStamps(g,op,points,style,trace,widthAt){
       const force=a.p+(b.p-a.p)*t;
       g.globalAlpha=op.opacity*(minimum+pressure*force**(style.depositPower??1));
       if(bristles){
-        g.save();g.translate(x,y);g.rotate(Math.atan2(dy,dx));
+        g.save();g.translate(x,y);g.rotate(angle);
         g.drawImage(stamp,-w/2,-w/2,w,w);g.restore();
       }else g.drawImage(stamp,x-w/2,y-w/2,w,w);
     }
   }
 }
 
-function drawProfiledPen(g,op,points,style,trace,paths){
+function drawProfiledPen(g,op,points,style,trace,paths,coverage){
   const widthAt=point=>profiledWidth(op,style,point);
   if(style.stamp){drawPenStamps(g,op,points,style,trace,widthAt);return;}
   if(style.square){
-    if(points.length>1)g.fill(paths.outline??=penOutline(points,widthAt,true));
+    if(coverage&&points.length>1){
+      const end=trace?.end??points.length;
+      const chunks=paths.square??=[];
+      if(!chunks.length){
+        for(let i=trace?.first??0;i<end;i+=roundedPenBatch){
+          // Keep the shared joint in both pieces so the mask has no seam.
+          chunks.push(penOutline(points,widthAt,true,Math.max(0,i-1),Math.min(i+roundedPenBatch,end)));
+        }
+      }
+      g.globalAlpha=1;
+      for(const chunk of chunks)g.fill(chunk);
+    }else if(points.length>1)g.fill(paths.outline??=penOutline(points,widthAt,true));
     else{
       const p=points[0],width=widthAt(p);
+      if(coverage)g.globalAlpha=1;
       g.fillRect(p.x-width/2,p.y-width/2,width,width);
     }
     return;
   }
-  g.globalAlpha=op.opacity*(style.opacity??1);
+  g.globalAlpha=coverage?1:op.opacity*(style.opacity??1);
   const opaque=g.globalAlpha===1;
   let projectPoint;
   if(style.nib){
