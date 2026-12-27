@@ -20,7 +20,7 @@
     '<li>Selection, movement, scaling, and skewing</li><li>Drawing, panning, and library performance</li></ol>';
   const lessons = [
     {title:'Make your first sketch',art:'brush',minutes:2,text:'Try a brush stroke and undo it with a gesture.',
-      steps:[['Open the brush tray','Tap the brush name to open the tray. Pick a brush and a color. Use the size buttons, Opacity, and Stabilizer in the tray. The circle button opens the brush wheel.'],['Make a mark','Drag across the paper. A compatible stylus can vary line thickness with pressure.'],['Undo with two fingers','Tap and lift two fingers together to undo. Tap three fingers together to redo. The arrows do the same thing.'],['Clear the canvas view','Tap the eye in the top corner. Tap the dot near the bottom to open the circular dock. Drag the dot or the center of the dock to move it. Choose the eye in the dock to bring back the full toolbar. You can reorder the tray and dock shortcuts in Settings.']]},
+      steps:[['Open the brush tray','Tap the brush name to open the tray. Pick a brush and a color. Use the size buttons, Opacity, and Stabilizer in the tray. The circle button opens the brush wheel.'],['Make a mark','Drag across the paper. A compatible stylus can vary line thickness with pressure.'],['Undo with two fingers','Tap with two fingers to undo as soon as the first finger lifts. Tap with three fingers to redo. The arrows do the same thing.'],['Clear the canvas view','Tap the eye in the top corner. Tap the dot near the bottom to open the circular dock. Drag the dot or the center of the dock to move it. Choose the eye in the dock to bring back the full toolbar. You can reorder the tray and dock shortcuts in Settings.']]},
     {title:'Use guides and gestures',art:'precision',minutes:3,text:'Try a grid, snapping, measurements, and canvas rotation.',
       steps:[['Turn on a guide','Open More drawing tools and tap Rulers and guides. Choose square, isometric, or one-, two-, or three-point perspective. Set the center and turn on snapping for aligned line endpoints.'],['Mirror your drawing','Select Left / right under Symmetry ruler. Draw on either side of the guide and watch the other side appear as you draw. Try Four-way mirror or Kaleidoscope for repeated patterns.'],['Move the view','Spread or twist two fingers to zoom or rotate. Tap the view indicator to fit the canvas again.']]},
     {title:'Draw shapes and forms',art:'precision',minutes:3,text:'Construct clean outlines, sketch with symmetry, and flip selected artwork.',
@@ -680,9 +680,9 @@
     const floatingPaletteEnabled=activePref('floatingColorPaletteEnabled')!=='no';
     portal.innerHTML=chrome(heading('SETTINGS','Set up your workspace.','Choose how the app looks and review the controls.')+
       '<section class="appearance-card" aria-labelledby="appearanceHeading"><div class="appearance-heading">'+
-      '<div><h2 id="appearanceHeading">Appearance</h2><p>Choose your colors and glass blur. Drawing surfaces stay blur-free for smooth strokes.</p></div></div>'+
+      '<div><h2 id="appearanceHeading">Appearance</h2><p>Choose a theme, accent color, and light-mode glass effect.</p></div></div>'+
       '<label class="setting-row"><span>Interface theme</span><select id="appearanceMode" aria-label="Interface theme">'+
-      '<option value="system">System</option><option value="light">Light</option><option value="dark">Dark</option></select></label>'+
+      '<option value="system">System</option><option value="light">Light</option><option value="dark">OLED dark</option></select></label>'+
       '<fieldset class="appearance-palette"><legend>Accent color</legend><div class="appearance-swatches" id="appearanceAccents" role="radiogroup" aria-label="Accent color">'+
       accentChoices.map(([value,label,color])=>'<button type="button" class="appearance-swatch" role="radio" data-accent-choice="'+value+
         '" aria-checked="'+String(value===selectedAccent)+'" tabindex="'+(value===selectedAccent?'0':'-1')+
@@ -707,7 +707,7 @@
       '<button class="setting-row" id="settingsProfile"><span>Profile &amp; account</span>'+glyph('forward')+'</button>'+
       '<button class="setting-row" data-plan><span>Studio Plus example</span>'+glyph('forward')+'</button>'+
       '<button class="setting-row" id="settingsLegal"><span>About &amp; legal</span>'+glyph('forward')+'</button>'+
-      '<div class="setting-row"><span>Version</span><small>1.15.43</small></div></div>');
+      '<div class="setting-row"><span>Version</span><small>1.15.44</small></div></div>');
     $('settingsBackup').onclick=()=>{backupFrom='settings';navigate('backup');};
     $('settingsShortcuts').onclick=()=>navigate('shortcutSettings');
     $('settingsFiles').onclick=showFileLocations;
@@ -976,7 +976,7 @@
   ];
   function legal(){
     portal.innerHTML=chrome('<div class="detail-back"></div>'+
-      heading('BLACKGATE OFFICIAL APPS','About &amp; legal','BlankCanvas 1.15.43 · Updated December 2026')+
+      heading('BLACKGATE OFFICIAL APPS','About &amp; legal','BlankCanvas 1.15.44 · Updated December 2026')+
       '<div class="legal-content"><section><h2>Special thanks to Rain (雨)</h2>'+
       '<p>Thank you for testing BlankCanvas and sharing five suggestions from your drawing workflow.</p>'+
       artistSuggestions+'<p>'+artistProfile+'</p></section>'+

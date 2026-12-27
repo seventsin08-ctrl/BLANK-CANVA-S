@@ -1,5 +1,11 @@
 # BlankCanvas releases
 
+## 1.15.44
+
+- Two-finger undo and three-finger redo happen on the first lift. Pinch, pan, and drawing keep their own touch behavior.
+- OLED dark mode gives the workspace and navigation true-black backgrounds, with softer panel surfaces and readable controls.
+- Compact toolbars, scrollable dialogs with a fixed close button, layer controls, and the color picker fit narrow and short screens more reliably.
+
 ## 1.15.43
 
 - Fixed the lasso placement preview while retaining the long-stroke performance improvements.

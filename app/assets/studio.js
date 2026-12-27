@@ -182,6 +182,7 @@ botanical(botanicalCanvas.getContext('2d'));
 let project = makeProject(), tool='brush', brush=defaultBrush, color=project.inkColor, inkSize=brushes[brush].size, opacity=1;
 let undo=[], redo=[], drawPending=false, gesture=null, preview=null, toastTimer, saveTimer;
 let width=1,height=1,dpr=1, zoom=1, rotation=0, panX=0, panY=0, fit=1, measure=false;
+let dockInset=0;
 let database, loaded=false, draftProject=true;
 const sessionProjects=new Map();
 const reduceMotion=matchMedia('(prefers-reduced-motion: reduce)');
@@ -194,14 +195,16 @@ const paperColor=()=>project.paper?.color&&project.paper.color!=='theme'?project
 const touchPoints=new Map();
 const touchOrigins=new Map();
 const TOUCH_TAP_SLOP=10;
-const TOUCH_TAP_TIME=320;
+const TOUCH_CHORD_TIME=240;
+const TOUCH_TAP_TIME=420;
 const selectedLayer = () => project.layers.find(layer=>layer.id===project.active) ?? project.layers.at(-1);
 const configBrush = k => customBrushes[k]??brushes[k]??brushes.graphite;
 const currentBrushKey=()=>tool==='eraser'?'eraser':brush;
 const brushSizeLimit=key=>['spray','eraser'].includes(configBrush(key).base??key)?240:160;
 const preferredBrushSize=key=>clamp(brushSizes[key]??configBrush(key).size,1,brushSizeLimit(key));
 const clamp = (n, min, max) => Math.min(max,Math.max(min,n));
-const position = () => ({scale:fit*zoom,x:width/2+panX,y:height/2+panY,angle:rotation});
+const viewCenter = () => ({x:width/2,y:(height-dockInset)/2});
+const position = () => ({scale:fit*zoom,x:width/2+panX,y:(height-dockInset)/2+panY,angle:rotation});
 function toPaper(local) {
   const pos=position();
   const cos=Math.cos(pos.angle),sin=Math.sin(pos.angle);
@@ -221,9 +224,9 @@ function transform(g, ratio, pos) {
     ratio*pos.y-b*canvasPaper().width/2-d*canvasPaper().height/2);
 }
 function flipCanvasView(axis){
-  const center=toPaper({x:width/2,y:height/2});
+  const view=viewCenter(),center=toPaper(view);
   if(axis==='x')viewFlipX=-viewFlipX;else viewFlipY=-viewFlipY;
-  const point=toScreen(center);panX+=width/2-point.x;panY+=height/2-point.y;
+  const point=toScreen(center);panX+=view.x-point.x;panY+=view.y-point.y;
   invalidate();
 }
 function resetContext(g,w,h) {
@@ -234,14 +237,19 @@ function onCanvasResize(){
   positionColorPaletteWindow();positionBrushTray();positionBrushWheel();positionSelectionControls();
   const rect=cv.getBoundingClientRect();
   if(!rect.width||!rect.height)return;
-  const center=retainedView?.center??toPaper({x:width/2,y:height/2});
+  const center=retainedView?.center??toPaper(viewCenter());
   if(retainedView){zoom=retainedView.zoom;rotation=retainedView.rotation;retainedView=null;}
   width=Math.max(1,rect.width); height=Math.max(1,rect.height);
   dpr=Math.min(devicePixelRatio||1,2,Math.sqrt(2600000/(width*height)));
   const pixelsWide=Math.round(width*dpr),pixelsHigh=Math.round(height*dpr);
   if(cv.width!==pixelsWide||cv.height!==pixelsHigh){cv.width=pixelsWide;cv.height=pixelsHigh;}
-  fit=Math.max(.025,Math.min((width-(width<550?32:110))/canvasPaper().width,(height-(height<500?60:139))/canvasPaper().height));
-  const anchor=toScreen(center);panX+=width/2-anchor.x;panY+=height/2-anchor.y;
+  const toolbar=$('studioTools');
+  dockInset=landscapeHeader.matches&&toolbar.getClientRects().length?
+    clamp(rect.bottom-toolbar.getBoundingClientRect().top,0,Math.max(0,height-90)):0;
+  const verticalPadding=dockInset?28:height<500?60:139;
+  fit=Math.max(.025,Math.min((width-(width<550?32:110))/canvasPaper().width,
+    (height-dockInset-verticalPadding)/canvasPaper().height));
+  const view=viewCenter(),anchor=toScreen(center);panX+=view.x-anchor.x;panY+=view.y-anchor.y;
   positionFocusDock();positionReferenceWindow();
   updateViewIndicator();invalidate();
 }
@@ -264,13 +272,15 @@ function updateHistory(){
     if(focus)focus.disabled=!count;
   }
 }
-function restoreHistory(from,to) {
+function restoreHistory(from,to,keepTouches=false) {
   if(!from.length)return;
   studioSound.play(from===undo?'undo':'redo');
-  cancelGesture();
+  cancelGesture(keepTouches);
+  const paper=canvasPaper();
   to.push(snapshot());
   project=from.pop();color=project.inkColor??palette[0];
-  changed();refreshUI();onCanvasResize();
+  changed();refreshUI();
+  if(paper.width!==canvasPaper().width||paper.height!==canvasPaper().height)onCanvasResize();
 }
 function requestResult(request){
   return new Promise((resolve,reject)=>{request.onsuccess=()=>resolve(request.result);request.onerror=()=>reject(request.error);});
@@ -382,7 +392,7 @@ function openStorage(){
 }
 function saveCanvasView(){
   if(draftProject||!cv.clientWidth||!cv.clientHeight)return;
-  activePref('canvasView:'+project.id,JSON.stringify({center:toPaper({x:width/2,y:height/2}),zoom,rotation}));
+  activePref('canvasView:'+project.id,JSON.stringify({center:toPaper(viewCenter()),zoom,rotation}));
 }
 function loadCanvasView(){
   retainedView=null;
@@ -1150,8 +1160,10 @@ function newOp(type,p){
   }
   return op;
 }
-function cancelGesture(){
-  gesture=null;preview=null;touchPoints.clear();touchOrigins.clear();clearRegion();
+function cancelGesture(keepTouches=false){
+  gesture=null;preview=null;
+  if(!keepTouches){touchPoints.clear();touchOrigins.clear();}
+  clearRegion();
 }
 function updateViewIndicator(){
   const degrees=Math.round(rotation*180/Math.PI);
@@ -1171,7 +1183,7 @@ function stepZoom(factor){
     if(token!==viewAnimation)return;
     const t=reduceMotion.matches?1:clamp((now-start)/160,0,1);
     viewAnimating=t<1;
-    zoomAt({x:width/2,y:height/2},(from+(target-from)*(1-(1-t)**3))/zoom);
+    zoomAt(viewCenter(),(from+(target-from)*(1-(1-t)**3))/zoom);
     if(t<1)requestAnimationFrame(frame);else saveCanvasView();
   }
   frame(start);
@@ -1203,19 +1215,20 @@ cv.addEventListener('pointerdown',event=>{
   if(gesture&&event.pointerType==='touch'&&gesture.pointerType==='pen')return;
   const local=localPoint(event), point=toPaper(local);
   if(event.pointerType==='touch') {
-    const contact={...local,time:performance.now(),moved:false};
+    const contact={...local,time:event.timeStamp,moved:false};
     touchOrigins.set(event.pointerId,contact);
     touchPoints.set(event.pointerId,local);
     cv.setPointerCapture(event.pointerId);
     if(gesture?.type==='pinch'){
-      if(touchPoints.size===3&&gesture.fingers===2&&contact.time-gesture.started<=180){
+      if(gesture.completed)return;
+      if(gesture.canTap&&touchPoints.size===3&&gesture.fingers===2&&contact.time-gesture.started<=TOUCH_CHORD_TIME){
         gesture.fingers=3;gesture.pinch=null;
       }else gesture.canTap=false;
       return;
     }
     if(touchPoints.size===2){
       const [first,second]=touchOrigins.values();
-      const canTap=!first.moved&&second.time-first.time<=180;
+      const canTap=!first.moved&&second.time-first.time<=TOUCH_CHORD_TIME;
       if(lassoSelection||region){if(gesture)restoreSelectionDrag();}
       else clearRegion();
       if(!['lasso-move','transform'].includes(preview?.type))preview=null;
@@ -1336,8 +1349,8 @@ cv.addEventListener('pointermove',event=>{
   const origin=trackTouch(event);
   if(!gesture)return;
   if(gesture.type==='pinch'){
-    if(!origin)return;
-    if(origin.moved||performance.now()-gesture.started>TOUCH_TAP_TIME)gesture.canTap=false;
+    if(!origin||gesture.completed)return;
+    if(origin.moved||event.timeStamp-gesture.started>TOUCH_TAP_TIME)gesture.canTap=false;
     if(touchPoints.size===2&&!gesture.canTap){
       const next=pinchInfo(), last=gesture.pinch??next;
       zoomAt(last,next.d/last.d,next,next.angle-last.angle);
@@ -1382,15 +1395,26 @@ function finishPointer(event,canceled=false) {
   if(!gesture)return;
   if(gesture.type==='pinch'){
     if(!contact)return;
-    if(canceled||contact.moved)gesture.canTap=false;
+    if(gesture.completed){
+      if(!touchPoints.size)gesture=null;
+      return;
+    }
+    const tapped=gesture.canTap&&!canceled&&!contact.moved&&event.timeStamp-gesture.started<=TOUCH_TAP_TIME;
+    if(tapped&&touchPoints.size===gesture.fingers-1){
+      const isUndo=gesture.fingers===2;
+      const historyFrom=isUndo?undo:redo,historyTo=isUndo?redo:undo;
+      if(historyFrom.length){
+        restoreHistory(historyFrom,historyTo,true);
+        showToast(isUndo?'Last edit undone.':'Last edit redone.');
+      }
+      // The remaining fingers belong to this tap until they lift.
+      gesture={type:'pinch',completed:true};
+      return;
+    }
+    gesture.canTap=false;
     if(touchPoints.size===2)gesture.pinch=pinchInfo();
     if(touchPoints.size===0){
-      const tapped=gesture.canTap&&performance.now()-gesture.started<=TOUCH_TAP_TIME;
-      const fingers=gesture.fingers;
-      gesture=null;
-      if(tapped&&fingers===2&&undo.length){restoreHistory(undo,redo);showToast('Last edit undone.');}
-      else if(tapped&&fingers===3&&redo.length){restoreHistory(redo,undo);showToast('Last edit redone.');}
-      else {saveCanvasView();invalidate();}
+      gesture=null;saveCanvasView();invalidate();
     }
     return;
   }
@@ -1671,7 +1695,6 @@ function refreshLayers(focusLayerId){
     enableLayerReorder(main,handle,row,layer);
     const thumb=document.createElement('canvas');thumb.className='layer-thumb';thumb.width=52;thumb.height=52;
     thumb.setAttribute('aria-hidden','true');
-    updateLayerThumbnail(thumb,layer);
     const copy=document.createElement('span');copy.className='layer-copy';
     const label=document.createElement('span');label.className='layer-name';label.textContent=layer.name;
     const meta=document.createElement('span');meta.className='layer-meta';
@@ -1692,6 +1715,7 @@ function refreshLayers(focusLayerId){
   }
   focusHandle?.focus({preventScroll:true});
   focusHandle?.scrollIntoView({block:'nearest'});
+  if(!$('inspector').inert)invalidate();
 }
 function addLayer(layer) {
   clearRegion();history();project.layers.splice(project.layers.indexOf(selectedLayer())+1,0,layer);project.active=layer.id;refreshLayers();changed();
@@ -1820,6 +1844,7 @@ function toggleTray(open=$('brushTray').hidden){
 const sidePanelLayout=matchMedia('(min-width: 760px), (min-width: 480px) and (orientation: landscape)');
 const shortLandscape=matchMedia('(min-width: 568px) and (max-height: 440px) and (orientation: landscape)');
 const compactColorLayout=matchMedia('(max-width: 759px), (max-height: 560px)');
+const sideColorLayout=matchMedia('(min-width: 760px), (min-width: 420px) and (orientation: landscape)');
 const landscapeBrushWheel=matchMedia('(min-width: 480px) and (min-height: 275px) and (orientation: landscape)');
 const landscapeHeader=matchMedia('(orientation: landscape)');
 function positionHeaderControls(){
@@ -1878,6 +1903,7 @@ function setPanel(open){
   $('studio').classList.toggle('panels-open',open);
   $('panelToggle').setAttribute('aria-expanded',String(open));
   positionSelectionControls();
+  if(open)invalidate();
 }
 function continuous(input,change){
   let before=false;
@@ -2470,6 +2496,7 @@ function toggleFocus(){
   setPopupVisibility('focusControls',focused);
   if(focused)positionFocusDock();
   if(window.AndroidStudio)window.AndroidStudio.setFocus(focused);
+  if(landscapeHeader.matches)onCanvasResize();
   (focused?$('focusDot'):$('focus')).focus({preventScroll:true});
 }
 function focusAction(action){
@@ -2559,7 +2586,7 @@ function positionColorPaletteWindow(){
   const panel=$('colorPickerPanel'),handle=$('colorPaletteMoveHandle'),workspace=$('workspace');
   if(panel.hidden)return;
   const docked=compactColorLayout.matches;
-  const side=docked&&sidePanelLayout.matches;
+  const side=docked&&sideColorLayout.matches;
   const parent=docked?$(side?'drawingArea':'workspaceExtras'):workspace;
   const moved=panel.parentNode!==parent;
   panel.classList.toggle('docked-picker',docked);

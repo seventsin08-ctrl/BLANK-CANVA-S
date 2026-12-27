@@ -12,15 +12,14 @@
 }
 
 .dark {
-  --glass-panel: rgba(28, 28, 30, .82);
-  --glass-card: rgba(44, 44, 46, .78);
-  --glass-control: linear-gradient(145deg, rgba(255, 255, 255, .15), rgba(255, 255, 255, .055));
-  --glass-control-hover: linear-gradient(145deg, rgba(255, 255, 255, .22), rgba(255, 255, 255, .09));
-  --glass-edge: rgba(255, 255, 255, .16);
-  --glass-highlight: rgba(255, 255, 255, .18);
-  --glass-shadow: 0 8px 26px rgba(0, 0, 0, .42), inset 0 1px rgba(255, 255, 255, .2),
-    inset 0 -1px rgba(255, 255, 255, .035);
-  --glass-soft-shadow: 0 8px 24px rgba(0, 0, 0, .28), inset 0 1px rgba(255, 255, 255, .14);
+  --glass-panel: #08090a;
+  --glass-card: var(--card);
+  --glass-control: var(--button);
+  --glass-control-hover: var(--button-hover);
+  --glass-edge: #33363b;
+  --glass-highlight: #26292d;
+  --glass-shadow: 0 8px 26px #0008;
+  --glass-soft-shadow: 0 3px 12px #0005;
 }
 
 :root[data-accent="blue"] {
@@ -213,7 +212,7 @@ dialog,
 }
 
 .dark :is(.dock, .history, .zoom) {
-  background: rgba(255, 255, 255, .055);
+  background: var(--surface);
 }
 
 .brush-switch {
@@ -391,6 +390,17 @@ dialog,
     background: var(--surface);
     box-shadow: var(--glass-soft-shadow);
   }
+}
+
+.dark :is(#header,#studioTools,dialog,.portal-rail) {
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+.dark :is(#header,.portal-rail){background:var(--surface)}
+.dark :is(.brush-tray,#colorPickerPanel,#inspector){
+  background:var(--glass-panel);
+  border-color:var(--glass-edge);
 }
 
 @media (prefers-reduced-motion: reduce) {
