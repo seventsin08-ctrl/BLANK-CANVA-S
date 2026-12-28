@@ -49,6 +49,8 @@
 
 Both APKs target Android 8.0 or newer. Open the APK on Android. If prompted, allow your file manager or browser to install apps from that source. [All releases and previous APKs](https://github.com/seventsin08-ctrl/BLANK-CANVA-S/releases)
 
+[Support Black Gate on Ko-fi](https://ko-fi.com/blackgatesupport)
+
 ## What's new
 
 **1.15.49 stable** opens the eyedropper magnifier after a two-second hold. [Release notes](https://github.com/seventsin08-ctrl/BLANK-CANVA-S/releases/tag/v1.15.49)
