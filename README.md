@@ -33,8 +33,9 @@
 <p align="center">
   <a href="#download"><img src="https://img.shields.io/badge/GET_BlankCanvas-Android_APK-096DD0?style=for-the-badge&amp;logo=android&amp;logoColor=white&amp;labelColor=1C1C1E" alt="Get BlankCanvas" /></a>
   <a href="https://github.com/seventsin08-ctrl/BLANK-CANVA-S/releases"><img src="https://img.shields.io/badge/RELEASES-View_history-414144?style=for-the-badge&amp;logo=github&amp;logoColor=white&amp;labelColor=1C1C1E" alt="Release history" /></a>
-  <a href="https://ko-fi.com/blackgatesupport"><img src="docs/readme/ko-fi-support.svg" width="162" height="28" alt="Support BlankCanvas on Ko-fi" /></a>
 </p>
+
+<a href="https://ko-fi.com/blackgatesupport"><img src="docs/readme/ko-fi-banner.svg" width="960" alt="Support BlankCanvas on Ko-fi. Help bring BlankCanvas to Google Play." /></a>
 
 <img src="docs/readme/downloads.svg" alt="02 — Get BlankCanvas" width="100%" />
 
