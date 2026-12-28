@@ -31,10 +31,10 @@ function previewEdit(layer,op){
   return guard?{...op,guard}:op;
 }
 
-function blendLayerPixels(g,bitmap,mode,opacity){
-  const {width:w,height:h}=bitmap;
-  const source=bitmap.getContext('2d').getImageData(0,0,w,h).data;
-  const image=g.getImageData(0,0,w,h),dest=image.data;
+function blendLayerPixels(g,bitmap,mode,opacity,patch){
+  const [x,y,w,h]=patch??[0,0,bitmap.width,bitmap.height];
+  const source=bitmap.getContext('2d').getImageData(x,y,w,h).data;
+  const image=g.getImageData(x,y,w,h),dest=image.data;
   const burn=mode==='linear-burn',dodge=mode==='linear-dodge';
   for(let i=0;i<dest.length;i+=4){
     const a=source[i+3]/255*opacity,b=dest[i+3]/255;
@@ -50,7 +50,7 @@ function blendLayerPixels(g,bitmap,mode,opacity){
     }
     dest[i+3]=alpha*255;
   }
-  g.putImageData(image,0,0);
+  g.putImageData(image,x,y);
 }
 
 const toneTiles=new Map();
@@ -81,7 +81,7 @@ function needsLayerComposite(layers){
   return layers.some(l=>l.clip||l.kind==='adjustment'||l.tone&&l.tone!=='off'||computedBlends.has(l.blend));
 }
 const layerCompositeParts=new WeakMap();
-function compositeLayerStack(out,layers,bitmap,configure,solo,{start=0,end=layers.length,workspace=out}={}){
+function compositeLayerStack(out,layers,bitmap,configure,solo,{start=0,end=layers.length,workspace=out,patch}={}){
   const {width:w,height:h}=out,g=out.getContext('2d');
   let storage=layerCompositeParts.get(workspace);
   if(!storage||storage.part.width!==w||storage.part.height!==h){
@@ -119,9 +119,9 @@ function compositeLayerStack(out,layers,bitmap,configure,solo,{start=0,end=layer
       resetContext(baseContext,w,h);baseContext.globalAlpha=layer.opacity;baseContext.drawImage(part,0,0);
     }
     if(!showing||!layer.opacity)continue;
-    if(computedBlends.has(layer.blend))blendLayerPixels(g,pixels,layer.blend,layer.opacity);
+    if(computedBlends.has(layer.blend))blendLayerPixels(g,pixels,layer.blend,layer.opacity,patch);
     else{
-      g.globalAlpha=layer.opacity;g.globalCompositeOperation=layer.blend;g.drawImage(pixels,0,0);
+      g.globalAlpha=layer.opacity;g.globalCompositeOperation=layer.blend;drawRasterPatch(g,pixels,patch);
       g.globalAlpha=1;g.globalCompositeOperation='source-over';
     }
   }
@@ -205,6 +205,34 @@ function operationPatch(op){
   }
   return null;
 }
+let maskedStrokePatch;
+function compositeMaskedStroke(g,op,alpha,guard,stencil,patch,matrix,draw){
+  const [x,y,w,h]=patch;
+  const width=Math.ceil(w/64)*64,height=Math.ceil(h/64)*64;
+  // A moving tip can reuse its scratch surface as the patch changes by a few pixels.
+  maskedStrokePatch??=makeBuffer(1,1);
+  if(maskedStrokePatch.width<width||maskedStrokePatch.height<height||
+    maskedStrokePatch.width*maskedStrokePatch.height>4*width*height){
+    maskedStrokePatch.width=width;maskedStrokePatch.height=height;
+  }
+  const p=maskedStrokePatch.getContext('2d');
+  resetContext(p,w,h);
+  p.save();p.beginPath();p.rect(0,0,w,h);p.clip();
+  draw(p);
+  const {a,b,c,d,e,f}=matrix,{mask}=guard;
+  p.setTransform(a,b,c,d,e-x,f-y);
+  p.globalCompositeOperation='destination-in';
+  p.drawImage(stencil,mask.x,mask.y,mask.w,mask.h);
+  p.restore();
+
+  g.save();g.setTransform(1,0,0,1,0,0);
+  if(guard.alpha)g.globalCompositeOperation='source-atop';
+  else if(op.brush==='eraser')g.globalCompositeOperation='destination-out';
+  g.globalAlpha*=alpha;
+  g.drawImage(maskedStrokePatch,0,0,w,h,x,y,w,h);
+  g.restore();
+}
+
 let guardedBitmap,guardedMask;
 function drawGuardedOp(g,op){
   const {guard:{alpha,mask},...edit}=op;
@@ -217,13 +245,24 @@ function drawGuardedOp(g,op){
     return;
   }
   const m=g.getTransform(),w=g.canvas.width,h=g.canvas.height;
+  const stencil=mask&&getBitmap(mask.src);
+  if(stencil&&!stencil.naturalWidth){if(!stencil.complete)g.canvas.waitingImages?.add(stencil);return;}
+  if(stencil&&edit.type==='stroke'&&(edit.brush!=='eraser'||edit.coverage)){
+    const patch=strokeRasterPatch(edit,[m.a,m.b,m.c,m.d,m.e,m.f],w,h);
+    if(patch){
+      const alpha=strokeCoverage(edit);
+      compositeMaskedStroke(g,edit,alpha??1,op.guard,stencil,patch,m,p=>{
+        p.setTransform(m.a,m.b,m.c,m.d,m.e-patch[0],m.f-patch[1]);
+        drawOp(p,edit,null,null,alpha!==undefined);
+      });
+    }
+    return;
+  }
   const patch=operationPatch(edit);
   const [left,top,right,bottom]=patch?transformedBounds(patch,[m.a,m.b,m.c,m.d,m.e,m.f]):[0,0,w,h];
   const x=Math.max(0,Math.floor(left)-2),y=Math.max(0,Math.floor(top)-2);
   const pw=Math.min(w,Math.ceil(right)+2)-x,ph=Math.min(h,Math.ceil(bottom)+2)-y;
   if(!Number.isFinite(pw)||!Number.isFinite(ph)||pw<=0||ph<=0)return;
-  const stencil=mask&&getBitmap(mask.src);
-  if(stencil&&!stencil.naturalWidth){if(!stencil.complete)g.canvas.waitingImages?.add(stencil);return;}
   guardedBitmap??=makeBuffer(1,1);
   if(guardedBitmap.width!==pw||guardedBitmap.height!==ph){guardedBitmap.width=pw;guardedBitmap.height=ph;}
   const p=guardedBitmap.getContext('2d',{willReadFrequently:true});
@@ -378,14 +417,36 @@ function clearLayerMask(){
   if(!project.selectionMask)return;
   history();delete project.selectionMask;changed();refreshLayers();
 }
-function paintLayerMask(g){
-  const mask=project.selectionMask,image=mask&&getBitmap(mask.src);
-  if(!image?.naturalWidth)return;
+function drawLayerMask(g,mask,image,pos){
   const {x,y,w,h}=mask;
-  g.save();transform(g,dpr,position());
+  g.save();transform(g,dpr,pos);
   if(project.surface==='fixed')clipToPaper(g,canvasPaper().width,canvasPaper().height);
   g.globalAlpha=.27;g.filter='brightness(.38)';g.drawImage(image,x,y,w,h);
   g.restore();
+}
+let layerMaskOverlay;
+function paintLayerMask(g){
+  const mask=project.selectionMask,image=mask&&getBitmap(mask.src);
+  if(!image?.naturalWidth){layerMaskOverlay=null;return;}
+  const pos=position();
+  if(gesture?.type==='pinch'||gesture?.type==='pan'||viewAnimating){
+    drawLayerMask(g,mask,image,pos);
+    return;
+  }
+  const {width,height}=g.canvas,paper=canvasPaper();
+  const signature=[mask,width,height,dpr,pos.x,pos.y,pos.scale,pos.angle,
+    viewFlipX,viewFlipY,project.surface,paper.width,paper.height];
+  layerMaskOverlay??=makeBuffer(1,1);
+  if(!sameSignature(layerMaskOverlay.signature,signature)){
+    if(layerMaskOverlay.width!==width||layerMaskOverlay.height!==height){
+      layerMaskOverlay.width=width;layerMaskOverlay.height=height;
+    }
+    const overlay=layerMaskOverlay.getContext('2d');
+    resetContext(overlay,width,height);
+    drawLayerMask(overlay,mask,image,pos);
+    layerMaskOverlay.signature=signature;
+  }
+  g.drawImage(layerMaskOverlay,0,0);
 }
 
 async function mergeLayerDown(layer){

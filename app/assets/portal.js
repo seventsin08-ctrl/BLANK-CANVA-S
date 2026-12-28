@@ -951,7 +951,7 @@
       supportEntry()+
       '<label class="setting-row"><span>Show Ko-fi reminders</span><input id="supportReminders" type="checkbox"></label>'+
       '<button class="setting-row" id="settingsLegal"><span>About &amp; legal</span>'+glyph('forward')+'</button>'+
-      '<div class="setting-row"><span>Version</span><small>1.15.63</small></div></div>');
+      '<div class="setting-row"><span>Version</span><small>1.15.64</small></div></div>');
     setupWallpaperSettings();
     $('settingsBackup').onclick=()=>{backupFrom='settings';navigate('backup');};
     $('settingsShortcuts').onclick=()=>navigate('shortcutSettings');
@@ -1237,7 +1237,7 @@
   ];
   function legal(){
     portal.innerHTML=chrome('<div class="detail-back"></div>'+
-      heading('BLACKGATE OFFICIAL APPS','About &amp; legal','BlankCanvas 1.15.63 · Updated December 2026')+
+      heading('BLACKGATE OFFICIAL APPS','About &amp; legal','BlankCanvas 1.15.64 · Updated December 2026')+
       '<div class="legal-content"><section><h2>Black Gate</h2>'+blackGateLinks()+'</section>'+
       '<section><h2>Special thanks to Rain (雨)</h2>'+
       '<p>'+artistThanks+'</p>'+

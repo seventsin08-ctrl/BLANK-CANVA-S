@@ -337,9 +337,8 @@ function saveNow(){
 }
 function scheduleSave(){
   clearTimeout(saveTimer);
-  const deadline=performance.now()+1600;
   const saveAfterGesture=()=>{
-    if(gesture&&performance.now()<deadline){
+    if(gesture){
       saveTimer=setTimeout(saveAfterGesture,120);
     }else saveNow();
   };
@@ -732,11 +731,14 @@ function blendStrokeCoverage(g,bitmap,op,alpha,patch){
   g.save();g.setTransform(1,0,0,1,0,0);
   if(op.brush==='eraser')g.globalCompositeOperation='destination-out';
   g.globalAlpha*=alpha;
+  drawRasterPatch(g,bitmap,patch);
+  g.restore();
+}
+function drawRasterPatch(g,bitmap,patch){
   if(patch){
     const [x,y,w,h]=patch;
     g.drawImage(bitmap,x,y,w,h,x,y,w,h);
   }else g.drawImage(bitmap,0,0);
-  g.restore();
 }
 const strokeCoverageBitmap=makeBuffer(1,1);
 function strokeRasterPatches(op,bounds,raster,width,height){
@@ -752,13 +754,16 @@ function strokeRasterPatches(op,bounds,raster,width,height){
   }
   return patches;
 }
-function strokeRasterPatch(op,raster,width,height){
-  let x=width,y=height,right=0,bottom=0;
-  for(const [left,top,w,h] of strokeRasterPatches(op,strokeArea(op),raster,width,height)){
+function unionRasterPatches(patches){
+  let x=Infinity,y=Infinity,right=0,bottom=0;
+  for(const [left,top,w,h] of patches){
     x=Math.min(x,left);y=Math.min(y,top);
     right=Math.max(right,left+w);bottom=Math.max(bottom,top+h);
   }
   if(right>x&&bottom>y)return [x,y,right-x,bottom-y];
+}
+function strokeRasterPatch(op,raster,width,height){
+  return unionRasterPatches(strokeRasterPatches(op,strokeArea(op),raster,width,height));
 }
 function drawStrokeCoverage(g,op,alpha,crop){
   const {a,b,c,d,e,f}=g.getTransform(),{width,height}=g.canvas;
@@ -789,10 +794,7 @@ function invalidate(){
     drawPending=false;
     if(!document.body.classList.contains('portal')){
       paint();
-      if(!$('inspector').inert&&!gesture)$('layers').childNodes.forEach((row,index)=>{
-        const layer=project.layers.at(-index-1);
-        if(layer?.id===row.dataset.layerId)updateLayerThumbnail(row.querySelector('.layer-thumb'),layer);
-      });
+      if(!$('inspector').inert&&!gesture)queueLayerThumbnails();
     }
   });
 }
@@ -848,12 +850,9 @@ const rasterUndoPatches=new Map();
 function resetRasterUndo(target=null){
   rasterUndoTarget=target;rasterUndoArea=0;rasterUndoPatches.clear();
 }
-function rememberStrokeRaster(g,op,version){
-  const target=g.canvas;
+function rememberStrokeRaster(target,patch,version){
   if(target!==rasterUndoTarget)resetRasterUndo(target);
   if(rasterUndoPatches.has(version))return;
-  const {a,b,c,d,e,f}=g.getTransform();
-  const patch=strokeRasterPatch(op,[a,b,c,d,e,f],target.width,target.height);
   const [x,y,w,h]=patch??[0,0,0,0],area=w*h;
   // Limit both the largest patch and the total history held in pixel memory.
   const budget=canvasRasterBudget();
@@ -863,7 +862,8 @@ function rememberStrokeRaster(g,op,version){
     rasterUndoArea-=rasterUndoPatches.get(first).area;
     rasterUndoPatches.delete(first);
   }
-  const pixels=patch?g.getImageData(x,y,w,h):null;
+  const pixels=patch?makeBuffer(w,h):null;
+  if(pixels)pixels.getContext('2d').drawImage(target,x,y,w,h,0,0,w,h);
   rasterUndoArea+=area;
   rasterUndoPatches.set(version,{x,y,area,pixels});
 }
@@ -877,7 +877,14 @@ function restoreStrokeRaster(g,from,to){
     patches.push(patch);version=version.parent;
   }
   if(version!==to)return false;
-  for(const {x,y,pixels} of patches)if(pixels)g.putImageData(pixels,x,y);
+  g.save();g.setTransform(1,0,0,1,0,0);
+  g.globalAlpha=1;g.globalCompositeOperation='source-over';
+  for(const {x,y,pixels} of patches){
+    if(!pixels)continue;
+    g.clearRect(x,y,pixels.width,pixels.height);
+    g.drawImage(pixels,x,y);
+  }
+  g.restore();
   return true;
 }
 function layerBuffer(layer,raster,signature,configure,w,h,crop,draft){
@@ -896,19 +903,30 @@ function layerBuffer(layer,raster,signature,configure,w,h,crop,draft){
     const compatible=stable&&buffer.layerId===layer.id&&buffer.ops&&cached&&cached.count===buffer.ops.length;
     const append=compatible&&extendsOperations(version,cached);
     const last=layer.ops.at(-1);
-    if(append){
-      configure(g);
-      if(draft&&buffer!==overflowBuffer&&layer.id===project.active&&!buffer.waitingImages?.size&&
-        version.count===cached.count+1&&last.type==='stroke'&&!last.guard)rememberStrokeRaster(g,last,version);
-    }
+    if(append)configure(g);
     const promoted=append&&layer.ops.length===cached.count+1&&last===draft?.pending&&last.points===draft.points&&
       draft.base===buffer&&draft.baseSignature===buffer.signature&&draft.baseOps===buffer.ops;
+    const capture=append&&draft&&buffer!==overflowBuffer&&layer.id===project.active&&!buffer.waitingImages?.size&&
+      version.count===cached.count+1&&last.type==='stroke';
+    let patch;
+    if(capture||promoted){
+      const {a,b,c,d,e,f}=g.getTransform();
+      patch=strokeRasterPatch(last,[a,b,c,d,e,f],w,h);
+      if(capture)rememberStrokeRaster(buffer,patch,version);
+    }
     if(promoted){
       // Finish the few samples after the cached preview instead of painting the entire stroke again.
       const pen=draft.getContext('2d'),alpha=strokeCoverage(last);
-      configure(pen);drawOp(pen,last,draft.texture,crop,alpha!==undefined);
-      if(alpha!==undefined)blendStrokeCoverage(g,draft,last,alpha);
-      else{resetContext(g,w,h);g.drawImage(draft,0,0);}
+      if(patch){
+        configure(pen);drawOp(pen,last,draft.texture,crop,alpha!==undefined);
+        if(alpha!==undefined)blendStrokeCoverage(g,draft,last,alpha,patch);
+        else{
+          const [x,y,width,height]=patch;
+          g.setTransform(1,0,0,1,0,0);
+          g.clearRect(x,y,width,height);
+          g.drawImage(draft,x,y,width,height,x,y,width,height);
+        }
+      }
       draft.pending=null;
     }else if(append){
       for(let i=buffer.ops.length;i<layer.ops.length;i++)if(intersectsRaster(layer.ops[i],crop))drawOp(g,layer.ops[i],null,crop);
@@ -923,8 +941,12 @@ function layerBuffer(layer,raster,signature,configure,w,h,crop,draft){
 function layerImage(layer,raster,signature,configure,w,h,draft,pending,crop){
   const buffer=layerBuffer(layer,raster,signature,configure,w,h,crop,draft);
   if(!pending)return buffer;
+  draft.damage=draft.initialDamage=undefined;
   const guarded=pending.guard;
   if(guarded?.alpha&&pending.type==='stroke'&&pending.brush==='eraser')return buffer;
+  const selection=pending.type==='stroke'?guarded?.mask:undefined;
+  const stencil=selection&&getBitmap(selection.src);
+  if(stencil&&!stencil.naturalWidth)return buffer;
   const resized=draft.width!==w||draft.height!==h;
   if(resized){draft.width=w;draft.height=h;}
   const g=draft.getContext('2d');
@@ -939,10 +961,10 @@ function layerImage(layer,raster,signature,configure,w,h,draft,pending,crop){
   const points=profile?.points??liveStrokePoints(drawing,pending.points,tail);
   const penStyle=penStyleFor(pending.penStyle);
   const coverage=strokeCoverage(pending),hasCoverage=coverage!==undefined;
-  const alphaLock=Boolean(guarded?.alpha&&!guarded.mask);
-  const useOverlay=hasCoverage||alphaLock;
+  const alphaLock=Boolean(guarded?.alpha);
+  const useOverlay=hasCoverage||alphaLock||Boolean(selection);
   const rounded=hasCoverage||pending.rounded&&pending.opacity===1&&(penStyle?.opacity??1)===1;
-  const incremental=(!guarded||alphaLock)&&pending.type==='stroke'&&
+  const incremental=pending.type==='stroke'&&
     (rounded||penStyle?.stamp||pending.tip||pending.rough>0||texturedBrushes.includes(pending.brush));
   const source=drawing?preview:pending;
   const op=incremental&&guarded?{...pending,guard:undefined}:pending;
@@ -950,7 +972,8 @@ function layerImage(layer,raster,signature,configure,w,h,draft,pending,crop){
   // Keep the neighboring samples used to smooth the moving end of the path.
   const lookahead=rounded?roundedPenReach+1:0;
   const stableCount=rounded?Math.max(0,Math.floor((stableSamples-lookahead)/roundedPenBatch)*roundedPenBatch):stableSamples;
-  const reset=resized||!incremental||draft.pending!==source||draft.alphaLock!==alphaLock||draft.base!==buffer||
+  const reset=resized||!incremental||draft.pending!==source||draft.alphaLock!==alphaLock||
+    draft.selection!==selection||draft.base!==buffer||
     draft.baseSignature!==buffer.signature||draft.baseOps!==buffer.ops||
     draft.headSpan!==profile?.start||draft.texture?.normal.first>stableCount;
   if(reset){
@@ -959,6 +982,7 @@ function layerImage(layer,raster,signature,configure,w,h,draft,pending,crop){
     if(!incremental||!useOverlay)g.drawImage(buffer,0,0);
     draft.pending=incremental?source:null;
     draft.alphaLock=alphaLock;
+    draft.selection=selection;
     draft.points=pending.points;
     draft.headSpan=profile?.start;
     draft.base=buffer;draft.baseSignature=buffer.signature;draft.baseOps=buffer.ops;
@@ -983,17 +1007,19 @@ function layerImage(layer,raster,signature,configure,w,h,draft,pending,crop){
   const pad=op.size*3+4;
   const tipStart=Math.max(0,stableCount-(lookahead||1));
   const hasTip=points.length>stableCount;
+  const matrix=g.getTransform();
+  const rasterMatrix=[matrix.a,matrix.b,matrix.c,matrix.d,matrix.e,matrix.f];
   let patches;
   if(last){
-    const {a,b,c,d,e,f}=g.getTransform();
     const damage=strokeSampleBounds(points,Math.min(Math.max(0,last.count-1),tipStart),pad);
     if(last.tipBounds){
       const [left,top,right,bottom]=last.tipBounds;
       damage[0]=Math.min(damage[0],left);damage[1]=Math.min(damage[1],top);
       damage[2]=Math.max(damage[2],right);damage[3]=Math.max(damage[3],bottom);
     }
-    patches=strokeRasterPatches(op,damage,[a,b,c,d,e,f],w,h);
-  }
+    patches=strokeRasterPatches(op,damage,rasterMatrix,w,h);
+  }else draft.initialDamage=strokeRasterPatches(op,strokeSampleBounds(points,0,pad),rasterMatrix,w,h);
+  draft.damage=patches;
   let bitmap=draft;
   let tipBounds;
   if(hasTip){
@@ -1011,6 +1037,16 @@ function layerImage(layer,raster,signature,configure,w,h,draft,pending,crop){
   cachedLiveStroke={draft,count:stableCount,tipBounds};
   if(!useOverlay)return bitmap;
   syncStrokeRaster(liveCoverageLayer,buffer,w,h,patches,(composed,patch)=>{
+    if(stencil){
+      const area=patch??unionRasterPatches(draft.initialDamage??patches);
+      if(area){
+        const [x,y,width,height]=area;
+        compositeMaskedStroke(composed,op,coverage??1,guarded,stencil,area,matrix,p=>{
+          p.drawImage(bitmap,x,y,width,height,0,0,width,height);
+        });
+      }
+      return;
+    }
     if(alphaLock)composed.globalCompositeOperation='source-atop';
     blendStrokeCoverage(composed,bitmap,op,coverage??1,patch);
     composed.globalCompositeOperation='source-over';
@@ -1054,15 +1090,17 @@ function drawCachedLayers(g,raster,draw,pending,background){
   if(needsLayerComposite(project.layers)){
     const layers=project.layers;
     const frame=draft===paperDraft?paperComposite:viewComposite;
-    if(frame.width!==width||frame.height!==height){frame.width=width;frame.height=height;frame.signature=null;}
-    const fingerprint=pending?null:compositeSignature(layers,layers.length,signature,solo);
+    if(frame.width!==width||frame.height!==height){
+      frame.width=width;frame.height=height;frame.signature=frame.liveStroke=null;
+    }
+    const fingerprint=compositeSignature(layers,layers.length,signature,solo);
     if(!pending&&sameSignature(frame.signature,fingerprint)&&!rasterHasNewImages(frame)){
       draw(frame);return;
     }
     const willReadFrequently=layers.some(layer=>computedBlends.has(layer.blend));
     const target=frame.getContext('2d',{willReadFrequently});
-    resetContext(target,width,height);
-    frame.signature=fingerprint;
+    const imagesReady=rasterHasNewImages(frame);
+    const previousImages=frame.waitingImages;
     frame.waitingImages=new Set();
     for(const key of active.keys())if(key!==project.active)active.delete(key);
     const bitmapFor=(layer,destination)=>{
@@ -1072,10 +1110,32 @@ function drawCachedLayers(g,raster,draw,pending,background){
       for(const image of cache.get(layer.id)?.waitingImages??bitmap.waitingImages??[])destination.waitingImages.add(image);
       return bitmap;
     };
-    const liveLayer=pending?.layerId??project.active;
-    let start=Math.max(0,layers.findIndex(layer=>layer.id===liveLayer));
+    const liveId=pending?.layerId??project.active;
+    const activeIndex=layers.findIndex(layer=>layer.id===liveId);
+    const liveLayer=layers[activeIndex];
+    let start=Math.max(0,activeIndex);
     // Keep the clipping base in the live portion whenever the active layer is clipped.
     while(start>0&&(layers[start].clip||layers[start].kind==='adjustment'))start--;
+    let patch,liveBitmap;
+    // Ordinary and computed blends depend only on the pixels at the same position.
+    // Recompose the full frame when clipping or an adjustment needs a broader redraw.
+    const sameStroke=frame.liveStroke===pending&&sameSignature(frame.liveSignature,fingerprint);
+    const settledBase=sameSignature(frame.signature,fingerprint);
+    if(pending?.type==='stroke'&&(sameStroke||settledBase)&&!imagesReady&&liveLayer?.visible&&(!solo||solo===liveId)&&
+      !layers.slice(start).some(layer=>layer.clip||layer.kind==='adjustment'||layer.tone&&layer.tone!=='off')){
+      liveBitmap=bitmapFor(liveLayer,frame);
+      const damage=settledBase?draft.initialDamage??draft.damage:draft.damage;
+      if(damage){
+        for(const image of previousImages??[])frame.waitingImages.add(image);
+        patch=unionRasterPatches(damage);
+        if(!patch){draw(frame);return;}
+      }
+    }
+    if(patch)target.clearRect(...patch);
+    else resetContext(target,width,height);
+    frame.signature=pending?null:fingerprint;
+    frame.liveStroke=pending;
+    frame.liveSignature=pending?fingerprint:null;
     if(start){
       const prefix=frame.prefixRaster??=makeBuffer(1,1);
       const prefixKey=compositeSignature(layers,start,signature,solo);
@@ -1087,10 +1147,11 @@ function drawCachedLayers(g,raster,draw,pending,background){
         compositeLayerStack(prefix,layers,layer=>bitmapFor(layer,prefix),configure,solo,{end:start,workspace:frame});
         prefix.signature=prefixKey;
       }
-      target.drawImage(prefix,0,0);
+      drawRasterPatch(target,prefix,patch);
       for(const image of prefix.waitingImages)frame.waitingImages.add(image);
     }
-    compositeLayerStack(frame,layers,layer=>bitmapFor(layer,frame),configure,solo,{start});
+    compositeLayerStack(frame,layers,layer=>layer===liveLayer&&liveBitmap?liveBitmap:bitmapFor(layer,frame),
+      configure,solo,{start,patch});
     draw(frame);return;
   }
   const layers=project.layers.filter(layer=>layer.visible&&(!solo||layer.id===solo));
@@ -1934,6 +1995,34 @@ function enableLayerReorder(main,handle,row,layer){
 }
 const layerThumbnails=new WeakMap();
 const recentLayerThumbnails=new WeakMap();
+const pendingLayerThumbnails=new Set();
+let layerThumbnailsQueued=false;
+function queueLayerThumbnails(){
+  for(const row of $('layers').children)pendingLayerThumbnails.add(row);
+  scheduleLayerThumbnails();
+}
+function scheduleLayerThumbnails(){
+  if(layerThumbnailsQueued||!pendingLayerThumbnails.size)return;
+  layerThumbnailsQueued=true;
+  if(window.requestIdleCallback)requestIdleCallback(renderLayerThumbnails,{timeout:150});
+  else setTimeout(renderLayerThumbnails,32);
+}
+function renderLayerThumbnails(deadline){
+  layerThumbnailsQueued=false;
+  if(gesture||$('inspector').inert||document.body.classList.contains('portal')){
+    pendingLayerThumbnails.clear();
+    return;
+  }
+  const start=performance.now();
+  for(const row of pendingLayerThumbnails){
+    pendingLayerThumbnails.delete(row);
+    if(!row.isConnected)continue;
+    const layer=project.layers.find(item=>item.id===row.dataset.layerId);
+    if(layer)updateLayerThumbnail(row.querySelector('.layer-thumb'),layer);
+    if(performance.now()-start>=4||deadline?.timeRemaining()<2)break;
+  }
+  scheduleLayerThumbnails();
+}
 function updateLayerThumbnail(thumb,layer){
   const paper=canvasPaper(),scale=Math.min(52/paper.width,52/paper.height);
   const signature=[layer.sample,scale,layer.kind,layer.filter,layer.tone];

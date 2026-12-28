@@ -1,5 +1,12 @@
 # BlankCanvas releases
 
+## 1.15.64
+
+- Render brush and eraser strokes inside selections incrementally, with no pixel readback on each move. Cache the selection overlay while the canvas view stays still.
+- Recompute only the changed area during strokes on layer stacks with computed blend modes.
+- Copy only the affected pixels when finishing a cached stroke and keep recent undo patches as canvas bitmaps.
+- Refresh layer thumbnails in small batches between drawing frames. Autosave waits until the current gesture ends.
+
 ## 1.15.63
 
 - Made long Watercolor, Pastel, and custom brush strokes render incrementally. Force Fade applies the chosen taper when you lift your pen or finger.

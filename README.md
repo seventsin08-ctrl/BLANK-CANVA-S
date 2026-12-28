@@ -44,11 +44,11 @@
 | Release channel | Get the app |
 | --- | --- |
 | **Stable** — recommended for existing users | [Download stable APK](https://github.com/seventsin08-ctrl/BLANK-CANVA-S/releases/latest/download/BlankCanvas.apk) · [Release notes](https://github.com/seventsin08-ctrl/BLANK-CANVA-S/releases/latest) |
-| **1.15.63 Preview** — updates recent Preview installs | [Download signed APK](https://github.com/seventsin08-ctrl/BLANK-CANVA-S/raw/refs/heads/preview/1.15.63/release/BlankCanvas-1.15.63-Preview.apk) |
+| **1.15.64 Preview** — updates recent Preview installs | [Download signed APK](https://github.com/seventsin08-ctrl/BLANK-CANVA-S/raw/refs/heads/preview/1.15.64/release/BlankCanvas-1.15.64-Preview.apk) |
 | **1.15.21 Preview** — different signing key | [Read warning and download](https://github.com/seventsin08-ctrl/BLANK-CANVA-S/releases/tag/v1.15.21-preview) |
 
 > [!WARNING]
-> **Stable 1.15.49 updates previous stable installs in place.** The 1.15.63 Preview uses a separate app ID and key and can run alongside Stable. It updates the 1.15.62 Preview in place. To move artwork between builds, export and import a studio backup.
+> **Stable 1.15.49 updates previous stable installs in place.** The 1.15.64 Preview uses a separate app ID and key and can run alongside Stable. It updates the 1.15.63 Preview in place. To move artwork between builds, export and import a studio backup.
 
 Both APKs target Android 8.0 or newer. Open the APK on Android. If prompted, allow your file manager or browser to install apps from that source. [All releases and previous APKs](https://github.com/seventsin08-ctrl/BLANK-CANVA-S/releases)
 
@@ -61,6 +61,8 @@ Wallpaper files may be up to 8,192 px per side, 32,000,000 pixels total, and 12 
 Open **Profile → Black Gate** to find the [Black Gate website](https://blackgate-p6k1.onrender.com/) and [Facebook page](https://www.facebook.com/profile.php?id=61597055002432).
 
 ## What's new
+
+**1.15.64 Preview** reduces drawing stalls in selections and on canvases with computed blend modes. Recent undo patches stay on canvas surfaces, and layer thumbnails and autosave wait for gaps in drawing. [Studio screenshot](docs/screenshots/releases/1.15.64.jpg) · [Changelog](CHANGELOG.md#11564)
 
 **1.15.63 Preview** speeds up long Watercolor, Pastel, and custom brush strokes, including strokes on alpha-locked layers. Force Fade applies the chosen taper on lift. [Brush screenshot](docs/screenshots/releases/1.15.63.jpg) · [Changelog](CHANGELOG.md#11563)
 
