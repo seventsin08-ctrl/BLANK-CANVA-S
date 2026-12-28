@@ -1,5 +1,10 @@
 # BlankCanvas releases
 
+## 1.15.59
+
+- Fixed the Ko-fi logo on Android and added a dedicated support banner to the welcome screens.
+- Added a dismissible support window for the next update and its Google Play launch. Reminders can appear on Sketchbooks once before noon and once after noon.
+
 ## 1.15.58
 
 - Matched the in-app Ko-fi logo to the GitHub badge’s blue circle, white cup, and red heart.

@@ -286,10 +286,13 @@ public final class StudioActivity extends Activity {
                     readAsset("mark.svg").getBytes(StandardCharsets.UTF_8), Base64.NO_WRAP);
             String artistPortrait = "data:image/webp;base64," + Base64.encodeToString(
                     readAssetBytes("rain-avatar.webp"), Base64.NO_WRAP);
+            String supportLogo = "data:image/svg+xml;base64," + Base64.encodeToString(
+                    readAssetBytes("vendor/ko-fi.svg"), Base64.NO_WRAP);
             String page = readAsset("index.html")
                     .replace("href=\"mark.svg\"", "href=\"" + logo + "\"")
                     .replace("src=\"mark.svg\"", "src=\"" + logo + "\"")
                     .replace("src=\"rain-avatar.webp\"", "src=\"" + artistPortrait + "\"")
+                    .replace("src=\"vendor/ko-fi.svg\"", "src=\"" + supportLogo + "\"")
                     .replace("<link rel=\"stylesheet\" href=\"vendor/uicons-buttons.css\">",
                             "<style>" + readAsset("vendor/uicons-buttons.css") + "</style>")
                     .replace("<link rel=\"stylesheet\" href=\"studio.css\">",

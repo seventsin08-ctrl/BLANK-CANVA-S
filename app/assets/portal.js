@@ -3,6 +3,11 @@
 (() => {
   const portal = $('appPortal');
   const mark = () => '<img src="'+$('projects').querySelector('img').getAttribute('src')+'" alt="">';
+  const supportLogo=$('supportLogo').innerHTML.trim();
+  const supportMessage='Your tips help fund the next BlankCanvas update. Reaching our Ko-fi goal will help cover Google Play registration and testing before release.';
+  const supportNote='Tips are optional. You can keep drawing for free.';
+  const supportUrl='https://ko-fi.com/blackgatesupport';
+  const supportReminderGap=60*60*1000;
   const nav = [
     ['home','Home','home'], ['learn','Learn','book'], ['stats','Progress','chart'],
     ['profile','Profile','user'], ['settings','Settings','sliders']
@@ -12,11 +17,10 @@
     {tag:'BRUSHES',title:'Start with a single mark.',body:'Choose graphite, watercolor, or Soft Pastel. Build your artwork in layers and tap with two fingers to undo.',art:'brush'},
     {tag:'PRECISION TOOLS',title:'Find your rhythm.',body:'Use flat grids, snapping, symmetry, and measurements to keep your marks where you want them.',art:'precision'},
     {tag:'CANVAS OPTIONS',title:'Make the canvas yours.',body:'Pick the paper size, color, and grid for each canvas, or give your sketch an infinite surface.',art:'paper'},
-    {tag:'YOUR WORKSPACE',title:'Keep your ideas together.',body:'Organize your canvases in Sketchbooks and export editable backups to reopen later.',art:'workspace'}
+    {tag:'YOUR WORKSPACE',title:'Keep your ideas together.',body:'Organize your canvases in Sketchbooks and export editable backups to reopen later.',art:'workspace'},
+    {tag:'SUPPORT THE NEXT UPDATE',title:'Support BlankCanvas',body:supportMessage,art:'support'}
   ];
   const artistUrl='https://www.tiktok.com/@rain_quill';
-  const supportUrl='https://ko-fi.com/blackgatesupport';
-  const supportReminderInterval=6*60*60*1000;
   const artistProfile='<a href="'+artistUrl+'">@rain_quill on TikTok</a>';
   const artistThanks='Many BlankCanvas features started with your ideas. Thank you for testing the app and sharing your drawing workflow.';
   const artistSuggestions='<ol><li>Saved color palettes and an eyedropper</li><li>More brush staples</li><li>A fill bucket</li>'+
@@ -62,7 +66,7 @@
   const launchMotion=$('launchMotion');
   const curlCanvas=$('launchCurl'),curlContext=curlCanvas.getContext('2d');
   const pageHold=260,pageDuration=1480;
-  let launchTimer,curlFrame;
+  let launchTimer,curlFrame,supportReminderTimer;
   function animateOpening(){
     let lastFrame=performance.now(),elapsed=0,playedTurn=false;
     function renderFrame(now){
@@ -101,6 +105,7 @@
     launchMotion.classList.remove('turning');
     launchMotion.hidePopover?.();
     curlContext?.clearRect(0,0,curlCanvas.width,curlCanvas.height);
+    scheduleSupportReminder();
   }
   function playSketchpadOpening(){
     if(!curlContext||screen!=='home'||portal.hidden||!launchMotion.hidden||reduceMotion.matches)return;
@@ -129,10 +134,11 @@
         if(screen==='stats'||screen==='home')render();
       }
       backgroundSince=null;
-      if(screen==='home')showSupportReminder();
       if(!window.AndroidStudio)playSketchpadOpening();
     }
+    scheduleSupportReminder();
   });
+  $('dialog').addEventListener('close',()=>scheduleSupportReminder());
 
   function navigate(next, moveFocus=true){
     if(document.body.classList.contains('focus'))toggleFocus();
@@ -141,7 +147,7 @@
     portal.hidden=false;
     document.body.classList.add('portal');
     render(moveFocus);
-    if(next==='home')showSupportReminder();
+    scheduleSupportReminder();
   }
   async function openStudio(next){
     if(!loaded)await studioReady;
@@ -150,6 +156,7 @@
     libraryObserver?.disconnect();
     closeDialog();toggleTray(false);toggleWheel(false);setPanel(false);
     screen='studio';portal.hidden=true;
+    scheduleSupportReminder();
     document.body.classList.remove('portal');
     refreshUI();
     requestAnimationFrame(()=>{onCanvasResize();cv.focus({preventScroll:true});});
@@ -185,6 +192,7 @@
   };
 
   function art(kind, compact=false){
+    if(kind==='support')return supportBanner();
     if(kind==='botanical'||kind==='pavilion')return '<figure class="portal-art pavilion-art"><canvas width="1050" height="750" data-study="'+kind+'" aria-label="'+(kind==='botanical'?'Pastel olive branch drawing':'Pavilion sketch')+'"></canvas></figure>';
     const parts={
       brush:'<span class="art-pencil"></span><span class="sketch-strokes"></span><span class="art-wheel">'+['pencil','wash','ink','marker','eraser'].map(i=>'<i>'+glyph(i)+'</i>').join('')+'<b></b></span>',
@@ -200,31 +208,63 @@
     }
   }
   function appendActions(container,...buttons){portal.querySelector(container).append(...buttons);}
-  function supportLink(className){
-    return '<a class="support-link '+className+'" href="'+supportUrl+'" referrerpolicy="no-referrer">'+
-      '<span><img src="vendor/ko-fi.svg" width="22" height="22" alt="">Support BlankCanvas on Ko-fi</span>'+glyph('forward')+'</a>';
+  function supportBanner(){
+    return '<div class="support-banner">'+supportLogo+'<div><strong>Black Gate Support</strong><span>Tip on Ko-fi</span></div></div>';
+  }
+  function supportLink(className=''){
+    return '<a class="portal-button support-action '+className+'" href="'+supportUrl+'" referrerpolicy="no-referrer">'+
+      'Support on Ko-fi'+glyph('forward')+'</a>';
+  }
+  function supportEntry(){
+    return '<button type="button" class="setting-row support-entry" data-support>'+
+      '<span>'+supportLogo+'Support BlankCanvas on Ko-fi</span>'+glyph('forward')+'</button>';
+  }
+  function showSupportWindow(){
+    const content=document.createElement('div');
+    content.className='support-window';
+    content.innerHTML=supportBanner()+'<p>'+supportMessage+'</p><p>'+supportNote+'</p><div class="support-actions">'+supportLink('primary')+'</div>';
+    const dismiss=action('Maybe later',closeDialog);
+    content.querySelector('.support-actions').append(dismiss);
+    dialog('Support BlankCanvas',[content]);
+    dismiss.focus({preventScroll:true});
+  }
+  function reminderSlot(date){
+    return date.getHours()<12?1:2;
+  }
+  function supportReminderState(now){
+    const today=dateKey(now),slot=reminderSlot(now);
+    const {day,slots,count,lastAt}=read('supportReminderHistory',{});
+    let shown=0;
+    if(day===today){
+      shown=Number.isInteger(slots)?slots:count>=2?3:count===1?reminderSlot(new Date(lastAt)):0;
+    }
+    const elapsed=now.getTime()-lastAt;
+    const cooldown=elapsed>=0?Math.max(0,supportReminderGap-elapsed):0;
+    return {today,slot,shown,cooldown};
+  }
+  function recordSupportReminder(now,{today,slot,shown}){
+    return store('supportReminderHistory',{day:today,slots:shown|slot,lastAt:now.getTime()});
+  }
+  function supportRemindersAllowed(){
+    return screen==='home'&&!document.hidden&&activePref('supportReminders')!=='no';
+  }
+  function scheduleSupportReminder(delay=0){
+    clearTimeout(supportReminderTimer);
+    if(supportRemindersAllowed())supportReminderTimer=setTimeout(showSupportReminder,delay);
   }
   function showSupportReminder(){
-    if(document.hidden||$('dialog').open||$('supportReminder')||activePref('supportReminders')==='no')return;
-    const header=portal.querySelector('.library-heading');
-    if(!header)return;
-    const now=new Date(),today=dateKey(now);
-    const {day,count,lastAt}=read('supportReminderHistory',{});
-    const shownToday=day===today&&Number.isInteger(count)&&count>=0?count:0;
-    const elapsed=now.getTime()-lastAt;
-    if(shownToday>=2||elapsed>=0&&elapsed<supportReminderInterval)return;
-    if(!store('supportReminderHistory',{day:today,count:shownToday+1,lastAt:now.getTime()}))return;
-    const reminder=document.createElement('aside');
-    reminder.id='supportReminder';
-    reminder.className='support-reminder';
-    reminder.setAttribute('aria-label','Support reminder');
-    reminder.innerHTML=supportLink('portal-button');
-    reminder.querySelector('a').addEventListener('click',()=>{reminder.hidden=true;});
-    reminder.append(iconButton('Dismiss support reminder','close',()=>{
-      reminder.remove();
-      header.querySelector('.primary')?.focus({preventScroll:true});
-    }));
-    header.after(reminder);
+    if(!supportRemindersAllowed()||$('dialog').open||!launchMotion.hidden)return;
+    const now=new Date(),state=supportReminderState(now);
+    const nextSlot=new Date(now);
+    nextSlot.setHours(state.slot===1?12:24,0,0,0);
+    if(!(state.shown&state.slot)){
+      if(state.cooldown){
+        scheduleSupportReminder(Math.min(state.cooldown,nextSlot-now));
+        return;
+      }
+      if(recordSupportReminder(now,state))showSupportWindow();
+    }
+    scheduleSupportReminder(nextSlot-now);
   }
   function brand(){
     return '<span class="portal-mark">'+mark()+'</span>';
@@ -244,9 +284,14 @@
     studioSound.play('navigation');
     welcomeDirection=next>slide?1:-1;
     slide=next;render(true);
+    if(slides[slide].art==='support'&&activePref('welcomeComplete')!=='yes'&&activePref('supportReminders')!=='no'){
+      const now=new Date(),state=supportReminderState(now);
+      if(!(state.shown&state.slot))recordSupportReminder(now,state);
+    }
   }
   function welcome(){
     const current=slides[slide];
+    const isSupport=current.art==='support';
     const thanks=slide===0?'<section class="welcome-thanks" aria-labelledby="welcome-thanks-title">'+
       $('welcomeArtistPortrait').innerHTML+
       '<h2 id="welcome-thanks-title"><span aria-hidden="true">✨</span> Thank you, Rain (雨)! <span aria-hidden="true">✨</span></h2>'+
@@ -258,9 +303,9 @@
       '<div class="welcome-main" data-step="'+slide+'" style="--welcome-direction:'+welcomeDirection+'"><div class="welcome-copy">'+heading(current.tag,current.title,current.body)+thanks+
       '<p class="welcome-count">Step '+(slide+1)+' of '+slides.length+'</p>'+
       '<div class="welcome-dots" aria-label="Welcome screens">'+slides.map((_,i)=>
-        '<button type="button" aria-label="Welcome screen '+(i+1)+' of 5"'+(slide===i?' aria-current="step"':'')+
+        '<button type="button" aria-label="Welcome screen '+(i+1)+' of '+slides.length+'"'+(slide===i?' aria-current="step"':'')+
         ' data-slide="'+i+'"><span></span></button>').join('')+'</div>'+
-      '<div class="welcome-actions"></div>'+(slide===slides.length-1?supportLink('portal-button subtle'):'')+
+      (isSupport?'<p class="support-note">'+supportNote+'</p>':'')+'<div class="welcome-actions"></div>'+
       '</div><div class="welcome-visual">'+art(current.art)+'</div></div></div>';
     $('skipWelcome').onclick=()=>finishWelcome();
     for(const dot of portal.querySelectorAll('[data-slide]'))dot.onclick=()=>changeSlide(Number(dot.dataset.slide));
@@ -276,11 +321,12 @@
     visual.onpointercancel=()=>{swipeStart=null;};
     if(slide>0)appendActions('.welcome-actions',action('Back',()=>changeSlide(slide-1),'back'));
     else appendActions('.welcome-actions',action('Restore a backup',()=>{backupFrom='welcome';navigate('backup');},'download'));
-    appendActions('.welcome-actions',action(slide===4?'Go to dashboard':'Continue',()=>{
-      if(slide===4)finishWelcome();
+    appendActions('.welcome-actions',action(isSupport?'Go to dashboard':'Continue',()=>{
+      if(isSupport)finishWelcome();
       else changeSlide(slide+1);
     },'forward','primary portal-button'));
-    if(slide===4)appendActions('.welcome-actions',action('Quick-start lessons',()=>finishWelcome('learn'),'book'));
+    if(isSupport)portal.querySelector('.welcome-actions').insertAdjacentHTML('beforeend',supportLink());
+    if(current.art==='workspace')appendActions('.welcome-actions',action('Quick-start lessons',()=>finishWelcome('learn'),'book'));
   }
   function home(){
     portal.innerHTML=chrome('<header class="library-heading"><div class="library-brand">'+brand()+'</div>'+
@@ -650,7 +696,7 @@
         '<section class="profile-card"><span class="profile-avatar" id="profileAvatar">'+glyph('user')+'</span>'+
         '<div class="profile-copy"><h2 id="profileName"></h2><p class="profile-nickname" id="profileNickname" hidden></p><p id="profileEmail"></p></div><div class="profile-actions"></div></section>'+
       '<div class="settings-list"><button class="setting-row" data-plan><span>Studio Plus</span><small>Sample plan '+glyph('forward')+'</small></button>'+
-      supportLink('setting-row')+'</div>');
+      supportEntry()+'</div>');
     $('profileName').textContent=profile?.name??'Guest artist';
     const nickname=typeof profile?.nickname==='string'?profile.nickname.trim():'';
     $('profileNickname').textContent=nickname?'@'+nickname:'';
@@ -744,10 +790,10 @@
       '<button class="setting-row" id="settingsLessons"><span>Drawing controls and indicators</span>'+glyph('forward')+'</button>'+
       '<button class="setting-row" id="settingsProfile"><span>Profile &amp; account</span>'+glyph('forward')+'</button>'+
       '<button class="setting-row" data-plan><span>Studio Plus example</span>'+glyph('forward')+'</button>'+
-      supportLink('setting-row')+
+      supportEntry()+
       '<label class="setting-row"><span>Show Ko-fi reminders</span><input id="supportReminders" type="checkbox"></label>'+
       '<button class="setting-row" id="settingsLegal"><span>About &amp; legal</span>'+glyph('forward')+'</button>'+
-      '<div class="setting-row"><span>Version</span><small>1.15.58</small></div></div>');
+      '<div class="setting-row"><span>Version</span><small>1.15.59</small></div></div>');
     $('settingsBackup').onclick=()=>{backupFrom='settings';navigate('backup');};
     $('settingsShortcuts').onclick=()=>navigate('shortcutSettings');
     $('settingsFiles').onclick=showFileLocations;
@@ -1031,7 +1077,7 @@
   ];
   function legal(){
     portal.innerHTML=chrome('<div class="detail-back"></div>'+
-      heading('BLACKGATE OFFICIAL APPS','About &amp; legal','BlankCanvas 1.15.58 · Updated December 2026')+
+      heading('BLACKGATE OFFICIAL APPS','About &amp; legal','BlankCanvas 1.15.59 · Updated December 2026')+
       '<div class="legal-content"><section><h2>Special thanks to Rain (雨)</h2>'+
       '<p>'+artistThanks+'</p>'+
       artistSuggestions+'<p>'+artistProfile+'</p></section>'+
@@ -1061,6 +1107,7 @@
       navigate(item.dataset.route);
     };
     for(const item of portal.querySelectorAll('[data-plan]'))item.onclick=showPlan;
+    for(const item of portal.querySelectorAll('[data-support]'))item.onclick=showSupportWindow;
     fillPavilion();
     if(moveFocus)portal.querySelector('h1')?.focus({preventScroll:true});
     document.title='BlankCanvas';
