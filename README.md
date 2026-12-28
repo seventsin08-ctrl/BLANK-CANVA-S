@@ -33,6 +33,7 @@
 <p align="center">
   <a href="#download"><img src="https://img.shields.io/badge/GET_BlankCanvas-Android_APK-096DD0?style=for-the-badge&amp;logo=android&amp;logoColor=white&amp;labelColor=1C1C1E" alt="Get BlankCanvas" /></a>
   <a href="https://github.com/seventsin08-ctrl/BLANK-CANVA-S/releases"><img src="https://img.shields.io/badge/RELEASES-View_history-414144?style=for-the-badge&amp;logo=github&amp;logoColor=white&amp;labelColor=1C1C1E" alt="Release history" /></a>
+  <a href="https://ko-fi.com/blackgatesupport"><img src="docs/readme/ko-fi-support.svg" width="162" height="28" alt="Support BlankCanvas on Ko-fi" /></a>
 </p>
 
 <img src="docs/readme/downloads.svg" alt="02 — Get BlankCanvas" width="100%" />
@@ -48,8 +49,6 @@
 > **Stable 1.15.49 updates previous stable installs in place.** The 1.15.21 and 1.15.26 previews use a separate signing key. If you are switching between the preview and stable builds, export a studio backup and editable canvases to a folder outside the app and verify the backups before uninstalling. Uninstalling can erase saved artwork.
 
 Both APKs target Android 8.0 or newer. Open the APK on Android. If prompted, allow your file manager or browser to install apps from that source. [All releases and previous APKs](https://github.com/seventsin08-ctrl/BLANK-CANVA-S/releases)
-
-[Support BlankCanvas on Ko-fi](https://ko-fi.com/blackgatesupport)
 
 ## What's new
 
