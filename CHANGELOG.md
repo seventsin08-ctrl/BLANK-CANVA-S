@@ -1,5 +1,9 @@
 # BlankCanvas releases
 
+## 1.15.58
+
+- Matched the in-app Ko-fi logo to the GitHub badge’s blue circle, white cup, and red heart.
+
 ## 1.15.57
 
 - Renamed the donation link to **Support BlankCanvas on Ko-fi**.

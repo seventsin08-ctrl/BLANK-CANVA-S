@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="162" height="28" viewBox="0 0 162 28" role="img" aria-labelledby="title">
+  <title id="title">Support on Ko-fi</title>
+  <rect x=".5" y=".5" width="161" height="27" rx="6" fill="#17262e" stroke="#13bfe8"/>
+  <g transform="translate(8 2)">
+    <circle cx="12" cy="12" r="11.5" fill="#13bfe8"/>
+    <path d="M5 6.8h11.8a4.2 4.2 0 0 1 0 8.4h-.4v.6c0 1.2-.9 2.1-2.1 2.1H6.2c-1.2 0-2.1-.9-2.1-2.1V7.7c0-.5.4-.9.9-.9Z" fill="#fff" stroke="#171717" stroke-width=".9"/>
+    <path d="M16.4 9h.5a2 2 0 1 1 0 4h-.5Z" fill="#13bfe8" stroke="#171717" stroke-width=".8"/>
+    <path d="M10 15.4 7.4 13a1.83 1.83 0 0 1 2.6-2.6 1.83 1.83 0 0 1 2.6 2.6Z" fill="#ff5269"/>
+  </g>
+  <text x="39" y="18.5" fill="#f5fbff" font-family="DejaVu Sans,Arial,sans-serif" font-weight="700" font-size="12">Support on Ko-fi</text>
+</svg>
