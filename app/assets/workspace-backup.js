@@ -5,7 +5,8 @@ const workspacePreferenceValues={
   soundEnabled:['true','false'],galleryView:['covers','pages'],welcomeComplete:['yes','no'],
   appearanceMode:['system','light','dark'],uiAccent:['neutral','blue','violet','green','rose','amber'],
   glassStrength:['subtle','balanced','strong'],colorPaletteShape:['circle','triangle','box'],
-  colorPaletteSelectorEnabled:['yes','no'],floatingColorPaletteEnabled:['yes','no'],supportReminders:['yes','no']
+  colorPaletteSelectorEnabled:['yes','no'],floatingColorPaletteEnabled:['yes','no'],supportReminders:['yes','no'],
+  shareDashboardWallpaper:['yes','no']
 };
 const workspacePreferenceKeys=[...Object.keys(workspacePreferenceValues),
   'soundVolume','usageStats','localProfile','customBrushes','swatchPalettes','brushSizes','strokeStabilizer','lassoFillStabilizer',
@@ -21,7 +22,8 @@ function validateWorkspacePreferences(source){
   for(const key of workspacePreferenceKeys){
     if(!Object.hasOwn(source,key))continue;
     const raw=source[key];
-    if(typeof raw!=='string'||raw.length>1024*1024)throw Error('Invalid preference');
+    const limit=key==='dashboardWallpapers'?2*1024*1024:1024*1024;
+    if(typeof raw!=='string'||raw.length>limit)throw Error('Invalid preference');
     if(Object.hasOwn(workspacePreferenceValues,key)){
       if(!workspacePreferenceValues[key].includes(raw))throw Error('Invalid preference');
     }else{

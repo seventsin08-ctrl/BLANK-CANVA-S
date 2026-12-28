@@ -3,6 +3,9 @@ body.portal #header,body.portal #studio,body.portal #footer{display:none}
 .portal-layout{position:relative;isolation:isolate;display:grid;grid-template-columns:210px minmax(0,1fr);height:100%;min-height:0}
 .portal-wallpaper{position:absolute;inset:0;z-index:-1;pointer-events:none;overflow:hidden}
 .portal-wallpaper img,.wallpaper-preview img{width:100%;height:100%;object-fit:cover;opacity:calc(var(--wallpaper-visibility,.55) * .4)}
+.portal-wallpaper.solid-background,.wallpaper-preview.solid-background{
+  background-color:color-mix(in srgb,var(--background-color) calc(var(--wallpaper-visibility) * 45%),transparent)
+}
 .dark :is(.portal-wallpaper,.wallpaper-preview) img{opacity:calc(var(--wallpaper-visibility,.55) * .36)}
 #appPortal .portal-layout.has-wallpaper .portal-content{background:transparent}
 .has-wallpaper :is(.portal-heading p,.library-heading p,.portal-section > p){color:var(--ink)}
@@ -96,10 +99,15 @@ body.portal #header,body.portal #studio,body.portal #footer{display:none}
 .wallpaper-editor summary::after{content:"";width:8px;height:8px;flex:none;margin-right:4px;border:solid var(--muted);border-width:0 2px 2px 0;transform:rotate(45deg)}
 .wallpaper-editor[open] summary::after{transform:rotate(225deg)}
 .wallpaper-editor p{margin:0 0 10px;color:var(--muted);font-size:13px}
-.wallpaper-editor>label,.wallpaper-adjustments>label{display:block;margin:0 0 5px;font-weight:650}
+.wallpaper-editor>label:not(.setting-row),.wallpaper-adjustments>label,#wallpaperFramingRow>label{display:block;margin:0 0 5px;font-weight:650}
 .wallpaper-editor select{max-width:100%;min-height:44px;padding:6px 9px;border:1px solid var(--line);border-radius:9px;background:var(--surface)}
 .wallpaper-preview{height:clamp(82px,19vw,130px);margin:12px 0 8px;overflow:hidden;border:1px solid var(--line);border-radius:10px;background:var(--surface)}
 .wallpaper-editor #wallpaperStatus{margin-top:8px}
+.wallpaper-editor #wallpaperRequirements{line-height:1.55}
+.wallpaper-editor .setting-row{padding-inline:0}
+.wallpaper-editor .setting-row>span{min-width:0}
+.wallpaper-editor #wallpaperColor{width:44px;height:38px;flex:none;padding:3px;border:1px solid var(--line);border-radius:8px;background:var(--surface)}
+.wallpaper-editor #canvasBackgroundNote{margin-top:8px}
 .wallpaper-actions{display:flex;flex-wrap:wrap;gap:8px}
 .wallpaper-adjustments{margin-top:14px}
 .wallpaper-adjustments select{margin-bottom:12px}

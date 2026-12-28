@@ -157,6 +157,7 @@
     closeDialog();toggleTray(false);toggleWheel(false);setPanel(false);
     screen='studio';portal.hidden=true;
     scheduleSupportReminder();
+    applyDrawingBackgrounds();
     document.body.classList.remove('portal');
     refreshUI();
     requestAnimationFrame(()=>{onCanvasResize();cv.focus({preventScroll:true});});
@@ -747,22 +748,22 @@
       profile=next;navigate('profile');showToast('Profile saved on this device.');
     };
   }
-  function dashboardWallpaperFor(wallpapers,scope){
-    return Object.hasOwn(wallpapers,scope)?wallpapers[scope]:wallpapers.all;
-  }
   function paintDashboardWallpaper(layer,wallpaper){
     const img=layer.querySelector('img');
-    if(wallpaper){
+    if(wallpaper?.image){
       if(img.getAttribute('src')!==wallpaper.image)img.src=wallpaper.image;
       img.style.objectPosition=wallpaper.position;
-      layer.style.setProperty('--wallpaper-visibility',String(wallpaper.visibility/100));
     }else img.removeAttribute('src');
+    img.hidden=!wallpaper?.image;
+    layer.style.setProperty('--wallpaper-visibility',String((wallpaper?.visibility??0)/100));
+    layer.style.setProperty('--background-color',wallpaper?.color??'transparent');
+    layer.classList.toggle('solid-background',Boolean(wallpaper?.color));
     layer.hidden=!wallpaper;
   }
   function applyDashboardWallpaper(){
     const layout=portal.querySelector('.portal-layout');
     if(!layout)return;
-    const wallpaper=dashboardWallpaperFor(readDashboardWallpapers(),lastSection);
+    const wallpaper=dashboardBackgroundFor(readDashboardWallpapers(),lastSection);
     layout.classList.toggle('has-wallpaper',Boolean(wallpaper));
     paintDashboardWallpaper(layout.querySelector('.portal-wallpaper'),wallpaper);
   }
@@ -771,55 +772,86 @@
     const framing=$('wallpaperFraming'),visibility=$('wallpaperVisibility');
     const preview=$('wallpaperPreview'),status=$('wallpaperStatus');
     const imageButton=$('chooseWallpaper'),reset=$('resetWallpaper'),hide=$('hideWallpaper');
+    const colorButton=$('chooseBackgroundColor'),color=$('wallpaperColor'),share=$('shareDashboardWallpaper');
+    const controls=[scope,imageButton,reset,hide,colorButton,color,share,framing,visibility];
     function update(){
       const key=scope.value,prefs=readDashboardWallpapers();
       const own=Object.hasOwn(prefs,key)?prefs[key]:undefined;
-      const visible=dashboardWallpaperFor(prefs,key);
+      const isCanvas=key==='canvas',isDock=key==='docks';
+      const isPage=key!=='all'&&!isCanvas&&!isDock;
+      share.checked=activePref('shareDashboardWallpaper')==='yes';
+      const shared=isCanvas&&share.checked;
+      $('shareDashboardWallpaperRow').hidden=!isCanvas;
+      $('canvasBackgroundNote').hidden=!isCanvas;
+      const visible=dashboardBackgroundFor(prefs,key);
       paintDashboardWallpaper(preview,visible);
-      status.textContent=own===null?'Wallpaper hidden for this page.':own?'Custom wallpaper':
-        visible?'Using the default wallpaper.':'No wallpaper selected.';
-      $('wallpaperAdjustments').hidden=!own;
+      if(shared)status.textContent=visible?'Using the dashboard default.':'Choose a dashboard default to share.';
+      else if(own===null)status.textContent='Background hidden for this page.';
+      else if(own)status.textContent=own.image?'Custom wallpaper':'Custom solid color';
+      else if(visible)status.textContent='Using the dashboard default.';
+      else status.textContent=isDock?'Using the theme’s dock color.':'Using the theme background.';
+      $('wallpaperAdjustments').hidden=shared||!own;
+      $('wallpaperFramingRow').hidden=!own?.image;
+      $('wallpaperColorRow').hidden=shared||!own?.color;
       framing.value=own?.position??'center';
       visibility.value=own?.visibility??55;
+      color.value=own?.color??'#6688ad';
       $('wallpaperVisibilityValue').value=visibility.value+'%';
-      imageButton.textContent=own?'Replace image':'Choose image';
-      reset.textContent=key==='all'?'Remove wallpaper':'Use default wallpaper';
-      reset.hidden=own===undefined;
-      hide.hidden=key==='all'||own===null;
+      imageButton.textContent=own?.image?'Replace wallpaper':'Choose wallpaper';
+      imageButton.hidden=isDock||shared;
+      colorButton.hidden=shared||Boolean(own?.color);
+      $('wallpaperRequirements').hidden=isDock;
+      reset.textContent=isPage?'Use dashboard default':'Reset background';
+      reset.hidden=shared||own===undefined;
+      hide.hidden=!isPage||own===null;
       applyDashboardWallpaper();
     }
     function save(entry){
       if(!saveDashboardWallpaper(scope.value,entry)){
-        showToast('Could not save the wallpaper on this device.');
+        showToast('Could not save the background on this device.');
       }
       update();
     }
     scope.onchange=update;
     imageButton.onclick=()=>file.click();
+    share.onchange=()=>{
+      const value=share.checked?'yes':'no';
+      if(activePref('shareDashboardWallpaper',value)!==value)showToast('Could not save the sharing setting.');
+      update();
+    };
     file.onchange=async()=>{
       const selected=file.files[0];
       file.value='';
-      if(!selected)return;
-      scope.disabled=imageButton.disabled=reset.disabled=hide.disabled=framing.disabled=visibility.disabled=true;
+      if(!selected||scope.value==='docks'||scope.value==='canvas'&&share.checked)return;
+      for(const control of controls)control.disabled=true;
       status.textContent='Preparing image…';
       try{
         const image=await encodeDashboardWallpaper(selected);
         if(editor.isConnected){
-          const existing=dashboardWallpaperFor(readDashboardWallpapers(),scope.value);
+          const existing=dashboardBackgroundFor(readDashboardWallpapers(),scope.value);
           save({image,visibility:existing?.visibility??55,position:existing?.position??'center'});
         }
       }catch(error){
         if(editor.isConnected)showToast(error.message||'Could not open the image.');
       }finally{
         if(editor.isConnected){
-          scope.disabled=imageButton.disabled=reset.disabled=hide.disabled=framing.disabled=visibility.disabled=false;
+          for(const control of controls)control.disabled=false;
           update();
         }
       }
     };
+    colorButton.onclick=()=>{
+      save({color:color.value,visibility:Number(visibility.value)});
+      if(!color.parentElement.hidden)color.focus({preventScroll:true});
+    };
+    color.onchange=()=>save({color:color.value,visibility:Number(visibility.value)});
     reset.onclick=()=>save(undefined);
     hide.onclick=()=>save(null);
-    const editedWallpaper=()=>({...readDashboardWallpapers()[scope.value],visibility:Number(visibility.value),position:framing.value});
+    const editedWallpaper=()=>{
+      const current=readDashboardWallpapers()[scope.value];
+      return current?.image?{...current,visibility:Number(visibility.value),position:framing.value}:
+        {color:color.value,visibility:Number(visibility.value)};
+    };
     framing.onchange=visibility.onchange=()=>save(editedWallpaper());
     visibility.oninput=()=>{
       $('wallpaperVisibilityValue').value=visibility.value+'%';
@@ -848,7 +880,7 @@
     const floatingPaletteEnabled=activePref('floatingColorPaletteEnabled')!=='no';
     portal.innerHTML=chrome(heading('SETTINGS','Set up your workspace.','Choose how the app looks and review the controls.')+
       '<section class="appearance-card" aria-labelledby="appearanceHeading"><div class="appearance-heading">'+
-      '<div><h2 id="appearanceHeading">Appearance</h2><p>Choose a theme, accent color, glass strength, and wallpaper.</p></div></div>'+
+      '<div><h2 id="appearanceHeading">Appearance</h2><p>Choose a theme, accent color, glass strength, and backgrounds.</p></div></div>'+
       '<label class="setting-row"><span>Interface theme</span><select id="appearanceMode" aria-label="Interface theme">'+
       '<option value="system">System</option><option value="light">Light</option><option value="dark">OLED dark</option></select></label>'+
       '<fieldset class="appearance-palette"><legend>Accent color</legend><div class="appearance-swatches" id="appearanceAccents" role="radiogroup" aria-label="Accent color">'+
@@ -862,21 +894,29 @@
       '<label class="setting-row" id="colorPaletteShapeRow"><span>Color palette shape</span><select id="colorPaletteShape" aria-label="Color palette shape">'+
       '<option value="circle">Circle</option><option value="triangle">Triangle</option><option value="box">Box</option></select></label>'+
       '<label class="setting-row"><span>Floating color palette</span><input type="checkbox" id="floatingColorPaletteEnabled"></label>'+
-      '<details class="wallpaper-editor" id="dashboardWallpaperEditor"><summary>Dashboard wallpaper</summary>'+
-      '<p>Choose a default image or customize each page.</p>'+
+      '<details class="wallpaper-editor" id="dashboardWallpaperEditor"><summary>Colors and wallpapers</summary>'+
+      '<p>Choose a dashboard default or customize each surface.</p>'+
       '<label for="wallpaperScope">Apply to</label><select id="wallpaperScope">'+
-      '<option value="all">All pages (default)</option>'+
-      nav.map(([key,label])=>'<option value="'+key+'">'+label+'</option>').join('')+'</select>'+
+      '<option value="all">Dashboard default</option>'+
+      nav.map(([key,label])=>'<option value="'+key+'">'+label+'</option>').join('')+
+      '<option value="canvas">Canvas workspace</option><option value="docks">Drawing docks</option></select>'+
+      '<label class="setting-row" id="shareDashboardWallpaperRow" hidden><span>Share the dashboard default with canvas</span>'+
+      '<input type="checkbox" id="shareDashboardWallpaper"></label>'+
+      '<p id="canvasBackgroundNote" hidden>The workspace background shows around fixed-size paper.</p>'+
       '<div class="wallpaper-preview" id="wallpaperPreview" aria-hidden="true" hidden><img alt=""></div>'+
       '<p id="wallpaperStatus" role="status"></p>'+
+      '<p id="wallpaperRequirements"><strong>Wallpaper sizes</strong><br>Suggested: 1080 × 1920 px (portrait) or 1920 × 1080 px (landscape).<br>'+
+      'Accepted: up to 8,192 px per side, 32,000,000 pixels total, and 12 MiB (12,582,912 bytes).</p>'+
       '<input type="file" accept="image/*" id="wallpaperFile" hidden>'+
-      '<div class="wallpaper-actions"><button type="button" class="portal-button" id="chooseWallpaper">Choose image</button>'+
-      '<button type="button" class="portal-button" id="resetWallpaper" hidden>Use default wallpaper</button>'+
-      '<button type="button" class="portal-button subtle" id="hideWallpaper" hidden>Hide wallpaper on this page</button></div>'+
+      '<div class="wallpaper-actions"><button type="button" class="portal-button" id="chooseWallpaper">Choose wallpaper</button>'+
+      '<button type="button" class="portal-button" id="chooseBackgroundColor">Use solid color</button>'+
+      '<button type="button" class="portal-button" id="resetWallpaper" hidden>Reset background</button>'+
+      '<button type="button" class="portal-button subtle" id="hideWallpaper" hidden>Hide background on this page</button></div>'+
+      '<label class="setting-row" id="wallpaperColorRow" hidden><span>Background color</span><input id="wallpaperColor" type="color" value="#6688ad"></label>'+
       '<div class="wallpaper-adjustments" id="wallpaperAdjustments" hidden>'+
-      '<label for="wallpaperFraming">Image position</label><select id="wallpaperFraming">'+
+      '<div id="wallpaperFramingRow"><label for="wallpaperFraming">Image position</label><select id="wallpaperFraming">'+
       '<option value="center">Center</option><option value="top">Top</option><option value="bottom">Bottom</option>'+
-      '<option value="left">Left</option><option value="right">Right</option></select>'+
+      '<option value="left">Left</option><option value="right">Right</option></select></div>'+
       '<label for="wallpaperVisibility">Visibility <output id="wallpaperVisibilityValue" for="wallpaperVisibility"></output></label>'+
       '<input type="range" id="wallpaperVisibility" min="0" max="100"></div></details></section>'+
       '<div class="settings-list"><button class="setting-row" id="settingsBackup"><span>Backup &amp; restore</span>'+glyph('forward')+'</button>'+
@@ -897,7 +937,7 @@
       supportEntry()+
       '<label class="setting-row"><span>Show Ko-fi reminders</span><input id="supportReminders" type="checkbox"></label>'+
       '<button class="setting-row" id="settingsLegal"><span>About &amp; legal</span>'+glyph('forward')+'</button>'+
-      '<div class="setting-row"><span>Version</span><small>1.15.60</small></div></div>');
+      '<div class="setting-row"><span>Version</span><small>1.15.61</small></div></div>');
     setupWallpaperSettings();
     $('settingsBackup').onclick=()=>{backupFrom='settings';navigate('backup');};
     $('settingsShortcuts').onclick=()=>navigate('shortcutSettings');
@@ -1183,7 +1223,7 @@
   ];
   function legal(){
     portal.innerHTML=chrome('<div class="detail-back"></div>'+
-      heading('BLACKGATE OFFICIAL APPS','About &amp; legal','BlankCanvas 1.15.60 · Updated December 2026')+
+      heading('BLACKGATE OFFICIAL APPS','About &amp; legal','BlankCanvas 1.15.61 · Updated December 2026')+
       '<div class="legal-content"><section><h2>Special thanks to Rain (雨)</h2>'+
       '<p>'+artistThanks+'</p>'+
       artistSuggestions+'<p>'+artistProfile+'</p></section>'+

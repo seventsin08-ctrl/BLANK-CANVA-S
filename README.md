@@ -53,7 +53,9 @@ Both APKs target Android 8.0 or newer. Open the APK on Android. If prompted, all
 
 BlankCanvas has a dedicated Ko-fi welcome screen and a dismissible support window. With **Show Ko-fi reminders** enabled in Settings, the window can appear once before noon and once after noon on Sketchbooks.
 
-Use **Settings → Appearance → Dashboard wallpaper** to set one image across the dashboard or customize Home, Learn, Progress, Profile, and Settings individually. Adjust visibility and framing for each wallpaper. Studio backups include the images and settings.
+Use **Settings → Appearance → Colors and wallpapers** to choose a solid color or wallpaper for each dashboard page and the canvas workspace. The workspace background sits around fixed-size paper, and you can share the dashboard default with it. Drawing docks have their own solid color tint. Studio backups include these settings.
+
+Wallpaper files may be up to 8,192 px per side, 32,000,000 pixels total, and 12 MiB (12,582,912 bytes). Try 1080 × 1920 px in portrait or 1920 × 1080 px in landscape.
 
 ## What's new
 

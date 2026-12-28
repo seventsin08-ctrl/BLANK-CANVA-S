@@ -1,5 +1,10 @@
 # BlankCanvas releases
 
+## 1.15.61
+
+- Added solid colors and wallpapers for dashboard pages and the canvas workspace, with optional sharing of the dashboard default.
+- Added a solid color tint for drawing docks and displayed the exact wallpaper import limits in Settings.
+
 ## 1.15.60
 
 - Extended the sliding, accent-tinted glass highlight to dashboard navigation and styled the dashboard controls to match.

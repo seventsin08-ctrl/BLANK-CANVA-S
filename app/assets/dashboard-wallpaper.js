@@ -1,17 +1,20 @@
 'use strict';
 
-const dashboardWallpaperScopes=['all','home','learn','stats','profile','settings'];
+const dashboardWallpaperScopes=['all','home','learn','stats','profile','settings','canvas','docks'];
 const dashboardWallpaperPositions=['center','top','bottom','left','right'];
 const dashboardWallpaperLimit=150*1024;
+const wallpaperMaxSide=8192;
+const wallpaperMaxPixels=32_000_000;
+const wallpaperMaxFileBytes=12*1024*1024;
 let dashboardWallpaperRaw,dashboardWallpaperCache;
 
 function validDashboardWallpapers(value){
   return value!==null&&typeof value==='object'&&!Array.isArray(value)&&Object.entries(value).every(([key,entry])=>
     dashboardWallpaperScopes.includes(key)&&(entry===null?key!=='all':
-      entry&&typeof entry==='object'&&typeof entry.image==='string'&&
-      entry.image.length<=dashboardWallpaperLimit&&/^data:image\/(webp|jpeg);base64,[A-Za-z0-9+/]+={0,2}$/.test(entry.image)&&
-      Number.isInteger(entry.visibility)&&entry.visibility>=0&&entry.visibility<=100&&
-      dashboardWallpaperPositions.includes(entry.position)));
+      entry&&typeof entry==='object'&&Number.isInteger(entry.visibility)&&entry.visibility>=0&&entry.visibility<=100&&
+      (typeof entry.color==='string'?/^#[a-f0-9]{6}$/i.test(entry.color)&&entry.image===undefined:
+        key!=='docks'&&typeof entry.image==='string'&&entry.image.length<=dashboardWallpaperLimit&&
+        /^data:image\/(webp|jpeg);base64,[A-Za-z0-9+/]+={0,2}$/.test(entry.image)&&dashboardWallpaperPositions.includes(entry.position))));
 }
 
 function readDashboardWallpapers(){
@@ -39,16 +42,57 @@ function saveDashboardWallpaper(scope,entry){
   return true;
 }
 
+function dashboardBackgroundFor(wallpapers,scope){
+  if(scope==='canvas')return activePref('shareDashboardWallpaper')==='yes'?wallpapers.all:wallpapers.canvas;
+  if(scope==='docks')return wallpapers.docks;
+  return Object.hasOwn(wallpapers,scope)?wallpapers[scope]:wallpapers.all;
+}
+
+function applyDrawingBackgrounds(){
+  const backgrounds=readDashboardWallpapers();
+  const canvasBackground=dashboardBackgroundFor(backgrounds,'canvas');
+  const workspace=$('workspace');
+  if(canvasBackground){
+    workspace.dataset.canvasBackground=canvasBackground.image?'wallpaper':'color';
+    workspace.style.setProperty('--workspace-background-strength',canvasBackground.visibility*.5+'%');
+    if(canvasBackground.image){
+      workspace.style.setProperty('--workspace-wallpaper','url("'+canvasBackground.image+'")');
+      workspace.style.setProperty('--workspace-wallpaper-position',canvasBackground.position);
+      workspace.style.removeProperty('--workspace-color');
+    }else{
+      workspace.style.setProperty('--workspace-color',canvasBackground.color);
+      workspace.style.removeProperty('--workspace-wallpaper');
+      workspace.style.removeProperty('--workspace-wallpaper-position');
+    }
+  }else{
+    delete workspace.dataset.canvasBackground;
+    for(const name of ['--workspace-background-strength','--workspace-wallpaper','--workspace-wallpaper-position','--workspace-color']){
+      workspace.style.removeProperty(name);
+    }
+  }
+  const studio=$('studio'),dockBackground=backgrounds.docks;
+  studio.toggleAttribute('data-dock-tint',Boolean(dockBackground));
+  if(dockBackground){
+    studio.style.setProperty('--dock-tint',dockBackground.color);
+    studio.style.setProperty('--dock-tint-strength',dockBackground.visibility*.42+'%');
+  }else{
+    studio.style.removeProperty('--dock-tint');
+    studio.style.removeProperty('--dock-tint-strength');
+  }
+}
+
 async function encodeDashboardWallpaper(file){
   if(file.type&&!file.type.startsWith('image/'))throw Error('Choose an image file.');
-  if(file.size>12*1024*1024)throw Error('Choose an image under 12 MB.');
+  if(file.size>wallpaperMaxFileBytes)throw Error('Wallpaper files must be 12 MiB (12,582,912 bytes) or smaller.');
   const url=URL.createObjectURL(file);
   try{
     const image=new Image();
     image.src=url;
     try{await image.decode();}catch{throw Error('This image could not be opened.');}
     const width=image.naturalWidth,height=image.naturalHeight;
-    if(!width||!height||width*height>32_000_000)throw Error('Choose an image under 32 megapixels.');
+    if(!width||!height||width>wallpaperMaxSide||height>wallpaperMaxSide||width*height>wallpaperMaxPixels){
+      throw Error('Use an image up to 8,192 px per side and 32,000,000 pixels total.');
+    }
     const canvas=makeBuffer(1,1),context=canvas.getContext('2d');
     for(const [size,quality] of [[1440,.8],[1100,.72],[800,.66],[560,.62]]){
       const scale=Math.min(1,size/Math.max(width,height));
