@@ -209,6 +209,13 @@ let guardedBitmap,guardedMask;
 function drawGuardedOp(g,op){
   const {guard:{alpha,mask},...edit}=op;
   if(alpha&&(edit.brush==='eraser'||edit.type==='erase-mask'))return;
+  if(alpha&&!mask&&edit.type==='stroke'){
+    // Source-atop changes the color only where the layer already has pixels.
+    g.save();g.globalCompositeOperation='source-atop';
+    drawOp(g,edit);
+    g.restore();
+    return;
+  }
   const m=g.getTransform(),w=g.canvas.width,h=g.canvas.height;
   const patch=operationPatch(edit);
   const [left,top,right,bottom]=patch?transformedBounds(patch,[m.a,m.b,m.c,m.d,m.e,m.f]):[0,0,w,h];

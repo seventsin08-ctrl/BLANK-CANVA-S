@@ -739,17 +739,24 @@ function blendStrokeCoverage(g,bitmap,op,alpha,patch){
   g.restore();
 }
 const strokeCoverageBitmap=makeBuffer(1,1);
-function strokeRasterPatch(op,raster,width,height){
-  const bounds=strokeArea(op);
+function strokeRasterPatches(op,bounds,raster,width,height){
   const placements=[bounds];
   if(op.mirror)placements.push(transformedBounds(bounds,[-1,0,0,1,op.mirrorWidth??PAPER.width,0]));
   for(const matrix of op.copies??[])placements.push(transformedBounds(bounds,matrix));
-  let x=width,y=height,right=0,bottom=0;
+  const patches=[];
   for(const placement of placements){
     const [left,top,endX,endY]=transformedBounds(placement,raster);
-    if(endX<0||endY<0||left>width||top>height)continue;
-    x=Math.min(x,Math.max(0,Math.floor(left)-2));y=Math.min(y,Math.max(0,Math.floor(top)-2));
-    right=Math.max(right,Math.min(width,Math.ceil(endX)+2));bottom=Math.max(bottom,Math.min(height,Math.ceil(endY)+2));
+    const x=Math.max(0,Math.floor(left)-2),y=Math.max(0,Math.floor(top)-2);
+    const w=Math.min(width,Math.ceil(endX)+2)-x,h=Math.min(height,Math.ceil(endY)+2)-y;
+    if(w>0&&h>0)patches.push([x,y,w,h]);
+  }
+  return patches;
+}
+function strokeRasterPatch(op,raster,width,height){
+  let x=width,y=height,right=0,bottom=0;
+  for(const [left,top,w,h] of strokeRasterPatches(op,strokeArea(op),raster,width,height)){
+    x=Math.min(x,left);y=Math.min(y,top);
+    right=Math.max(right,left+w);bottom=Math.max(bottom,top+h);
   }
   if(right>x&&bottom>y)return [x,y,right-x,bottom-y];
 }
@@ -798,34 +805,35 @@ const paperStacks=[],viewStacks=[],overflowStack=makeBuffer(1,1);
 const paperBlendLayers=new Map(),viewBlendLayers=new Map(),activeViewLayer=new Map();
 let cachedView;
 const liveTipBuffer=makeBuffer(1,1),liveCoverageLayer=makeBuffer(1,1);
-let cachedTip;
-function syncLiveTip(tip,draft,op,points,stableLimit,tipPoints,configure,w,h,reset){
-  const {a,d,e,f}=draft.getContext('2d').getTransform();
-  const raster=[a,0,0,d,e,f];
-  const pad=op.size*3+4;
-  const last=cachedTip;
-  if(reset||last?.draft!==draft||last.op!==op){
-    resetContext(tip,w,h);tip.drawImage(draft,0,0);
-  }else{
-    const [l,t,r,b]=last.bounds;
-    const added=stableLimit>last.count?strokeSampleBounds(points,Math.max(0,last.count-1),pad,stableLimit):last.bounds;
-    const bounds=[Math.min(l,added[0]),Math.min(t,added[1]),Math.max(r,added[2]),Math.max(b,added[3])];
-    const placements=[bounds];
-    if(op.mirror)placements.push(transformedBounds(bounds,[-1,0,0,1,op.mirrorWidth??PAPER.width,0]));
-    for(const matrix of op.copies??[])placements.push(transformedBounds(bounds,matrix));
-    tip.setTransform(1,0,0,1,0,0);
-    for(const placement of placements){
-      const [left,top,right,bottom]=transformedBounds(placement,raster);
-      if(right<-2||bottom<-2||left>w+2||top>h+2)continue;
-      const x=Math.max(0,Math.floor(left)-2),y=Math.max(0,Math.floor(top)-2);
-      const patchWidth=Math.min(w,Math.ceil(right)+2)-x,patchHeight=Math.min(h,Math.ceil(bottom)+2)-y;
-      if(patchWidth<=0||patchHeight<=0)continue;
-      tip.clearRect(x,y,patchWidth,patchHeight);
-      tip.drawImage(draft,x,y,patchWidth,patchHeight,x,y,patchWidth,patchHeight);
-    }
+let cachedLiveStroke;
+function syncStrokeRaster(target,source,w,h,patches,overlay){
+  if(!patches||target.width!==w||target.height!==h){
+    if(target.width!==w||target.height!==h){target.width=w;target.height=h;}
+    const g=target.getContext('2d');
+    resetContext(g,w,h);g.drawImage(source,0,0);
+    overlay?.(g);
+    return g;
   }
-  cachedTip={draft,op,count:stableLimit,bounds:strokeSampleBounds(tipPoints,0,pad)};
-  configure(tip);
+  const g=target.getContext('2d');
+  g.setTransform(1,0,0,1,0,0);
+  for(const patch of patches){
+    const [x,y,width,height]=patch;
+    g.clearRect(x,y,width,height);
+    g.drawImage(source,x,y,width,height,x,y,width,height);
+    overlay?.(g,patch);
+  }
+  return g;
+}
+function liveStrokePoints(drawing,points,tail){
+  if(!tail.length&&!drawing?.liveSamples)return points;
+  // Extend the stable prefix once per sample and replace only the uncommitted tail.
+  if(drawing.liveSamples?.source!==points)drawing.liveSamples={source:points,points:[],count:0};
+  const samples=drawing.liveSamples;
+  samples.points.length=points.length+tail.length;
+  for(let i=samples.count;i<points.length;i++)samples.points[i]=points[i];
+  for(let i=0;i<tail.length;i++)samples.points[points.length+i]=tail[i];
+  samples.count=points.length;
+  return samples.points;
 }
 function sameSignature(a,b){
   return a?.length===b.length&&b.every((value,i)=>value===a[i]);
@@ -915,6 +923,8 @@ function layerBuffer(layer,raster,signature,configure,w,h,crop,draft){
 function layerImage(layer,raster,signature,configure,w,h,draft,pending,crop){
   const buffer=layerBuffer(layer,raster,signature,configure,w,h,crop,draft);
   if(!pending)return buffer;
+  const guarded=pending.guard;
+  if(guarded?.alpha&&pending.type==='stroke'&&pending.brush==='eraser')return buffer;
   const resized=draft.width!==w||draft.height!==h;
   if(resized){draft.width=w;draft.height=h;}
   const g=draft.getContext('2d');
@@ -922,30 +932,33 @@ function layerImage(layer,raster,signature,configure,w,h,draft,pending,crop){
   const live=drawing?.realtime;
   const settings=drawing?.stabilizer;
   const forceFade=settings?.fade&&(settings.startFade||settings.endFade);
-  const fade=live&&forceFade;
   const tail=live?realtimeStrokeTail(pending.points,live.raw,live.viewScale):[];
   const profile=drawing?.speedTaper&&!forceFade?
     speedStrokeProfile(pending.points,tail,drawing.speedTaper,drawing.strokeViewScale,true):null;
+  // Force Fade depends on the final stroke length. Apply it at commit.
+  const points=profile?.points??liveStrokePoints(drawing,pending.points,tail);
   const penStyle=penStyleFor(pending.penStyle);
   const coverage=strokeCoverage(pending),hasCoverage=coverage!==undefined;
+  const alphaLock=Boolean(guarded?.alpha&&!guarded.mask);
+  const useOverlay=hasCoverage||alphaLock;
   const rounded=hasCoverage||pending.rounded&&pending.opacity===1&&(penStyle?.opacity??1)===1;
-  const incremental=!fade&&!pending.guard&&pending.type==='stroke'&&
+  const incremental=(!guarded||alphaLock)&&pending.type==='stroke'&&
     (rounded||penStyle?.stamp||pending.tip||pending.rough>0||texturedBrushes.includes(pending.brush));
-  const points=profile?.points??(tail.length?pending.points.concat(tail):pending.points);
+  const source=drawing?preview:pending;
+  const op=incremental&&guarded?{...pending,guard:undefined}:pending;
   const stableSamples=profile?.stableCount??pending.points?.length??0;
   // Keep the neighboring samples used to smooth the moving end of the path.
   const lookahead=rounded?roundedPenReach+1:0;
   const stableCount=rounded?Math.max(0,Math.floor((stableSamples-lookahead)/roundedPenBatch)*roundedPenBatch):stableSamples;
-  const stableLimit=incremental?Math.min(points.length,stableCount+lookahead):0;
-  const display=fade?fadeFinishedStroke(points,settings):points;
-  const reset=resized||!incremental||draft.pending!==pending||draft.base!==buffer||
+  const reset=resized||!incremental||draft.pending!==source||draft.alphaLock!==alphaLock||draft.base!==buffer||
     draft.baseSignature!==buffer.signature||draft.baseOps!==buffer.ops||
     draft.headSpan!==profile?.start||draft.texture?.normal.first>stableCount;
   if(reset){
-    if(cachedTip?.draft===draft)cachedTip=null;
+    if(cachedLiveStroke?.draft===draft)cachedLiveStroke=null;
     resetContext(g,w,h);
-    if(!incremental||!hasCoverage)g.drawImage(buffer,0,0);
-    draft.pending=incremental?pending:null;
+    if(!incremental||!useOverlay)g.drawImage(buffer,0,0);
+    draft.pending=incremental?source:null;
+    draft.alphaLock=alphaLock;
     draft.points=pending.points;
     draft.headSpan=profile?.start;
     draft.base=buffer;draft.baseSignature=buffer.signature;draft.baseOps=buffer.ops;
@@ -959,30 +972,49 @@ function layerImage(layer,raster,signature,configure,w,h,draft,pending,crop){
     const streams=[draft.texture.normal,draft.texture.mirror,...draft.texture.copies];
     if(draft.texture.normal.first<stableCount){
       for(const sample of streams)sample.end=stableCount;
-      drawOp(g,{...pending,points},draft.texture,crop,hasCoverage);
+      drawOp(g,{...op,points},draft.texture,crop,hasCoverage);
       for(const sample of streams){sample.first=stableCount;sample.end=undefined;}
     }
-  }else drawOp(g,{...pending,points:display},null,crop);
+  }else{
+    drawOp(g,{...op,points},null,crop);
+    return draft;
+  }
+  const last=cachedLiveStroke?.draft===draft?cachedLiveStroke:null;
+  const pad=op.size*3+4;
+  const tipStart=Math.max(0,stableCount-(lookahead||1));
+  const hasTip=points.length>stableCount;
+  let patches;
+  if(last){
+    const {a,b,c,d,e,f}=g.getTransform();
+    const damage=strokeSampleBounds(points,Math.min(Math.max(0,last.count-1),tipStart),pad);
+    if(last.tipBounds){
+      const [left,top,right,bottom]=last.tipBounds;
+      damage[0]=Math.min(damage[0],left);damage[1]=Math.min(damage[1],top);
+      damage[2]=Math.max(damage[2],right);damage[3]=Math.max(damage[3],bottom);
+    }
+    patches=strokeRasterPatches(op,damage,[a,b,c,d,e,f],w,h);
+  }
   let bitmap=draft;
-  if(incremental&&points.length>stableCount){
+  let tipBounds;
+  if(hasTip){
     // Restore the previous tip and the new stable samples before drawing the moving tip.
-    const resizedTip=liveTipBuffer.width!==w||liveTipBuffer.height!==h;
-    if(resizedTip){liveTipBuffer.width=w;liveTipBuffer.height=h;}
-    const tip=liveTipBuffer.getContext('2d');
-    const tipStart=Math.max(0,stableCount-(lookahead||1));
+    const tip=syncStrokeRaster(liveTipBuffer,draft,w,h,last?.tipBounds?patches:null);
     const tipPoints=points.slice(tipStart);
-    syncLiveTip(tip,draft,pending,points,stableLimit,tipPoints,configure,w,h,resizedTip);
+    tipBounds=strokeSampleBounds(tipPoints,0,pad);
+    configure(tip);
     const clone=sample=>({first:stableCount-tipStart,random:sample.random.clone()});
     const {normal,mirror,copies}=draft.texture;
-    drawOp(tip,{...pending,points:tipPoints},
+    drawOp(tip,{...op,points:tipPoints},
       {normal:clone(normal),mirror:clone(mirror),copies:copies.map(clone)},null,hasCoverage);
     bitmap=liveTipBuffer;
   }
-  if(!incremental||!hasCoverage)return bitmap;
-  if(liveCoverageLayer.width!==w||liveCoverageLayer.height!==h){liveCoverageLayer.width=w;liveCoverageLayer.height=h;}
-  const composed=liveCoverageLayer.getContext('2d');
-  resetContext(composed,w,h);composed.drawImage(buffer,0,0);
-  blendStrokeCoverage(composed,bitmap,pending,coverage);
+  cachedLiveStroke={draft,count:stableCount,tipBounds};
+  if(!useOverlay)return bitmap;
+  syncStrokeRaster(liveCoverageLayer,buffer,w,h,patches,(composed,patch)=>{
+    if(alphaLock)composed.globalCompositeOperation='source-atop';
+    blendStrokeCoverage(composed,bitmap,op,coverage??1,patch);
+    composed.globalCompositeOperation='source-over';
+  });
   return liveCoverageLayer;
 }
 function stackImage(stack,layers,raster,background){

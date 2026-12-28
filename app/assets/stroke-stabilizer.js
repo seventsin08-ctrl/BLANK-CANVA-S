@@ -377,6 +377,9 @@ function showStrokeStabilizer(){
   const fields=document.createElement('div');fields.className='stroke-settings';
   const speedNote=document.createElement('p');speedNote.className='stroke-settings-note';
   speedNote.textContent='Slow strokes keep their width. Fast flicks start fine and end in a point as you draw.';
+  const fadeNote=document.createElement('p');fadeNote.className='stroke-settings-note';
+  fadeNote.textContent='Force Fade shapes the ends when you lift your pen or finger.';
+  fadeLengths.append(fadeNote);
   fields.append(formField('Set for current brush',scope),summary,formField('Speed taper',speedTaper),speedNote,
     strengthRow,formField('Method',method),pathHint,
     formField('Legacy Stabilization',legacy),formField('Force Fade',fade),fadeLengths);

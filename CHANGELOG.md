@@ -1,5 +1,10 @@
 # BlankCanvas releases
 
+## 1.15.63
+
+- Made long Watercolor, Pastel, and custom brush strokes render incrementally. Force Fade applies the chosen taper when you lift your pen or finger.
+- Updated only the changed area for translucent strokes and eraser previews. Brush strokes on alpha-locked layers use canvas compositing to avoid per-frame pixel readback.
+
 ## 1.15.62
 
 - Added the Black Gate website and Facebook page to Profile and About & legal.
