@@ -44,7 +44,7 @@
 | Release channel | Get the app |
 | --- | --- |
 | **Stable** — recommended for existing users | [Download stable APK](https://github.com/seventsin08-ctrl/BLANK-CANVA-S/releases/latest/download/BlankCanvas.apk) · [Release notes](https://github.com/seventsin08-ctrl/BLANK-CANVA-S/releases/latest) |
-| **1.15.64 Preview** — drawing performance update | [Download signed APK](https://github.com/seventsin08-ctrl/BLANK-CANVA-S/raw/refs/heads/preview/1.15.64/release/BlankCanvas-1.15.64-Preview.apk) · [Preview changes](https://github.com/seventsin08-ctrl/BLANK-CANVA-S/tree/preview/1.15.64#whats-new) |
+| **1.15.65 Preview** — zoom performance update | [Download signed APK](https://github.com/seventsin08-ctrl/BLANK-CANVA-S/raw/refs/heads/preview/1.15.65/release/BlankCanvas-1.15.65-Preview.apk) · [Preview changes](https://github.com/seventsin08-ctrl/BLANK-CANVA-S/tree/preview/1.15.65#whats-new) |
 | **1.15.21 Preview** — different signing key | [Read warning and download](https://github.com/seventsin08-ctrl/BLANK-CANVA-S/releases/tag/v1.15.21-preview) |
 
 > [!WARNING]
@@ -53,6 +53,8 @@
 Both APKs target Android 8.0 or newer. Open the APK on Android. If prompted, allow your file manager or browser to install apps from that source. [All releases and previous APKs](https://github.com/seventsin08-ctrl/BLANK-CANVA-S/releases)
 
 ## What's new
+
+**1.15.65 Preview** reduces stalls during pinch, pan, and wheel zoom. It updates 1.15.64 Preview in place. [Studio screenshot](https://github.com/seventsin08-ctrl/BLANK-CANVA-S/blob/preview/1.15.65/docs/screenshots/releases/1.15.65.jpg)
 
 **1.15.64 Preview** reduces drawing stalls with selections and layer blend modes. It updates the 1.15.63 Preview in place and can run alongside Stable. [Studio screenshot](https://github.com/seventsin08-ctrl/BLANK-CANVA-S/blob/preview/1.15.64/docs/screenshots/releases/1.15.64.jpg)
 
