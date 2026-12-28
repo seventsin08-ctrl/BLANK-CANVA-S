@@ -1,5 +1,10 @@
 # BlankCanvas releases
 
+## 1.15.65
+
+- Reuse cached artwork during pinch, pan, and wheel zoom. When the view exposes uncached areas, draw a lightweight preview and restore full display quality once movement settles.
+- Reuse committed pen paths across zoom levels, skip offscreen grid marks, and cache selection shading while the canvas moves.
+
 ## 1.15.64
 
 - Render brush and eraser strokes inside selections incrementally, with no pixel readback on each move. Cache the selection overlay while the canvas view stays still.

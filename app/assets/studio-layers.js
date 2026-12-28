@@ -417,20 +417,29 @@ function clearLayerMask(){
   if(!project.selectionMask)return;
   history();delete project.selectionMask;changed();refreshLayers();
 }
-function drawLayerMask(g,mask,image,pos){
+function drawLayerMask(g,mask,image,pos,tinted=false){
   const {x,y,w,h}=mask;
   g.save();transform(g,dpr,pos);
   if(project.surface==='fixed')clipToPaper(g,canvasPaper().width,canvasPaper().height);
-  g.globalAlpha=.27;g.filter='brightness(.38)';g.drawImage(image,x,y,w,h);
+  g.globalAlpha=.27;
+  if(!tinted)g.filter='brightness(.38)';
+  g.drawImage(image,x,y,w,h);
   g.restore();
 }
-let layerMaskOverlay;
+let layerMaskOverlay,layerMaskTint;
 function paintLayerMask(g){
   const mask=project.selectionMask,image=mask&&getBitmap(mask.src);
-  if(!image?.naturalWidth){layerMaskOverlay=null;return;}
+  if(!image?.naturalWidth){layerMaskOverlay=layerMaskTint=null;return;}
   const pos=position();
-  if(gesture?.type==='pinch'||gesture?.type==='pan'||viewAnimating){
-    drawLayerMask(g,mask,image,pos);
+  if(canvasViewIsMoving()){
+    if(layerMaskTint?.source!==image){
+      const scale=Math.min(1,Math.sqrt(240000/(image.naturalWidth*image.naturalHeight)));
+      const w=Math.max(1,Math.round(image.naturalWidth*scale)),h=Math.max(1,Math.round(image.naturalHeight*scale));
+      layerMaskTint=makeBuffer(w,h);layerMaskTint.source=image;
+      const tint=layerMaskTint.getContext('2d');
+      tint.filter='brightness(.38)';tint.drawImage(image,0,0,w,h);
+    }
+    drawLayerMask(g,mask,layerMaskTint,pos,true);
     return;
   }
   const {width,height}=g.canvas,paper=canvasPaper();

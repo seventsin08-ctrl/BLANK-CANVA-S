@@ -73,7 +73,7 @@ function gridDirections(mode,paper,center){
   }
   return [];
 }
-function drawPrecisionGuides(c,rect){
+function drawPrecisionGuides(c,rect,visible=rect){
   const [left,top,right,bottom]=rect,paper=canvasPaper(),settings=project.precision;
   const mode=project.guide,{spacing,ruler,angle,margin}=settings,center=drawingCenter(),{x,y}=center;
   const {width:w,height:h}=paper,gridInk=settings.rulerColor+'45',rulerInk=settings.rulerColor+'a0';
@@ -81,16 +81,19 @@ function drawPrecisionGuides(c,rect){
   const step=spacing*Math.max(1,Math.ceil(Math.max(right-left,bottom-top)/spacing/100));
   c.save();
   if(mode==='grid'||mode==='dots'){
+    // Keep the paper's original spacing, but skip marks outside the current view.
+    const x0=Math.max(left,visible[0]-3),y0=Math.max(top,visible[1]-3);
+    const x1=Math.min(right,visible[2]+3),y1=Math.min(bottom,visible[3]+3);
     if(mode==='dots'){
       c.beginPath();
-      for(let u=Math.ceil(left/step)*step;u<=right;u+=step)
-        for(let v=Math.ceil(top/step)*step;v<=bottom;v+=step){
+      for(let u=Math.ceil(x0/step)*step;u<=x1;u+=step)
+        for(let v=Math.ceil(y0/step)*step;v<=y1;v+=step){
           c.moveTo(u+1.9,v);c.arc(u,v,1.9,0,Math.PI*2);
         }
       c.fillStyle=gridInk;c.fill();
     }else{
-      for(let u=Math.ceil(left/step)*step;u<=right;u+=step)segment(c,u,top,u,bottom,gridInk);
-      for(let v=Math.ceil(top/step)*step;v<=bottom;v+=step)segment(c,left,v,right,v,gridInk);
+      for(let u=Math.ceil(x0/step)*step;u<=x1;u+=step)segment(c,u,top,u,bottom,gridInk);
+      for(let v=Math.ceil(y0/step)*step;v<=y1;v+=step)segment(c,left,v,right,v,gridInk);
     }
   }else if(mode==='iso'){
     for(const slope of [-1/Math.sqrt(3),1/Math.sqrt(3)]){

@@ -194,6 +194,7 @@ let database, loaded=false, draftProject=true;
 const sessionProjects=new Map();
 const reduceMotion=matchMedia('(prefers-reduced-motion: reduce)');
 let viewAnimation=0, viewAnimating=false;
+let viewSettleTimer, viewIndicatorPending=false;
 let viewFlipX=1,viewFlipY=1;
 const canvasPaper=()=>project.paper??PAPER;
 let retainedView=null;
@@ -214,6 +215,10 @@ const preferredBrushSize=key=>clamp(brushSizes[key]??configBrush(key).size,1,bru
 const clamp = (n, min, max) => Math.min(max,Math.max(min,n));
 const viewCenter = () => ({x:width/2,y:height/2});
 const position = () => ({scale:fit*zoom,x:width/2+panX,y:height/2+panY,angle:rotation});
+function canvasViewIsMoving(){
+  return viewAnimating||viewSettleTimer!==undefined||gesture?.type==='pan'||
+    gesture?.type==='pinch'&&!gesture.canTap&&!gesture.completed;
+}
 function toPaper(local) {
   const pos=position();
   const cos=Math.cos(pos.angle),sin=Math.sin(pos.angle);
@@ -404,6 +409,14 @@ function openStorage(){
 function saveCanvasView(){
   if(draftProject||!cv.clientWidth||!cv.clientHeight)return;
   activePref('canvasView:'+project.id,JSON.stringify({center:toPaper(viewCenter()),zoom,rotation}));
+}
+function waitForCanvasView(){
+  clearTimeout(viewSettleTimer);
+  viewSettleTimer=setTimeout(()=>{
+    if(gesture&&!gesture.completed||viewAnimating){waitForCanvasView();return;}
+    viewSettleTimer=undefined;
+    saveCanvasView();invalidate();
+  },140);
 }
 function loadCanvasView(){
   retainedView=null;
@@ -637,6 +650,32 @@ function strokeShape(g,op,points,texture,paths={},coverage=false) {
   }
   g.restore();
 }
+const strokePathCache=new Map();
+let strokePathSamples=0;
+function pathsForStroke(op,coverage){
+  const count=op.points.length;
+  if(count<3||count>4096||op.points===preview?.points||op.tip||op.rough>0||
+    texturedBrushes.includes(op.brush)||penStyleFor(op.penStyle)?.stamp)return {};
+  const cached=strokePathCache.get(op);
+  if(cached){
+    strokePathCache.delete(op);
+    if(cached.points===op.points&&cached.count===count&&cached.coverage===coverage){
+      strokePathCache.set(op,cached);
+      return cached.paths;
+    }
+    strokePathSamples-=cached.count;
+  }
+  // Keep only a bounded number of committed pen paths to reuse across raster scales.
+  while(strokePathCache.size>=512||strokePathSamples+count>24000){
+    const oldest=strokePathCache.keys().next().value;
+    strokePathSamples-=strokePathCache.get(oldest).count;
+    strokePathCache.delete(oldest);
+  }
+  const paths={};
+  strokePathCache.set(op,{points:op.points,count,coverage,paths});
+  strokePathSamples+=count;
+  return paths;
+}
 function drawOp(g,op,texture,crop,coverage=false){
   if(op.guard){drawGuardedOp(g,op);return;}
   if(op.type==='effect-guide'){
@@ -681,7 +720,7 @@ function drawOp(g,op,texture,crop,coverage=false){
   }
   const alpha=strokeCoverage(op);
   if(alpha!==undefined&&!coverage){drawStrokeCoverage(g,op,alpha,crop);return;}
-  const paths={};
+  const paths=op.type==='stroke'&&!texture?pathsForStroke(op,coverage):{};
   const drawPath=sample=>op.type==='special'?drawSpecialPen(g,op):strokeShape(g,op,op.points,sample,paths,coverage);
   // Incremental brushes still advance each texture sequence through every sample.
   const bounds=crop&&!texture&&op.type==='stroke'&&op.copies?.length?strokeArea(op):null;
@@ -793,8 +832,9 @@ function invalidate(){
   requestAnimationFrame(()=>{
     drawPending=false;
     if(!document.body.classList.contains('portal')){
+      if(viewIndicatorPending)updateViewIndicator();
       paint();
-      if(!$('inspector').inert&&!gesture)queueLayerThumbnails();
+      if(!$('inspector').inert&&!gesture&&!canvasViewIsMoving())queueLayerThumbnails();
     }
   });
 }
@@ -805,7 +845,7 @@ function makeBuffer(w=PAPER.width,h=PAPER.height){
 const paperDraft=makeBuffer(1,1), screenDraft=makeBuffer(1,1),overflowBuffer=makeBuffer(1,1);
 const paperStacks=[],viewStacks=[],overflowStack=makeBuffer(1,1);
 const paperBlendLayers=new Map(),viewBlendLayers=new Map(),activeViewLayer=new Map();
-let cachedView;
+let cachedView,paperRasterState;
 const liveTipBuffer=makeBuffer(1,1),liveCoverageLayer=makeBuffer(1,1);
 let cachedLiveStroke;
 function syncStrokeRaster(target,source,w,h,patches,overlay){
@@ -1200,21 +1240,26 @@ function drawPaperLayers(g,includePreview=true,background){
   drawCachedLayers(g,{width:w,height:h,configure,signature:[paper.width,paper.height],
     stacks:paperStacks,buffers:paperLayers,active:activePaperLayer,blended:paperBlendLayers,draft:paperDraft},
     bitmap=>g.drawImage(bitmap,0,0,paper.width,paper.height),includePreview?preview:null,background);
+  paperRasterState=[project,project.revised,paper.width,paper.height,lighterCanvas];
 }
-function drawViewportLayers(g,bounds,pixelated,scale,background){
+function drawViewportLayers(g,bounds,pixelated,scale,background,moving){
   const [left,top,right,bottom]=bounds,paper=canvasPaper();
   const desired=pixelated?1:scale;
   const cached=cachedView;
-  if(!cached||cached.pixelated!==pixelated||desired>cached.desired*1.45||desired<cached.desired/1.7||
-    left<cached.crop[0]||top<cached.crop[1]||right>cached.crop[2]||bottom>cached.crop[3]){
-    // A margin around the viewport lets small pans and rotations reuse the same raster.
-    const dx=(right-left)*.28,dy=(bottom-top)*.28;
+  const covers=cached&&left>=cached.crop[0]&&top>=cached.crop[1]&&right<=cached.crop[2]&&bottom<=cached.crop[3];
+  // Scale the existing pixels while navigating. New regions use a broad, lighter raster.
+  const needsDetail=!moving&&cached&&(cached.navigation||cached.pixelated!==pixelated||
+    desired>cached.desired*1.45||desired<cached.desired/1.7);
+  if(!covers||needsDetail){
+    const margin=moving?.85:.28;
+    const dx=(right-left)*margin,dy=(bottom-top)*margin;
     const x=Math.floor(left-dx),y=Math.floor(top-dy);
     const w=Math.ceil(right+dx)-x,h=Math.ceil(bottom+dy)-y;
-    const ratio=Math.min(desired,4096/Math.max(w,h),Math.sqrt((pixelated?2300000:canvasRasterBudget())/(w*h)));
+    const budget=moving?(lighterCanvas?150000:320000):pixelated?2300000:canvasRasterBudget();
+    const ratio=Math.min(desired,4096/Math.max(w,h),Math.sqrt(budget/(w*h)));
     const width=Math.max(1,Math.floor(w*ratio)),height=Math.max(1,Math.floor(h*ratio));
     const sx=width/w,sy=height/h;
-    cachedView={x,y,w,h,width,height,desired,pixelated,crop:[x,y,x+w,y+h],
+    cachedView={x,y,w,h,width,height,desired,pixelated,navigation:moving,crop:[x,y,x+w,y+h],
       configure:target=>target.setTransform(sx,0,0,sy,-x*sx,-y*sy)};
   }
   const {x,y,w,h}=cachedView;
@@ -1226,11 +1271,12 @@ const paperBackdrop=makeBuffer(1,1),paperComposite=makeBuffer(1,1),viewComposite
 function clipToPaper(g,w,h){
   g.beginPath();g.rect(0,0,w,h);g.clip();
 }
-function paintPaper(g,rect,fixed,shadow,pos,paper,guides){
+function paintPaper(g,rect,fixed,shadow,pos,paper,guides,bounds){
   const [left,top,right,bottom]=rect;
   g.fillStyle=paper;
   if(shadow){
-    g.shadowColor='#00000055';g.shadowOffsetY=5*pos.scale*dpr;g.shadowBlur=18*pos.scale*dpr;
+    const depth=Math.min(1,pos.scale)*dpr;
+    g.shadowColor='#00000055';g.shadowOffsetY=5*depth;g.shadowBlur=18*depth;
   }
   g.fillRect(left,top,right-left,bottom-top);
   g.shadowColor='transparent';
@@ -1238,7 +1284,7 @@ function paintPaper(g,rect,fixed,shadow,pos,paper,guides){
   if(guides){
     g.save();
     if(fixed)clipToPaper(g,right,bottom);
-    drawPrecisionGuides(g,rect);
+    drawPrecisionGuides(g,rect,bounds);
     g.restore();
   }
 }
@@ -1257,8 +1303,9 @@ function paintArtwork(g,showGuides){
   const settingsPaper=canvasPaper();
   const hasPattern=[settingsPaper.texture,settingsPaper.preview].some(value=>value&&value!=='off');
   const uniform=guides||hasPattern?undefined:paper;
-  const shadow=!lighterCanvas&&fixed&&(bounds[0]<0||bounds[1]<0||bounds[2]>paperWidth||bounds[3]>paperHeight);
-  const viewMoving=gesture?.type==='pinch'||gesture?.type==='pan'||viewAnimating;
+  const viewMoving=g===ctx&&canvasViewIsMoving();
+  const shadow=!viewMoving&&!lighterCanvas&&fixed&&
+    (bounds[0]<0||bounds[1]<0||bounds[2]>paperWidth||bounds[3]>paperHeight);
   g.save();
   if(showGuides&&!viewMoving&&(guides||hasPattern||shadow)){
     const signature=[cv.width,cv.height,width,height,dpr,pos.x,pos.y,pos.scale,pos.angle,
@@ -1269,23 +1316,24 @@ function paintArtwork(g,showGuides){
       }
       const backdrop=paperBackdrop.getContext('2d');
       resetContext(backdrop,cv.width,cv.height);transform(backdrop,dpr,pos);
-      paintPaper(backdrop,rect,fixed,shadow,pos,paper,guides);
+      paintPaper(backdrop,rect,fixed,shadow,pos,paper,guides,bounds);
       paperBackdrop.signature=signature;
     }
     g.drawImage(paperBackdrop,0,0);
     transform(g,dpr,pos);
   }else{
     transform(g,dpr,pos);
-    paintPaper(g,rect,fixed,shadow,pos,paper,guides);
+    paintPaper(g,rect,fixed,shadow,pos,paper,guides,bounds);
   }
   if(fixed)clipToPaper(g,paperWidth,paperHeight);
   const pixelated=project.precision.pixels&&pos.scale*dpr>1;
   g.imageSmoothingEnabled=!pixelated;
-  if(fixed&&!pixelated&&(gesture?.type==='pinch'||gesture?.type==='pan'||paperWidth*paperHeight<=2300000&&zoom<=2)){
+  const paperReady=viewMoving&&sameSignature(paperRasterState,[project,project.revised,paperWidth,paperHeight,lighterCanvas]);
+  if(fixed&&!pixelated&&(viewMoving?paperReady:paperWidth*paperHeight<=2300000&&zoom<=2)){
     drawPaperLayers(g,true,uniform);
   }else{
     const pixelBounds=[Math.floor(bounds[0]),Math.floor(bounds[1]),Math.ceil(bounds[2]),Math.ceil(bounds[3])];
-    drawViewportLayers(g,pixelBounds,pixelated,pos.scale*dpr,uniform);
+    drawViewportLayers(g,pixelBounds,pixelated,pos.scale*dpr,uniform,viewMoving);
   }
   if(showGuides&&gesture?.measureEnd)paintMeasure(g,gesture.start,gesture.measureEnd);
   g.restore();
@@ -1351,11 +1399,14 @@ function cancelGesture(keepTouches=false){
   clearRegion();
 }
 function updateViewIndicator(){
+  viewIndicatorPending=false;
   const degrees=Math.round(rotation*180/Math.PI);
-  const percent=Math.round(100*zoom)+'%',angle=$('zoomAngle');
-  $('zoomPercent').textContent=percent;
-  angle.hidden=!degrees;angle.textContent=degrees?degrees+'°':'';
-  $('zoomReadout').setAttribute('aria-label','Fit canvas, zoom '+percent+(degrees?', rotation '+degrees+'°':''));
+  const percent=Math.round(100*zoom)+'%',angle=$('zoomAngle'),percentage=$('zoomPercent');
+  const angleText=degrees?degrees+'°':'';
+  if(percentage.textContent===percent&&angle.textContent===angleText)return;
+  percentage.textContent=percent;
+  angle.hidden=!degrees;angle.textContent=angleText;
+  $('zoomReadout').setAttribute('aria-label','Fit canvas, zoom '+percent+(degrees?', rotation '+angleText:''));
 }
 function zoomAt(point,factor,destination=point,turn=0){
   const paper=toPaper(point);
@@ -1363,7 +1414,7 @@ function zoomAt(point,factor,destination=point,turn=0){
   rotation=Math.atan2(Math.sin(rotation+turn),Math.cos(rotation+turn));
   const after=toScreen(paper);
   panX+=destination.x-after.x;panY+=destination.y-after.y;
-  updateViewIndicator();invalidate();
+  viewIndicatorPending=true;invalidate();
 }
 function stepZoom(factor){
   interruptColorPicking();
@@ -1373,7 +1424,7 @@ function stepZoom(factor){
     const t=reduceMotion.matches?1:clamp((now-start)/160,0,1);
     viewAnimating=t<1;
     zoomAt(viewCenter(),(from+(target-from)*(1-(1-t)**3))/zoom);
-    if(t<1)requestAnimationFrame(frame);else saveCanvasView();
+    if(t<1)requestAnimationFrame(frame);else waitForCanvasView();
   }
   frame(start);
 }
@@ -1387,8 +1438,8 @@ function resetView(animated=false){
     viewAnimating=t<1;
     const remaining=(1-t)**3;
     zoom=1+(start.zoom-1)*remaining;rotation=start.rotation*remaining;
-    panX=start.panX*remaining;panY=start.panY*remaining;updateViewIndicator();invalidate();
-    if(t<1)requestAnimationFrame(frame);else if(animated)saveCanvasView();
+    panX=start.panX*remaining;panY=start.panY*remaining;viewIndicatorPending=true;invalidate();
+    if(t<1)requestAnimationFrame(frame);else if(animated)waitForCanvasView();
   }
   frame(start.time);
 }
@@ -1654,7 +1705,7 @@ cv.addEventListener('pointermove',event=>{
     if(touchPoints.size===2&&!gesture.canTap){
       const next=pinchInfo(), last=gesture.pinch??next;
       zoomAt(last,next.d/last.d,next,next.angle-last.angle);
-      gesture.pinch=next;invalidate();
+      gesture.pinch=next;
     }
     return;
   }
@@ -1733,7 +1784,7 @@ function finishPointer(event,canceled=false) {
     gesture.canTap=false;
     if(touchPoints.size===2)gesture.pinch=pinchInfo();
     if(touchPoints.size===0){
-      gesture=null;saveCanvasView();invalidate();
+      gesture=null;waitForCanvasView();invalidate();
     }
     return;
   }
@@ -1835,7 +1886,7 @@ function finishPointer(event,canceled=false) {
       history();layer.ops=editLayerOps(layer,[preview]);changed();studioSound.play('sketch');
     }
   }
-  if(gesture.type==='pan')saveCanvasView();
+  if(gesture.type==='pan')waitForCanvasView();
   gesture=null; preview=null; invalidate();
 }
 cv.addEventListener('pointerup',event=>finishPointer(event));
@@ -1845,7 +1896,7 @@ cv.addEventListener('contextmenu',event=>event.preventDefault());
 cv.addEventListener('wheel',event=>{
   interruptColorPicking();
   event.preventDefault();viewAnimation++;viewAnimating=false;
-  zoomAt(localPoint(event),Math.exp(-clamp(event.deltaY,-120,120)*.004));saveCanvasView();
+  zoomAt(localPoint(event),Math.exp(-clamp(event.deltaY,-120,120)*.004));waitForCanvasView();
 },{passive:false});
 
 function button(label,action,symbol,cls='dialog-action') {
@@ -2322,10 +2373,12 @@ function refreshUI(){
 
 function activateCanvas(next,draft=false){
   saveCanvasView();
+  clearTimeout(viewSettleTimer);viewSettleTimer=undefined;
   cancelGesture();showReference(false);
   for(const cache of [views,paperLayers,activePaperLayer,activeViewLayer,paperBlendLayers,viewBlendLayers,imageCache])cache.clear();
   resetRasterUndo();
-  viewStacks.length=0;paperStacks.length=0;cachedView=null;
+  strokePathCache.clear();strokePathSamples=0;
+  viewStacks.length=0;paperStacks.length=0;cachedView=paperRasterState=null;
   for(const composite of [paperComposite,viewComposite]){
     composite.signature=null;composite.prefixRaster=null;
   }
