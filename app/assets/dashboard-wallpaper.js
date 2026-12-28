@@ -7,6 +7,7 @@ const wallpaperMaxSide=8192;
 const wallpaperMaxPixels=32_000_000;
 const wallpaperMaxFileBytes=12*1024*1024;
 let dashboardWallpaperRaw,dashboardWallpaperCache;
+let appliedCanvasBackground,appliedDockBackground;
 
 function validDashboardWallpapers(value){
   return value!==null&&typeof value==='object'&&!Array.isArray(value)&&Object.entries(value).every(([key,entry])=>
@@ -50,7 +51,27 @@ function dashboardBackgroundFor(wallpapers,scope){
 
 function applyDrawingBackgrounds(){
   const backgrounds=readDashboardWallpapers();
-  const canvasBackground=dashboardBackgroundFor(backgrounds,'canvas');
+  const canvasBackground=dashboardBackgroundFor(backgrounds,'canvas')??undefined;
+  const dockBackground=backgrounds.docks??undefined;
+  if(canvasBackground!==appliedCanvasBackground){
+    appliedCanvasBackground=canvasBackground;
+    applyCanvasBackground(canvasBackground);
+  }
+  if(dockBackground!==appliedDockBackground){
+    appliedDockBackground=dockBackground;
+    const studio=$('studio');
+    studio.toggleAttribute('data-dock-tint',Boolean(dockBackground));
+    if(dockBackground){
+      studio.style.setProperty('--dock-tint',dockBackground.color);
+      studio.style.setProperty('--dock-tint-strength',dockBackground.visibility*.42+'%');
+    }else{
+      studio.style.removeProperty('--dock-tint');
+      studio.style.removeProperty('--dock-tint-strength');
+    }
+  }
+}
+
+function applyCanvasBackground(canvasBackground){
   const workspace=$('workspace');
   if(canvasBackground){
     workspace.dataset.canvasBackground=canvasBackground.image?'wallpaper':'color';
@@ -69,15 +90,6 @@ function applyDrawingBackgrounds(){
     for(const name of ['--workspace-background-strength','--workspace-wallpaper','--workspace-wallpaper-position','--workspace-color']){
       workspace.style.removeProperty(name);
     }
-  }
-  const studio=$('studio'),dockBackground=backgrounds.docks;
-  studio.toggleAttribute('data-dock-tint',Boolean(dockBackground));
-  if(dockBackground){
-    studio.style.setProperty('--dock-tint',dockBackground.color);
-    studio.style.setProperty('--dock-tint-strength',dockBackground.visibility*.42+'%');
-  }else{
-    studio.style.removeProperty('--dock-tint');
-    studio.style.removeProperty('--dock-tint-strength');
   }
 }
 

@@ -48,7 +48,10 @@
 <template id="supportLogo">
   <img class="support-logo" src="vendor/ko-fi.svg" width="24" height="24" alt="">
 </template>
-<section id="appPortal" aria-label="BlankCanvas home" hidden></section>
+<section id="appPortal" aria-label="BlankCanvas home" hidden>
+  <div class="portal-wallpaper" id="portalWallpaper" aria-hidden="true" hidden><img alt=""></div>
+  <div id="portalScreen"></div>
+</section>
 <div id="launchMotion" popover="manual" aria-hidden="true" inert hidden>
   <canvas id="launchCurl" aria-hidden="true"></canvas>
 </div>

@@ -57,6 +57,8 @@ Use **Settings → Appearance → Colors and wallpapers** to choose a solid colo
 
 Wallpaper files may be up to 8,192 px per side, 32,000,000 pixels total, and 12 MiB (12,582,912 bytes). Try 1080 × 1920 px in portrait or 1920 × 1080 px in landscape.
 
+Open **Profile → Black Gate** to find the [Black Gate website](https://blackgate-p6k1.onrender.com/) and [Facebook page](https://www.facebook.com/profile.php?id=61597055002432).
+
 ## What's new
 
 **1.15.49 stable** opens the eyedropper magnifier after a two-second hold. [Release notes](https://github.com/seventsin08-ctrl/BLANK-CANVA-S/releases/tag/v1.15.49)

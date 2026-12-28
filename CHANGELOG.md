@@ -1,5 +1,10 @@
 # BlankCanvas releases
 
+## 1.15.62
+
+- Added the Black Gate website and Facebook page to Profile and About & legal.
+- Reused the dashboard wallpaper across screens and stopped queued sketchbook thumbnails from rendering after leaving the gallery.
+
 ## 1.15.61
 
 - Added solid colors and wallpapers for dashboard pages and the canvas workspace, with optional sharing of the dashboard default.

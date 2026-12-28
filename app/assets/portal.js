@@ -1,12 +1,17 @@
 'use strict';
 
 (() => {
-  const portal = $('appPortal');
+  const appPortal=$('appPortal'),portal=$('portalScreen'),portalWallpaper=$('portalWallpaper');
+  const appliedWallpapers=new WeakMap();
   const mark = () => '<img src="'+$('projects').querySelector('img').getAttribute('src')+'" alt="">';
   const supportLogo=$('supportLogo').innerHTML.trim();
   const supportMessage='Your donation helps Black Gate bring you more BlankCanvas updates and make drawing better with every release.';
   const supportNote='BlankCanvas stays free for everyone. Donating is optional.';
   const supportUrl='https://ko-fi.com/blackgatesupport';
+  const blackGateAccounts=[
+    ['Black Gate website','https://blackgate-p6k1.onrender.com/'],
+    ['Black Gate on Facebook','https://www.facebook.com/profile.php?id=61597055002432']
+  ];
   const supportReminderGap=60*60*1000;
   const nav = [
     ['home','Home','home'], ['learn','Learn','book'], ['stats','Progress','chart'],
@@ -108,7 +113,7 @@
     scheduleSupportReminder();
   }
   function playSketchpadOpening(){
-    if(!curlContext||screen!=='home'||portal.hidden||!launchMotion.hidden||reduceMotion.matches)return;
+    if(!curlContext||screen!=='home'||appPortal.hidden||!launchMotion.hidden||reduceMotion.matches)return;
     // Start the fallback even if the WebView never paints the animation.
     launchTimer=setTimeout(stopSketchpadOpening,pageHold+pageDuration+1900);
     launchMotion.hidden=false;
@@ -144,7 +149,7 @@
     if(document.body.classList.contains('focus'))toggleFocus();
     screen=next;
     if(nav.some(([key])=>key===next))lastSection=next;
-    portal.hidden=false;
+    appPortal.hidden=false;
     document.body.classList.add('portal');
     render(moveFocus);
     scheduleSupportReminder();
@@ -155,7 +160,8 @@
     else if(draftProject)return;
     libraryObserver?.disconnect();
     closeDialog();toggleTray(false);toggleWheel(false);setPanel(false);
-    screen='studio';portal.hidden=true;
+    screen='studio';appPortal.hidden=true;
+    applyDashboardWallpaper();
     scheduleSupportReminder();
     applyDrawingBackgrounds();
     document.body.classList.remove('portal');
@@ -220,6 +226,10 @@
     return '<button type="button" class="setting-row support-entry" data-support>'+
       '<span>'+supportLogo+'Support BlankCanvas on Ko-fi</span>'+glyph('forward')+'</button>';
   }
+  function blackGateLinks(){
+    return '<div class="settings-list blackgate-links">'+blackGateAccounts.map(([label,url])=>
+      '<a class="setting-row" href="'+url+'" referrerpolicy="no-referrer"><span>'+label+'</span>'+glyph('forward')+'</a>').join('')+'</div>';
+  }
   function showSupportWindow(){
     const content=document.createElement('div');
     content.className='support-window';
@@ -275,8 +285,7 @@
   }
   function chrome(content){
     const currentIndex=nav.findIndex(([key])=>key===lastSection);
-    return '<div class="portal-layout"><div class="portal-wallpaper" aria-hidden="true" hidden><img alt=""></div>'+
-      '<aside class="portal-rail">'+brand()+
+    return '<div class="portal-layout"><aside class="portal-rail">'+brand()+
       '<nav aria-label="App navigation" style="--active-tab:'+currentIndex+'">'+nav.map(([key,label,icon])=>
         '<button type="button" data-route="'+key+'"'+(key===lastSection?' aria-current="page"':'')+'>'+glyph(icon)+'<span>'+label+'</span></button>'
       ).join('')+'</nav><button class="rail-plan" data-plan>'+glyph('cube')+'<span>Studio Plus</span></button></aside>'+
@@ -533,7 +542,10 @@
           observer.unobserve(entry.target);
           const canvas=entry.target.querySelector('canvas'),item=items.get(entry.target);
           items.delete(entry.target);
-          (window.requestIdleCallback??requestAnimationFrame)(()=>drawThumbnail(canvas,item),{timeout:500});
+          const stillOnGallery=()=>token===renderToken&&screen==='home';
+          (window.requestIdleCallback??requestAnimationFrame)(()=>{
+            if(stillOnGallery())drawThumbnail(canvas,item,stillOnGallery).catch(()=>{});
+          },{timeout:500});
         }
       },{root:portal.querySelector('.portal-content'),rootMargin:'60px'});
       const status=document.createElement('p');status.className='library-empty';
@@ -699,7 +711,8 @@
         '<section class="profile-card"><span class="profile-avatar" id="profileAvatar">'+glyph('user')+'</span>'+
         '<div class="profile-copy"><h2 id="profileName"></h2><p class="profile-nickname" id="profileNickname" hidden></p><p id="profileEmail"></p></div><div class="profile-actions"></div></section>'+
       '<div class="settings-list"><button class="setting-row" data-plan><span>Studio Plus</span><small>Sample plan '+glyph('forward')+'</small></button>'+
-      supportEntry()+'</div>');
+      supportEntry()+'</div>'+
+      '<section class="portal-section"><h2>Black Gate</h2>'+blackGateLinks()+'</section>');
     $('profileName').textContent=profile?.name??'Guest artist';
     const nickname=typeof profile?.nickname==='string'?profile.nickname.trim():'';
     $('profileNickname').textContent=nickname?'@'+nickname:'';
@@ -749,6 +762,8 @@
     };
   }
   function paintDashboardWallpaper(layer,wallpaper){
+    if(appliedWallpapers.get(layer)===wallpaper)return;
+    appliedWallpapers.set(layer,wallpaper);
     const img=layer.querySelector('img');
     if(wallpaper?.image){
       if(img.getAttribute('src')!==wallpaper.image)img.src=wallpaper.image;
@@ -762,10 +777,9 @@
   }
   function applyDashboardWallpaper(){
     const layout=portal.querySelector('.portal-layout');
-    if(!layout)return;
-    const wallpaper=dashboardBackgroundFor(readDashboardWallpapers(),lastSection);
-    layout.classList.toggle('has-wallpaper',Boolean(wallpaper));
-    paintDashboardWallpaper(layout.querySelector('.portal-wallpaper'),wallpaper);
+    const wallpaper=layout&&!appPortal.hidden?dashboardBackgroundFor(readDashboardWallpapers(),lastSection):undefined;
+    appPortal.classList.toggle('has-wallpaper',Boolean(wallpaper));
+    paintDashboardWallpaper(portalWallpaper,wallpaper);
   }
   function setupWallpaperSettings(){
     const editor=$('dashboardWallpaperEditor'),scope=$('wallpaperScope'),file=$('wallpaperFile');
@@ -859,7 +873,7 @@
       paintDashboardWallpaper(preview,wallpaper);
       const prefs=readDashboardWallpapers();
       if(scope.value==='settings'||scope.value==='all'&&!Object.hasOwn(prefs,'settings')){
-        paintDashboardWallpaper(portal.querySelector('.portal-wallpaper'),wallpaper);
+        paintDashboardWallpaper(portalWallpaper,wallpaper);
       }
     };
     update();
@@ -937,7 +951,7 @@
       supportEntry()+
       '<label class="setting-row"><span>Show Ko-fi reminders</span><input id="supportReminders" type="checkbox"></label>'+
       '<button class="setting-row" id="settingsLegal"><span>About &amp; legal</span>'+glyph('forward')+'</button>'+
-      '<div class="setting-row"><span>Version</span><small>1.15.61</small></div></div>');
+      '<div class="setting-row"><span>Version</span><small>1.15.62</small></div></div>');
     setupWallpaperSettings();
     $('settingsBackup').onclick=()=>{backupFrom='settings';navigate('backup');};
     $('settingsShortcuts').onclick=()=>navigate('shortcutSettings');
@@ -1208,7 +1222,7 @@
         [
           "Exports and external services",
           [
-            "Android’s file picker lets you choose where to save an export. If you select a cloud-backed location or share an exported file, that destination handles the file under its own terms. GitHub and the BlackGate website have their own privacy practices.",
+            "Android’s file picker lets you choose where to save an export. If you select a cloud-backed location or share an exported file, that destination handles the file under its own terms. GitHub, Facebook, and the Black Gate website have their own privacy practices.",
             "The Support BlankCanvas link opens Ko-fi in your browser. Ko-fi and your selected payment provider handle any payments you choose to make."
           ]
         ],
@@ -1223,8 +1237,9 @@
   ];
   function legal(){
     portal.innerHTML=chrome('<div class="detail-back"></div>'+
-      heading('BLACKGATE OFFICIAL APPS','About &amp; legal','BlankCanvas 1.15.61 · Updated December 2026')+
-      '<div class="legal-content"><section><h2>Special thanks to Rain (雨)</h2>'+
+      heading('BLACKGATE OFFICIAL APPS','About &amp; legal','BlankCanvas 1.15.62 · Updated December 2026')+
+      '<div class="legal-content"><section><h2>Black Gate</h2>'+blackGateLinks()+'</section>'+
+      '<section><h2>Special thanks to Rain (雨)</h2>'+
       '<p>'+artistThanks+'</p>'+
       artistSuggestions+'<p>'+artistProfile+'</p></section>'+
       legalSections.map(([title,sections])=>'<section><h2>'+title+'</h2>'+
@@ -1248,7 +1263,7 @@
     const previousTab=portal.querySelector('[data-route][aria-current]')?.dataset.route;
     const renderers={welcome,home,learn,lesson,stats:progress,profile:profilePage,account,settings,shortcutSettings,backup,legal,plan};
     renderers[screen]();
-    portal.setAttribute('data-screen',screen);
+    appPortal.setAttribute('data-screen',screen);
     for(const item of portal.querySelectorAll('[data-route]'))item.onclick=()=>{
       if(screen!==item.dataset.route)studioSound.play('navigation');
       navigate(item.dataset.route);

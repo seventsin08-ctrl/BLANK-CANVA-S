@@ -40,7 +40,7 @@ The Android app works offline and does not request Internet access. It does not 
 
 ### Exports and external services
 
-Android’s file picker lets you choose where to save an export. If you select a cloud-backed location or share an exported file, that destination handles the file under its own terms. GitHub and the BlackGate website have their own privacy practices.
+Android’s file picker lets you choose where to save an export. If you select a cloud-backed location or share an exported file, that destination handles the file under its own terms. GitHub, Facebook, and the Black Gate website have their own privacy practices.
 
 The Support BlankCanvas link opens Ko-fi in your browser. Ko-fi and your selected payment provider handle any payments you choose to make.
 

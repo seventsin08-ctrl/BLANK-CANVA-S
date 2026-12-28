@@ -2515,14 +2515,14 @@ function paintExportPaper(g,paper,configure,color,area,behind=false){
   g.restore();
 }
 const thumbnailBuffer=makeBuffer(1,1),thumbnailCache=new Map();
-async function drawThumbnail(canvas,item){
+async function drawThumbnail(canvas,item,stillVisible=()=>true){
   const key=item.id+':'+item.revised, cached=thumbnailCache.get(key);
   if(cached&&canvas.isConnected){
     canvas.width=cached.width;canvas.height=cached.height;canvas.getContext('2d').drawImage(cached,0,0);
     return;
   }
   await loadArtworkImages(item.layers.filter(layer=>layer.visible));
-  if(!canvas.isConnected)return;
+  if(!canvas.isConnected||!stillVisible())return;
   const bounds=exportBounds(item);
   const w=bounds[2]-bounds[0],h=bounds[3]-bounds[1],scale=280/Math.max(w,h);
   canvas.width=Math.ceil(w*scale);canvas.height=Math.ceil(h*scale);
