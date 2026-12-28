@@ -49,7 +49,7 @@
 
 Both APKs target Android 8.0 or newer. Open the APK on Android. If prompted, allow your file manager or browser to install apps from that source. [All releases and previous APKs](https://github.com/seventsin08-ctrl/BLANK-CANVA-S/releases)
 
-[Support Black Gate on Ko-fi](https://ko-fi.com/blackgatesupport)
+[Support BlankCanvas on Ko-fi](https://ko-fi.com/blackgatesupport)
 
 ## What's new
 
