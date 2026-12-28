@@ -202,7 +202,7 @@
   function appendActions(container,...buttons){portal.querySelector(container).append(...buttons);}
   function supportLink(className){
     return '<a class="support-link '+className+'" href="'+supportUrl+'" referrerpolicy="no-referrer">'+
-      '<span><img src="vendor/ko-fi.svg" width="22" height="22" alt="">Support Black Gate on Ko-fi</span>'+glyph('forward')+'</a>';
+      '<span><img src="vendor/ko-fi.svg" width="22" height="22" alt="">Support BlankCanvas on Ko-fi</span>'+glyph('forward')+'</a>';
   }
   function showSupportReminder(){
     if(document.hidden||$('dialog').open||$('supportReminder')||activePref('supportReminders')==='no')return;
@@ -747,7 +747,7 @@
       supportLink('setting-row')+
       '<label class="setting-row"><span>Show Ko-fi reminders</span><input id="supportReminders" type="checkbox"></label>'+
       '<button class="setting-row" id="settingsLegal"><span>About &amp; legal</span>'+glyph('forward')+'</button>'+
-      '<div class="setting-row"><span>Version</span><small>1.15.56</small></div></div>');
+      '<div class="setting-row"><span>Version</span><small>1.15.57</small></div></div>');
     $('settingsBackup').onclick=()=>{backupFrom='settings';navigate('backup');};
     $('settingsShortcuts').onclick=()=>navigate('shortcutSettings');
     $('settingsFiles').onclick=showFileLocations;
@@ -1017,7 +1017,7 @@
           "Exports and external services",
           [
             "Android’s file picker lets you choose where to save an export. If you select a cloud-backed location or share an exported file, that destination handles the file under its own terms. GitHub and the BlackGate website have their own privacy practices.",
-            "The Support Black Gate link opens Ko-fi in your browser. Ko-fi and your selected payment provider handle any payments you choose to make."
+            "The Support BlankCanvas link opens Ko-fi in your browser. Ko-fi and your selected payment provider handle any payments you choose to make."
           ]
         ],
         [
@@ -1031,7 +1031,7 @@
   ];
   function legal(){
     portal.innerHTML=chrome('<div class="detail-back"></div>'+
-      heading('BLACKGATE OFFICIAL APPS','About &amp; legal','BlankCanvas 1.15.56 · Updated December 2026')+
+      heading('BLACKGATE OFFICIAL APPS','About &amp; legal','BlankCanvas 1.15.57 · Updated December 2026')+
       '<div class="legal-content"><section><h2>Special thanks to Rain (雨)</h2>'+
       '<p>'+artistThanks+'</p>'+
       artistSuggestions+'<p>'+artistProfile+'</p></section>'+

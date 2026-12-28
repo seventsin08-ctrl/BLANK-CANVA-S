@@ -1,5 +1,9 @@
 # BlankCanvas releases
 
+## 1.15.57
+
+- Renamed the donation link to **Support BlankCanvas on Ko-fi**.
+
 ## 1.15.56
 
 - Added **Support Black Gate on Ko-fi** with the Ko-fi logo in Settings, Profile, and on the last welcome screen. The link opens in your browser.
