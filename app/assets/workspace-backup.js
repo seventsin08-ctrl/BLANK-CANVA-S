@@ -5,10 +5,10 @@ const workspacePreferenceValues={
   soundEnabled:['true','false'],galleryView:['covers','pages'],welcomeComplete:['yes','no'],
   appearanceMode:['system','light','dark'],uiAccent:['neutral','blue','violet','green','rose','amber'],
   glassStrength:['subtle','balanced','strong'],colorPaletteShape:['circle','triangle','box'],
-  colorPaletteSelectorEnabled:['yes','no'],floatingColorPaletteEnabled:['yes','no']
+  colorPaletteSelectorEnabled:['yes','no'],floatingColorPaletteEnabled:['yes','no'],supportReminders:['yes','no']
 };
 const workspacePreferenceKeys=[...Object.keys(workspacePreferenceValues),
-  'soundVolume','usageStats','localProfile','customBrushes','swatchPalettes','brushSizes','strokeStabilizer',
+  'soundVolume','usageStats','localProfile','customBrushes','swatchPalettes','brushSizes','strokeStabilizer','lassoFillStabilizer',
   'trayFavorites','focusShortcuts','focusPosition','referenceWindowPosition','colorPalettePosition','canvasOrder'];
 const validBackupId=value=>typeof value==='string'&&/^[a-z0-9:-]{1,140}$/i.test(value);
 const validCount=value=>Number.isSafeInteger(value)&&value>=0&&value<Number.MAX_SAFE_INTEGER;
@@ -46,6 +46,7 @@ function validateWorkspacePreferences(source){
           typeof palette.name==='string'&&palette.name.length<=36&&Array.isArray(palette.colors)&&palette.colors.every(validHex)),
         brushSizes:()=>plainRecord(value)&&Object.entries(value).every(([id,size])=>validBackupId(id)&&Number.isFinite(size)&&size>=1&&size<=240),
         strokeStabilizer:()=>validStrokePreferences(value),
+        lassoFillStabilizer:()=>validCount(value)&&value<=100,
         trayFavorites:()=>Array.isArray(value)&&value.every(id=>validBackupId(id)&&/^(brush|tool):/.test(id)),
         focusShortcuts:()=>Array.isArray(value)&&value.length<=focusShortcutLimit&&
           value.every(id=>validBackupId(id)&&/^(brush|tool|action):/.test(id)),

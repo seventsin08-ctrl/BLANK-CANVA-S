@@ -15,7 +15,10 @@
     {tag:'YOUR WORKSPACE',title:'Keep your ideas together.',body:'Organize your canvases in Sketchbooks and export editable backups to reopen later.',art:'workspace'}
   ];
   const artistUrl='https://www.tiktok.com/@rain_quill';
+  const supportUrl='https://ko-fi.com/blackgatesupport';
+  const supportReminderInterval=6*60*60*1000;
   const artistProfile='<a href="'+artistUrl+'">@rain_quill on TikTok</a>';
+  const artistThanks='Many BlankCanvas features started with your ideas. Thank you for testing the app and sharing your drawing workflow.';
   const artistSuggestions='<ol><li>Saved color palettes and an eyedropper</li><li>More brush staples</li><li>A fill bucket</li>'+
     '<li>Selection, movement, scaling, and skewing</li><li>Drawing, panning, and library performance</li></ol>';
   const lessons = [
@@ -126,6 +129,7 @@
         if(screen==='stats'||screen==='home')render();
       }
       backgroundSince=null;
+      if(screen==='home')showSupportReminder();
       if(!window.AndroidStudio)playSketchpadOpening();
     }
   });
@@ -137,6 +141,7 @@
     portal.hidden=false;
     document.body.classList.add('portal');
     render(moveFocus);
+    if(next==='home')showSupportReminder();
   }
   async function openStudio(next){
     if(!loaded)await studioReady;
@@ -195,6 +200,32 @@
     }
   }
   function appendActions(container,...buttons){portal.querySelector(container).append(...buttons);}
+  function supportLink(className){
+    return '<a class="support-link '+className+'" href="'+supportUrl+'" referrerpolicy="no-referrer">'+
+      '<span><img src="vendor/ko-fi.svg" width="22" height="22" alt="">Support Black Gate on Ko-fi</span>'+glyph('forward')+'</a>';
+  }
+  function showSupportReminder(){
+    if(document.hidden||$('dialog').open||$('supportReminder')||activePref('supportReminders')==='no')return;
+    const header=portal.querySelector('.library-heading');
+    if(!header)return;
+    const now=new Date(),today=dateKey(now);
+    const {day,count,lastAt}=read('supportReminderHistory',{});
+    const shownToday=day===today&&Number.isInteger(count)&&count>=0?count:0;
+    const elapsed=now.getTime()-lastAt;
+    if(shownToday>=2||elapsed>=0&&elapsed<supportReminderInterval)return;
+    if(!store('supportReminderHistory',{day:today,count:shownToday+1,lastAt:now.getTime()}))return;
+    const reminder=document.createElement('aside');
+    reminder.id='supportReminder';
+    reminder.className='support-reminder';
+    reminder.setAttribute('aria-label','Support reminder');
+    reminder.innerHTML=supportLink('portal-button');
+    reminder.querySelector('a').addEventListener('click',()=>{reminder.hidden=true;});
+    reminder.append(iconButton('Dismiss support reminder','close',()=>{
+      reminder.remove();
+      header.querySelector('.primary')?.focus({preventScroll:true});
+    }));
+    header.after(reminder);
+  }
   function brand(){
     return '<span class="portal-mark">'+mark()+'</span>';
   }
@@ -219,7 +250,7 @@
     const thanks=slide===0?'<section class="welcome-thanks" aria-labelledby="welcome-thanks-title">'+
       $('welcomeArtistPortrait').innerHTML+
       '<h2 id="welcome-thanks-title"><span aria-hidden="true">✨</span> Thank you, Rain (雨)! <span aria-hidden="true">✨</span></h2>'+
-      '<p>Your playtesting and five suggestions helped shape the drawing tools.</p>'+
+      '<p>'+artistThanks+'</p>'+
       '<a class="welcome-follow" href="'+artistUrl+'"><strong>Kindly follow her on TikTok!</strong><span>@rain_quill</span></a>'+
       '<details><summary>See Rain’s five suggestions'+glyph('chevron')+'</summary>'+artistSuggestions+'</details></section>':'';
     portal.innerHTML='<div class="welcome-page"><div class="welcome-top">'+brand()+
@@ -229,7 +260,8 @@
       '<div class="welcome-dots" aria-label="Welcome screens">'+slides.map((_,i)=>
         '<button type="button" aria-label="Welcome screen '+(i+1)+' of 5"'+(slide===i?' aria-current="step"':'')+
         ' data-slide="'+i+'"><span></span></button>').join('')+'</div>'+
-      '<div class="welcome-actions"></div></div><div class="welcome-visual">'+art(current.art)+'</div></div></div>';
+      '<div class="welcome-actions"></div>'+(slide===slides.length-1?supportLink('portal-button subtle'):'')+
+      '</div><div class="welcome-visual">'+art(current.art)+'</div></div></div>';
     $('skipWelcome').onclick=()=>finishWelcome();
     for(const dot of portal.querySelectorAll('[data-slide]'))dot.onclick=()=>changeSlide(Number(dot.dataset.slide));
     const visual=portal.querySelector('.welcome-visual');
@@ -617,7 +649,8 @@
     portal.innerHTML=chrome(heading('PROFILE & ACCOUNT','Your studio profile.','Your profile lives on this device alongside your projects.')+
         '<section class="profile-card"><span class="profile-avatar" id="profileAvatar">'+glyph('user')+'</span>'+
         '<div class="profile-copy"><h2 id="profileName"></h2><p class="profile-nickname" id="profileNickname" hidden></p><p id="profileEmail"></p></div><div class="profile-actions"></div></section>'+
-      '<div class="settings-list"><button class="setting-row" data-plan><span>Studio Plus</span><small>Sample plan '+glyph('forward')+'</small></button></div>');
+      '<div class="settings-list"><button class="setting-row" data-plan><span>Studio Plus</span><small>Sample plan '+glyph('forward')+'</small></button>'+
+      supportLink('setting-row')+'</div>');
     $('profileName').textContent=profile?.name??'Guest artist';
     const nickname=typeof profile?.nickname==='string'?profile.nickname.trim():'';
     $('profileNickname').textContent=nickname?'@'+nickname:'';
@@ -711,11 +744,22 @@
       '<button class="setting-row" id="settingsLessons"><span>Drawing controls and indicators</span>'+glyph('forward')+'</button>'+
       '<button class="setting-row" id="settingsProfile"><span>Profile &amp; account</span>'+glyph('forward')+'</button>'+
       '<button class="setting-row" data-plan><span>Studio Plus example</span>'+glyph('forward')+'</button>'+
+      supportLink('setting-row')+
+      '<label class="setting-row"><span>Show Ko-fi reminders</span><input id="supportReminders" type="checkbox"></label>'+
       '<button class="setting-row" id="settingsLegal"><span>About &amp; legal</span>'+glyph('forward')+'</button>'+
-      '<div class="setting-row"><span>Version</span><small>1.15.49</small></div></div>');
+      '<div class="setting-row"><span>Version</span><small>1.15.56</small></div></div>');
     $('settingsBackup').onclick=()=>{backupFrom='settings';navigate('backup');};
     $('settingsShortcuts').onclick=()=>navigate('shortcutSettings');
     $('settingsFiles').onclick=showFileLocations;
+    const supportControl=$('supportReminders');
+    supportControl.checked=activePref('supportReminders')!=='no';
+    supportControl.onchange=()=>{
+      const value=supportControl.checked?'yes':'no';
+      if(activePref('supportReminders',value)!==value){
+        supportControl.checked=activePref('supportReminders')!=='no';
+        showToast('Could not save your reminder setting.');
+      }
+    };
     const themeControl=$('appearanceMode'),glassControl=$('glassStrength');
     themeControl.value=appearanceMode;
     themeControl.onchange=()=>{
@@ -972,7 +1016,8 @@
         [
           "Exports and external services",
           [
-            "Android’s file picker lets you choose where to save an export. If you select a cloud-backed location or share an exported file, that destination handles the file under its own terms. GitHub and the BlackGate website have their own privacy practices."
+            "Android’s file picker lets you choose where to save an export. If you select a cloud-backed location or share an exported file, that destination handles the file under its own terms. GitHub and the BlackGate website have their own privacy practices.",
+            "The Support Black Gate link opens Ko-fi in your browser. Ko-fi and your selected payment provider handle any payments you choose to make."
           ]
         ],
         [
@@ -986,9 +1031,9 @@
   ];
   function legal(){
     portal.innerHTML=chrome('<div class="detail-back"></div>'+
-      heading('BLACKGATE OFFICIAL APPS','About &amp; legal','BlankCanvas 1.15.49 · Updated December 2026')+
+      heading('BLACKGATE OFFICIAL APPS','About &amp; legal','BlankCanvas 1.15.56 · Updated December 2026')+
       '<div class="legal-content"><section><h2>Special thanks to Rain (雨)</h2>'+
-      '<p>Thank you for testing BlankCanvas and sharing five suggestions from your drawing workflow.</p>'+
+      '<p>'+artistThanks+'</p>'+
       artistSuggestions+'<p>'+artistProfile+'</p></section>'+
       legalSections.map(([title,sections])=>'<section><h2>'+title+'</h2>'+
         sections.map(([heading,paragraphs])=>'<h3>'+heading+'</h3>'+paragraphs.map(p=>'<p>'+p+'</p>').join('')).join('')+'</section>').join('')+

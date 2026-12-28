@@ -198,15 +198,16 @@ function shapeOutline(g,shape,start,end){
   function ellipse(u,v,rx,ry){
     g.moveTo(x+(u+rx)*w,y+v*h);
     g.ellipse(x+u*w,y+v*h,rx*w,ry*h,0,0,Math.PI*2);
+    g.closePath();
   }
   g.beginPath();
   if(shape==='line'||shape==='arrow'){
     g.moveTo(start.x,start.y);g.lineTo(end.x,end.y);
     if(shape==='arrow'){
       const a=Math.atan2(end.y-start.y,end.x-start.x),r=Math.min(40,Math.hypot(w,h)*.28);
-      for(const d of [-.55,.55]){
-        g.moveTo(end.x,end.y);g.lineTo(end.x-r*Math.cos(a+d),end.y-r*Math.sin(a+d));
-      }
+      g.moveTo(end.x-r*Math.cos(a-.55),end.y-r*Math.sin(a-.55));
+      g.lineTo(end.x,end.y);
+      g.lineTo(end.x-r*Math.cos(a+.55),end.y-r*Math.sin(a+.55));
     }
   }else if(shape==='ellipse'||shape==='circle')ellipse(.5,.5,.5,.5);
   else if(shape==='hexagon')path([[.25,0],[.75,0],[1,.5],[.75,1],[.25,1],[0,.5]],true);
@@ -316,14 +317,20 @@ function showShapeTools(){
   const choices=document.createElement('div');choices.className='shape-choices';
   const smart=document.createElement('input');smart.type='checkbox';smart.checked=smartShapes;
   smart.onchange=()=>{smartShapes=smart.checked;activePref('smartShapes',smartShapes?'yes':'no');};
+  const previewScale=Math.min(devicePixelRatio||1,3);
+  const ink=getComputedStyle(document.documentElement).getPropertyValue('--ink').trim();
   for(const [shape,name] of Object.entries(shapeNames)){
-    const sample=document.createElement('canvas');sample.width=52;sample.height=37;
+    const sample=document.createElement('canvas');
+    sample.width=Math.round(52*previewScale);sample.height=Math.round(36*previewScale);
     sample.setAttribute('aria-hidden','true');
     const g=sample.getContext('2d');
-    g.strokeStyle=document.documentElement.classList.contains('dark')?'#fff':'#111';
+    g.scale(sample.width/52,sample.height/36);
+    g.strokeStyle=ink;
     g.lineWidth=1.6;g.lineCap='round';g.lineJoin='round';
-    shapeOutline(g,shape,{x:9,y:4},{x:shape==='circle'||shape==='square'?38:43,y:33});
-    const control=button(name,()=>{activeShape=shape;chooseTool('shape');},null,'shape-choice');
+    const halfWidth=shape==='circle'||shape==='square'?13:17;
+    shapeOutline(g,shape,{x:26-halfWidth,y:5},{x:26+halfWidth,y:31});
+    const control=button(name,null,null,'shape-choice');
+    bindSelectionTap(control,()=>{activeShape=shape;chooseTool('shape');});
     control.prepend(sample);setPressed(control,tool==='shape'&&activeShape===shape);choices.append(control);
   }
   dialog('Shapes & forms',[
@@ -492,7 +499,7 @@ function closeColorPicker(){
   $('trayColorPicker').setAttribute('aria-expanded','false');
 }
 function showColorPicker({value=color,apply:applyPaper,title:pickerTitle='Color wheel'}={}){
-  if(!applyPaper){closeDialog();toggleTray(false);toggleWheel(false);setPanel(false);}
+  if(!applyPaper){closeDialog();toggleTray(false);toggleWheel(false);setPanel(false);$('toast').hidden=true;}
   let [h,s,v]=hsbFromHex(value),alpha=applyPaper?1:opacity,mode='hsb',paperTab='wheel';
   const floating=!applyPaper&&activePref('floatingColorPaletteEnabled')!=='no';
   const closePicker=()=>floating?closeColorPicker():closeDialog();
@@ -504,7 +511,7 @@ function showColorPicker({value=color,apply:applyPaper,title:pickerTitle='Color 
   head.append(title,iconButton('Close color wheel','close',closePicker));
   const paletteStrip=document.createElement('div');paletteStrip.className='color-palette-strip';
   const paletteChips=palette.map((hex,index)=>{
-    const chip=button('',()=>{[h,s,v]=hsbFromHex(hex,h);render();},null,'color-palette-chip');
+    const chip=button('',()=>{[h,s,v]=hsbFromHex(hex,h);render();revealInlineControl(chip);},null,'color-palette-chip');
     const dot=document.createElement('i');dot.style.setProperty('--swatch',hex);
     chip.append(dot);chip.title=colorNames[index];chip.setAttribute('aria-label',colorNames[index]);
     paletteStrip.append(chip);return chip;
@@ -668,4 +675,5 @@ function showColorPicker({value=color,apply:applyPaper,title:pickerTitle='Color 
     else if(!$('referenceWindow').hidden)showReference(false);
   }else dialog(pickerTitle,[picker]);
   render();
+  revealInlineControl(paletteStrip.querySelector('.selected'));
 }

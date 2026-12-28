@@ -94,6 +94,18 @@ body.portal #header,body.portal #studio,body.portal #footer{display:none}
 .setting-row{display:flex;align-items:center;justify-content:space-between;gap:12px;text-align:left;width:100%;min-height:53px;padding:9px 15px;border-bottom:1px solid var(--line);font-weight:650}
 .setting-row small{display:flex;align-items:center;gap:8px}.setting-row:last-child{border-bottom:0}.setting-row button:hover,button.setting-row:hover{background:var(--desk)}
 .setting-row input{accent-color:var(--accent);width:19px;height:19px}
+.support-link{color:var(--ink);text-decoration:none}
+.support-link>span{display:flex;align-items:center;gap:9px;min-width:0}
+.support-link img{width:22px;height:22px;flex:none}
+.support-link>.ui-icon{flex:none}
+.support-link:hover{background:var(--desk)}
+.setting-row.support-link:focus-visible{outline-offset:-3px}
+.welcome-copy>.support-link{margin-top:8px}
+.support-reminder{display:flex;align-items:center;justify-content:space-between;gap:6px;margin:0 0 12px;padding:3px 5px 3px 8px;border:1px solid var(--line);border-radius:15px;background:var(--card)}
+.support-reminder .support-link{min-width:0;padding-inline:6px;background:transparent;border-color:transparent}
+.support-reminder .support-link:hover{background:var(--desk)}
+.support-reminder>button{flex:none}
+@media(prefers-reduced-motion:no-preference){.support-reminder{animation:motion-rise var(--motion-in) var(--motion-ease) both}}
 .profile-card{display:flex;align-items:center;gap:14px;border-radius:18px;border:1px solid var(--line);background:var(--card);padding:15px;max-width:660px}
 .profile-card h2{margin:0 0 5px;word-break:break-word}.profile-card p{word-break:break-word}
 .profile-avatar,.plan-emblem{display:grid;place-items:center;flex:none;width:57px;height:57px;border-radius:15px;background:var(--accent-bg);color:var(--accent)}
@@ -327,6 +339,7 @@ body.portal #header,body.portal #studio,body.portal #footer{display:none}
 .portal-page :is(.library-actions,.profile-actions,.detail-actions) button:nth-child(even) .ui-icon{animation-delay:34ms}
 .settings-list .setting-row{transition:background-color var(--motion-tap),color var(--motion-tap)}
 .settings-list .setting-row:focus-within{background:var(--accent-bg)}
+:is(.settings-list,.appearance-card,.canvas-trash) button.setting-row:focus-visible{outline-offset:-3px}
 .account-form input{transition:border-color var(--motion-tap),background-color var(--motion-tap)}
 .learning-card:nth-child(-n+7),.metric:nth-child(-n+4){
   animation:motion-fade var(--motion-in) var(--motion-ease) both;

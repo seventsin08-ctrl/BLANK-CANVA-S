@@ -23,6 +23,22 @@ function loadStrokePreferences(){
 function strokeSettingsFor(key){
   return Object.hasOwn(strokePreferences.brushes,key)?strokePreferences.brushes[key]:strokePreferences.shared;
 }
+function lassoFillStrength(){
+  const strength=Number(activePref('lassoFillStabilizer'));
+  return Number.isInteger(strength)&&strength>=0&&strength<=100?strength:0;
+}
+function showLassoFillStabilizer(){
+  const setting=settingsSlider('Strength',0,100,lassoFillStrength(),()=>{},'%');
+  const strength=setting.querySelector('input');
+  const hint=document.createElement('p');
+  hint.textContent='Steadies the outline as you draw. Set strength to 0% to turn it off.';
+  dialog('Lasso Fill Stabilizer',[setting,hint,button('Save settings',()=>{
+    if(activePref('lassoFillStabilizer',strength.value)!==strength.value){
+      showToast('Could not save stabilizer settings.');return;
+    }
+    closeDialog();
+  },'check','primary')]);
+}
 
 function widthForSpeed(speed,minimumWidth){
   const t=clamp((speed-.12)/(1.65-.12),0,1);

@@ -4,6 +4,7 @@ let region = null, lassoSelection = null;
 const LASSO_MIN_SIZE=10,LASSO_MAX_SIZE=400;
 
 function clearRegion(){
+  if(gesture?.type==='lasso'&&gesture.fill)gesture=null;
   region=null;
   lassoSelection=null;
   wandRequest++;
@@ -141,6 +142,8 @@ function makeRegion(a,b){
 }
 
 function paintRegion(g){
+  const fill=gesture?.type==='lasso'?gesture.fill:null;
+  if(fill&&!toolLayerIsCurrent(fill.state))return;
   let corners;
   if(region){
     corners=regionCorners(region.op).map(toScreen);
@@ -148,20 +151,27 @@ function paintRegion(g){
     const move=lassoSelection?.move;
     if(move){
       corners=regionCorners({...move,matrix:lassoMatrix(move)}).map(toScreen);
-    }else corners=(gesture?.type==='lasso'?gesture.points:lassoSelection.points).map(toScreen);
+    }else corners=(gesture?.type==='lasso'?lassoOutline(gesture):lassoSelection.points).map(toScreen);
   }else if(gesture?.type==='select'){
     const a=gesture.start,b=gesture.end;
     corners=[a,{x:b.x,y:a.y},b,{x:a.x,y:b.y}].map(toScreen);
   }else return;
   g.save();g.setTransform(dpr,0,0,dpr,0,0);
+  if(fill&&project.surface==='fixed'){
+    const {width,height}=canvasPaper();
+    transform(g,dpr,position());clipToPaper(g,width,height);
+    g.setTransform(dpr,0,0,dpr,0,0);
+  }
   if(lassoSelection?.selection&&!lassoSelection.move){
     const {x,y}=lassoSelection.selection;
     g.save();transform(g,dpr,position());g.globalAlpha=.3;
     g.drawImage(lassoSelection.tint,x,y);g.restore();
   }
-  g.beginPath();g.moveTo(corners[0].x,corners[0].y);
-  for(const p of corners.slice(1))g.lineTo(p.x,p.y);
-  g.closePath();g.strokeStyle='#fff';g.lineWidth=3;g.stroke();
+  polygonPath(g,corners);
+  if(fill&&corners.length>=3){
+    g.fillStyle=fill.color;g.globalAlpha=.45;g.fill();g.globalAlpha=1;
+  }
+  g.strokeStyle='#fff';g.lineWidth=3;g.stroke();
   g.lineWidth=1.5;g.strokeStyle='#181818';g.setLineDash([5,4]);g.stroke();
   if(region){
     g.setLineDash([]);g.fillStyle='#fff';
@@ -462,19 +472,61 @@ function filledRectangle(x,y,w,h,color){
   return filledShape([{x,y},{x:x+w,y},{x:x+w,y:y+h},{x,y:y+h}],color);
 }
 
-function selectLasso(points){
+function beginLassoFill(point,time){
+  const strength=lassoFillStrength();
+  const realtime=strength?beginRealtimeStroke(point,time,strength,position().scale):null;
+  return {state:toolLayerState(),color,realtime};
+}
+function appendLassoSample({points,fill},point,time,minDistance){
+  const realtime=fill?.realtime;
+  if(realtime){
+    if(point.x===realtime.raw.x&&point.y===realtime.raw.y)return;
+    point=sampleRealtimeStroke(realtime,point,time);
+    const corner=realtime.corner,last=points.at(-1);
+    if(corner&&Math.hypot(corner.x-last.x,corner.y-last.y)>.24/realtime.viewScale)points.push(corner);
+  }
+  const last=points.at(-1);
+  if(Math.hypot(point.x-last.x,point.y-last.y)>=minDistance)points.push(point);
+}
+function lassoOutline({points,fill},endpoint){
+  const realtime=fill?.realtime;
+  if(!realtime)return endpoint?[...points,endpoint]:points;
+  // Keep the closing edge at the last position shown in the live preview.
+  return [...points,...realtimeStrokeTail(points,realtime.raw,realtime.viewScale)];
+}
+
+function lassoBounds(points){
+  if(points.length<3)return null;
   const bounds=[Infinity,Infinity,-Infinity,-Infinity];
   for(const {x,y} of points){
     bounds[0]=Math.min(bounds[0],Math.floor(x));bounds[1]=Math.min(bounds[1],Math.floor(y));
     bounds[2]=Math.max(bounds[2],Math.ceil(x));bounds[3]=Math.max(bounds[3],Math.ceil(y));
   }
-  if(points.length<3||bounds[2]-bounds[0]<2||bounds[3]-bounds[1]<2)return;
+  if(bounds[2]-bounds[0]<2||bounds[3]-bounds[1]<2)return null;
   if(project.surface==='fixed'){
     const {width,height}=canvasPaper();
-    if(bounds[2]<=0||bounds[3]<=0||bounds[0]>=width||bounds[1]>=height)return;
+    if(bounds[2]<=0||bounds[3]<=0||bounds[0]>=width||bounds[1]>=height)return null;
   }
+  return bounds;
+}
+function selectLasso(points){
+  const bounds=lassoBounds(points);
+  if(!bounds)return;
   lassoSelection={...toolLayerState(),points,bounds};
   updateLassoControls();
+}
+function fillLassoOutline({state,color},points){
+  if(!toolLayerIsCurrent(state)||!lassoBounds(points))return;
+  const a=points[0];
+  let dx=0,dy=0,lengthSquared=0;
+  for(const p of points){
+    const x=p.x-a.x,y=p.y-a.y,distance=x*x+y*y;
+    if(distance>lengthSquared){dx=x;dy=y;lengthSquared=distance;}
+  }
+  // Treat subpixel wobble along a straight drag as part of the line.
+  const minCross=Math.sqrt(lengthSquared)*1.25/position().scale;
+  if(!points.some(p=>Math.abs(dx*(p.y-a.y)-dy*(p.x-a.x))>minCross))return;
+  appendLassoOps(state,filledShape(points,color));
 }
 function updateLassoControls(){
   const panel=$('lassoControls'),state=lassoSelection;
@@ -820,6 +872,12 @@ async function lassoAction(action){
   }
 }
 
+function saveCustomBrush(key,preset){
+  const data=JSON.stringify({...customBrushes,[key]:preset});
+  if(activePref('customBrushes',data)!==data){showToast('Could not save the custom brush.');return;}
+  customBrushes[key]=preset;refreshShortcutLayouts();chooseBrush(key);showToast('Brush saved to your gallery.');
+}
+
 function editCustomBrush(key){
   const profile=configBrush(key??brush),base=profile.base??brush;
   const name=document.createElement('input');
@@ -880,9 +938,7 @@ function editCustomBrush(key){
     if(useTip.checked&&!validBrushTip(tip)){showToast('Paint at least one pixel or turn off the custom tip.');return;}
     const brushKey=key??id();
     const preset={name:title,desc:'Custom brush',icon:profile.icon,base,size:inkSize,opacity,rough:Number(rough.value),tip};
-    const data=JSON.stringify({...customBrushes,[brushKey]:preset});
-    if(activePref('customBrushes',data)!==data){showToast('Could not save the custom brush.');return;}
-    customBrushes[brushKey]=preset;refreshShortcutLayouts();chooseBrush(brushKey);showToast('Brush saved to your gallery.');
+    saveCustomBrush(brushKey,preset);
   },'check','primary');
   dialog(key?'Edit custom brush':'Create custom brush',[
     formField('Brush name',name),formField('Roughness',rough),roughValue,

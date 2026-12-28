@@ -1,5 +1,42 @@
 # BlankCanvas releases
 
+## 1.15.56
+
+- Added **Support Black Gate on Ko-fi** with the Ko-fi logo in Settings, Profile, and on the last welcome screen. The link opens in your browser.
+- Added dismissible Ko-fi reminders on Sketchbooks up to twice a day. Turn them off in Settings.
+
+## 1.15.55
+
+- Moved custom brush creation above the brush list and marked QR import as **Still in testing**.
+
+## 1.15.54
+
+- Added offline brush QR import to the Brush Gallery. Choose a preset from a screenshot, preview its stroke, and save it as a custom brush.
+- Supported ibisPaint exports carry over the name, size, and opacity. Choose a local brush engine for the tip and pressure response.
+
+## 1.15.53
+
+- Expanded the thank-you to Rain (雨) on the welcome screen and in About & Legal to credit her ideas for many BlankCanvas features.
+
+## 1.15.52
+
+- Kept the brush picker, Undo and Redo, and zoom controls aligned as the brush name or zoom readout changes.
+- Reserved a bottom row for the landscape docks and kept brush settings scrollable above them on short screens.
+- Moved studio messages into the drawing area so they stay clear of the dock buttons.
+
+## 1.15.51
+
+- Added an independent real-time stabilizer for Lasso Fill. Adjust its strength from the brush tray while Lasso Fill is active.
+
+## 1.15.50
+
+- Added Lasso Fill to preview and fill a freehand shape with the selected color as soon as you lift.
+- Smoothed the eyedropper magnifier and kept its readout inside the workspace and clear of the docks.
+- Rebalanced the landscape color-wheel header and kept the floating palette and its move handle above the toolbar.
+- Sharpened shape previews and outlines, improved touch selection, and ignored taps that would leave tiny stray shapes.
+- Fixed clipping on the selected brush outline in the portrait drawing dock.
+- Kept selected tools and swatches visible in scrolling rows, with focus outlines inside the controls.
+
 ## 1.15.49
 
 - Hold on the canvas for two seconds to open the eyedropper magnifier. Lift to use the sampled color.

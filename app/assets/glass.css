@@ -229,6 +229,7 @@ dialog,
 @media (orientation:portrait){
   #studioTools{background:var(--surface);box-shadow:none}
   #studioTools :is(.dock,.history,.zoom,.brush-switch){border-color:transparent;background:none;box-shadow:none}
+  #studioTools .dock{border-radius:0}
 }
 
 .home-hero,

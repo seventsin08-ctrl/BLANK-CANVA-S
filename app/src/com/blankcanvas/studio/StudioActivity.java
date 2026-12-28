@@ -52,6 +52,7 @@ public final class StudioActivity extends Activity {
     private static final String START_PAGE = "https://blankcanvas.invalid/studio/";
     private static final String ICON_CREDIT = "https://www.flaticon.com/uicons";
     private static final String ARTIST_CREDIT = "https://www.tiktok.com/@rain_quill";
+    private static final String KO_FI_SUPPORT = "https://ko-fi.com/blackgatesupport";
     private static final Pattern DEFERRED_SCRIPT = Pattern.compile(
             "<script src=\"([a-zA-Z0-9./_-]+)\" defer></script>");
     private static final long STARTUP_TIMEOUT_MS = 20_000;
@@ -180,11 +181,13 @@ public final class StudioActivity extends Activity {
             public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
                 String url = request.getUrl().toString();
                 if (request.isForMainFrame() && request.hasGesture() &&
-                        (ICON_CREDIT.equals(url) || ARTIST_CREDIT.equals(url))) {
+                        (ICON_CREDIT.equals(url) || ARTIST_CREDIT.equals(url) || KO_FI_SUPPORT.equals(url))) {
                     try {
                         openExternalScreen(new Intent(Intent.ACTION_VIEW, request.getUrl()), EXTERNAL_SCREEN);
                     } catch (ActivityNotFoundException ignored) {
-                        // The credit remains visible on devices without a browser.
+                        if (KO_FI_SUPPORT.equals(url)) {
+                            view.evaluateJavascript("showToast('No browser is available to open Ko-fi.')", null);
+                        }
                     }
                 }
                 return !START_PAGE.equals(request.getUrl().toString());
@@ -552,6 +555,15 @@ public final class StudioActivity extends Activity {
     }
 
     private final class StudioBridge {
+        @JavascriptInterface
+        public String brushQrWorkerSource() {
+            try {
+                return readAsset("vendor/jsqr-1.4.0.min.js") + "\n" + readAsset("brush-qr-worker.js");
+            } catch (IOException error) {
+                return "";
+            }
+        }
+
         @JavascriptInterface
         public void setDark(boolean value) {
             runOnUiThread(() -> {

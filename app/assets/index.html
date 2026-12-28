@@ -29,6 +29,7 @@
 <script src="sound.js" defer></script>
 <script src="art.js" defer></script>
 <script src="drawing-tools.js" defer></script>
+<script src="brush-qr.js" defer></script>
 <script src="studio-extras.js" defer></script>
 <script src="studio-layers.js" defer></script>
 <script src="studio-precision.js" defer></script>
@@ -61,7 +62,7 @@
       <canvas id="canvas" aria-label="Drawing canvas" tabindex="0"></canvas>
       <div id="colorLoupe" aria-hidden="true" hidden>
         <div class="color-loupe-lens"><canvas id="colorLoupeGlass" width="216" height="216"></canvas></div>
-        <div class="color-loupe-readout"><span data-icon="drop"></span><i></i><span id="colorLoupeHex"></span></div>
+        <div class="color-loupe-readout"><i></i><span id="colorLoupeHex"></span></div>
       </div>
       <section id="referenceWindow" aria-label="Reference image" hidden>
         <div id="referenceViewport" class="reference-viewport">
@@ -215,7 +216,12 @@
         <button class="icon" data-icon="undo" id="undo" aria-label="Undo"></button>
         <button class="icon" data-icon="redo" id="redo" aria-label="Redo"></button>
       </div>
-      <div class="zoom" role="group" aria-label="Canvas view"><button class="icon" data-icon="minus" id="zoomOut" aria-label="Zoom out"></button><button id="zoomReadout" title="Fit canvas">100%</button><button class="icon" data-icon="plus" id="zoomIn" aria-label="Zoom in"></button><button id="compactZoom" class="icon" data-icon="plus" aria-label="Zoom controls"></button></div>
+      <div class="zoom" role="group" aria-label="Canvas view">
+        <button class="icon" data-icon="minus" id="zoomOut" aria-label="Zoom out"></button>
+        <button id="zoomReadout" title="Fit canvas" aria-label="Fit canvas, zoom 100%"><span id="zoomPercent">100%</span><span id="zoomAngle" hidden></span></button>
+        <button class="icon" data-icon="plus" id="zoomIn" aria-label="Zoom in"></button>
+        <button id="compactZoom" class="icon" data-icon="plus" aria-label="Zoom controls"></button>
+      </div>
     </div>
   </div>
 </main>

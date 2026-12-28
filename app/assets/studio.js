@@ -186,7 +186,6 @@ function studyBitmap(sample){
 let project = makeProject(), tool='brush', brush=defaultBrush, color=project.inkColor, inkSize=brushes[brush].size, opacity=1;
 let undo=[], redo=[], drawPending=false, gesture=null, preview=null, toastTimer, saveTimer;
 let width=1,height=1,dpr=1, zoom=1, rotation=0, panX=0, panY=0, fit=1, measure=false;
-let dockInset=0;
 const lowResourceDevice=(navigator.deviceMemory>0&&navigator.deviceMemory<=3)||
   (navigator.hardwareConcurrency>0&&navigator.hardwareConcurrency<=4);
 let lighterCanvas=lowResourceDevice;
@@ -213,8 +212,8 @@ const currentBrushKey=()=>tool==='eraser'?'eraser':brush;
 const brushSizeLimit=key=>['spray','eraser'].includes(configBrush(key).base??key)?240:160;
 const preferredBrushSize=key=>clamp(brushSizes[key]??configBrush(key).size,1,brushSizeLimit(key));
 const clamp = (n, min, max) => Math.min(max,Math.max(min,n));
-const viewCenter = () => ({x:width/2,y:(height-dockInset)/2});
-const position = () => ({scale:fit*zoom,x:width/2+panX,y:(height-dockInset)/2+panY,angle:rotation});
+const viewCenter = () => ({x:width/2,y:height/2});
+const position = () => ({scale:fit*zoom,x:width/2+panX,y:height/2+panY,angle:rotation});
 function toPaper(local) {
   const pos=position();
   const cos=Math.cos(pos.angle),sin=Math.sin(pos.angle);
@@ -256,19 +255,19 @@ function onCanvasResize(){
     Math.sqrt((lighterCanvas?1060000:2600000)/(width*height)));
   const pixelsWide=Math.round(width*dpr),pixelsHigh=Math.round(height*dpr);
   if(cv.width!==pixelsWide||cv.height!==pixelsHigh){cv.width=pixelsWide;cv.height=pixelsHigh;}
-  const toolbar=$('studioTools');
-  dockInset=landscapeHeader.matches&&toolbar.getClientRects().length?
-    clamp(rect.bottom-toolbar.getBoundingClientRect().top,0,Math.max(0,height-90)):0;
-  const verticalPadding=dockInset?28:height<500?60:139;
+  const verticalPadding=landscapeHeader.matches&&!document.body.classList.contains('focus')?28:height<500?60:139;
   fit=Math.max(.025,Math.min((width-(width<550?32:110))/canvasPaper().width,
-    (height-dockInset-verticalPadding)/canvasPaper().height));
+    (height-verticalPadding)/canvasPaper().height));
   const view=viewCenter(),anchor=toScreen(center);panX+=view.x-anchor.x;panY+=view.y-anchor.y;
   positionFocusDock();positionReferenceWindow();
   updateViewIndicator();invalidate();
 }
 function showToast(str){
-  $('toast').textContent=str; $('toast').hidden=false;
-  clearTimeout(toastTimer); toastTimer=setTimeout(()=>$('toast').hidden=true,2900);
+  const toast=$('toast');
+  const parent=document.body.classList.contains('portal')?document.body:$('workspace');
+  if(toast.parentElement!==parent)parent.append(toast);
+  toast.textContent=str;toast.hidden=false;
+  clearTimeout(toastTimer);toastTimer=setTimeout(()=>toast.hidden=true,2900);
 }
 function snapshot(){
   // Artwork edits replace operation arrays, so history can share their immutable contents.
@@ -518,6 +517,7 @@ function penOutline(points,widthAt,square=false,first=0,end=points.length){
 
 function strokeShape(g,op,points,texture,paths={},coverage=false) {
   if (!points.length) return;
+  if(points.length===1&&['line','rect','ellipse','shape'].includes(op.type))return;
   const start=points[0], end=points.at(-1);
   g.save();g.strokeStyle=op.color;g.fillStyle=op.color;
   g.lineWidth=op.size;g.lineCap='round';g.lineJoin='round';g.globalAlpha=op.opacity;
@@ -1259,7 +1259,10 @@ function cancelGesture(keepTouches=false){
 }
 function updateViewIndicator(){
   const degrees=Math.round(rotation*180/Math.PI);
-  $('zoomReadout').textContent=Math.round(100*zoom)+'%'+(degrees?' · '+degrees+'°':'');
+  const percent=Math.round(100*zoom)+'%',angle=$('zoomAngle');
+  $('zoomPercent').textContent=percent;
+  angle.hidden=!degrees;angle.textContent=degrees?degrees+'°':'';
+  $('zoomReadout').setAttribute('aria-label','Fit canvas, zoom '+percent+(degrees?', rotation '+degrees+'°':''));
 }
 function zoomAt(point,factor,destination=point,turn=0){
   const paper=toPaper(point);
@@ -1319,36 +1322,55 @@ function interruptColorPicking(){
     gesture=null;hideColorLoupe();invalidate();
   }
 }
-function sampledColor(local){
+function loupePixel(local){
+  const {canvas}=colorLoupe.source;
+  return {x:Math.floor(local.x*canvas.width/width),y:Math.floor(local.y*canvas.height/height)};
+}
+function sampledColor(local,{x,y}=loupePixel(local)){
   if(!insideColorCanvas(local))return null;
   const {source}=colorLoupe;
-  const x=Math.floor(local.x*source.canvas.width/width);
-  const y=Math.floor(local.y*source.canvas.height/height);
   const [r,g,b,a]=source.getImageData(x,y,1,1).data;
   return a?'#'+[r,g,b].map(value=>value.toString(16).padStart(2,'0')).join(''):null;
 }
+function workspaceOverlayBounds(rect){
+  const style=getComputedStyle(document.documentElement);
+  const insetLeft=parseFloat(style.getPropertyValue('--window-inset-left'))||0;
+  const insetRight=parseFloat(style.getPropertyValue('--window-inset-right'))||0;
+  return {left:Math.max(0,insetLeft-rect.left)+8,top:8,
+    right:Math.min(rect.right,innerWidth-insetRight)-rect.left-8,
+    bottom:rect.height-8};
+}
+function placeColorLoupe(local){
+  const {bounds,obstacles,width:w,height:h}=colorLoupe;
+  const {left,top,right,bottom}=bounds;
+  const x=clamp(local.x,0,width),y=clamp(local.y,0,height),gap=28;
+  const fitX=value=>clamp(value,left,Math.max(left,right-w));
+  const fitY=value=>clamp(value,top,Math.max(top,bottom-h));
+  const positions=[
+    {x:fitX(x-w/2),y:y-h-gap}, {x:fitX(x-w/2),y:y+gap},
+    {x:x+gap,y:fitY(y-h/2)}, {x:x-w-gap,y:fitY(y-h/2)}
+  ];
+  const fits=p=>p.x>=left&&p.x+w<=right&&p.y>=top&&p.y+h<=bottom;
+  const clear=p=>!obstacles.some(r=>p.x<r.right&&p.x+w>r.left&&p.y<r.bottom&&p.y+h>r.top);
+  const p=positions.find(p=>fits(p)&&clear(p))??positions.find(fits)??{
+    x:fitX(x-w/2),y:fitY(y<(top+bottom)/2?y+gap:y-h-gap)
+  };
+  $('colorLoupe').style.translate=`${Math.round(p.x)}px ${Math.round(p.y)}px`;
+}
 function paintColorLoupe(){
-  const {local,source,glass,lensSize,width:panelWidth,height:panelHeight}=colorLoupe;
-  const panel=$('colorLoupe'),hex=sampledColor(local);
+  const {local,source,glass,lensSize}=colorLoupe;
+  const pixel=loupePixel(local),hex=sampledColor(local,pixel);
   const {width:w,height:h}=glass.canvas;
   const spanX=lensSize*source.canvas.width/width/3;
   const spanY=lensSize*source.canvas.height/height/3;
   glass.clearRect(0,0,w,h);
-  glass.imageSmoothingEnabled=false;
-  glass.drawImage(source.canvas,local.x*source.canvas.width/width-spanX/2,
-    local.y*source.canvas.height/height-spanY/2,spanX,spanY,0,0,w,h);
-  const x=clamp(local.x,0,width),y=clamp(local.y,0,height),margin=8,gap=28;
-  let left=x-panelWidth/2,top=y-panelHeight-gap;
-  if(top<margin){
-    top=y+gap;
-    if(top+panelHeight>height-margin){
-      left=x+gap+panelWidth<=width-margin?x+gap:x-panelWidth-gap;
-      top=y-panelHeight/2;
-    }
+  glass.drawImage(source.canvas,pixel.x+.5-spanX/2,pixel.y+.5-spanY/2,spanX,spanY,0,0,w,h);
+  placeColorLoupe(local);
+  if(hex!==colorLoupe.hex){
+    colorLoupe.hex=hex;
+    $('colorLoupe').style.setProperty('--picked-color',hex??'transparent');
+    $('colorLoupeHex').textContent=hex?.toUpperCase()??'Off canvas';
   }
-  panel.style.translate=`${clamp(left,margin,width-panelWidth-margin)}px ${clamp(top,margin,height-panelHeight-margin)}px`;
-  panel.style.setProperty('--picked-color',hex??'transparent');
-  $('colorLoupeHex').textContent=hex?.toUpperCase()??'Off canvas';
 }
 function startColorPicking(local,manual=false){
   gesture={...gesture,type:'color-pick',manual};
@@ -1356,10 +1378,24 @@ function startColorPicking(local,manual=false){
   // Capture the rendered artwork once. Moving the loupe only reads and enlarges this snapshot.
   const source=makeBuffer(cv.width,cv.height).getContext('2d',{willReadFrequently:true});
   paintArtwork(source,false);
-  const panel=$('colorLoupe');
-  const glass=$('colorLoupeGlass').getContext('2d');
+  const panel=$('colorLoupe'),lens=$('colorLoupeGlass');
+  const canvasRect=cv.getBoundingClientRect(),bounds=workspaceOverlayBounds(canvasRect);
+  const safeWidth=bounds.right-bounds.left,safeHeight=bounds.bottom-bounds.top;
+  const compact=safeHeight<178&&safeWidth>=184;
+  const lensSize=Math.max(16,Math.floor(Math.min(compact?72:104,safeWidth,safeHeight-(compact?0:38))));
+  panel.classList.toggle('compact-loupe',compact);
+  panel.style.setProperty('--loupe-size',lensSize+'px');
+  lens.width=lens.height=Math.round(lensSize*Math.min(devicePixelRatio||1,2));
+  const glass=lens.getContext('2d');
+  glass.imageSmoothingEnabled=!project.precision.pixels;
+  const obstacles=['inspector','referenceWindow','colorPickerPanel','focusDot'].flatMap(id=>{
+    const r=$(id).getBoundingClientRect();
+    if(!r.width||!r.height)return [];
+    return [{left:r.left-canvasRect.left-6,top:r.top-canvasRect.top-6,
+      right:r.right-canvasRect.left+6,bottom:r.bottom-canvasRect.top+6}];
+  });
   panel.hidden=false;
-  colorLoupe={source,local,glass,lensSize:glass.canvas.clientWidth,width:panel.offsetWidth,height:panel.offsetHeight,frame:0};
+  colorLoupe={source,local,glass,lensSize,bounds,obstacles,width:panel.offsetWidth,height:panel.offsetHeight,frame:0};
   paintColorLoupe();invalidate();
 }
 function armColorHold(){
@@ -1402,7 +1438,8 @@ cv.addEventListener('pointerdown',event=>{
   }
   if(gesture)return;
   const navigating=event.button!==5&&(tool==='pan'||event.button===1||event.pointerType==='touch'&&!fingerDrawing&&tool!=='drop');
-  if(project.surface==='fixed'&&!navigating&&tool!=='lasso'&&!(tool==='wand'&&lassoSelection?.move)&&!(tool==='select'&&region)
+  const freehandSelection=tool==='lasso'||tool==='lasso-fill';
+  if(project.surface==='fixed'&&!navigating&&!freehandSelection&&!(tool==='wand'&&lassoSelection?.move)&&!(tool==='select'&&region)
     &&(point.x<0||point.y<0||point.x>canvasPaper().width||point.y>canvasPaper().height))return;
   cv.setPointerCapture(event.pointerId);
   const begin={id:event.pointerId,pointerType:event.pointerType,start:snapAt(point),rawStart:point,local};
@@ -1420,14 +1457,16 @@ cv.addEventListener('pointerdown',event=>{
   }
   else if(tool==='fill')gesture={...begin,type:'fill',start:point};
   else if(tool==='select')gesture={...begin,...beginRegion(point,local)};
-  else if(tool==='lasso'||tool==='wand'){
+  else if(freehandSelection||tool==='wand'){
     if(lassoSelection?.busy)return;
     if(lassoSelection?.move&&lassoCurrent(lassoSelection)){
       gesture={...begin,...beginLassoPlacement(point,local)};
     }else if(tool==='wand'){
       gesture={...begin,type:'wand',start:point};
     }else{
-      clearRegion();gesture={...begin,type:'lasso',points:[point]};
+      clearRegion();
+      const fill=tool==='lasso-fill'?beginLassoFill(point,event.timeStamp):null;
+      gesture={...begin,type:'lasso',points:[point],fill};
     }
   }
   else if(tool==='vector'){
@@ -1551,8 +1590,12 @@ cv.addEventListener('pointermove',event=>{
   }else if(gesture.type==='select'||gesture.type==='transform'){
     dragRegion(point);
   }else if(gesture.type==='lasso'){
-    const previous=gesture.points.at(-1);
-    if(Math.hypot(point.x-previous.x,point.y-previous.y)*position().scale>=2)gesture.points.push(point);
+    const realtime=gesture.fill?.realtime;
+    const minDistance=realtime?1/realtime.viewScale:2/position().scale;
+    for(const input of event.getCoalescedEvents?.()??[]){
+      appendLassoSample(gesture,toPaper(localPoint(input,rect)),input.timeStamp,minDistance);
+    }
+    appendLassoSample(gesture,point,event.timeStamp,minDistance);
   }else if(gesture.type==='lasso-move'){
     if(lassoSelection?.move&&!lassoSelection.busy)dragLasso(point);
   }else if(gesture.type==='vector'&&gesture.node>=0&&vectorDraft){
@@ -1615,8 +1658,11 @@ function finishPointer(event,canceled=false) {
   }
   interruptColorPicking();
   if(gesture.type==='lasso'){
-    const points=gesture.points;gesture=null;invalidate();
-    if(!canceled)selectLasso([...points,toPaper(localPoint(event))]);
+    const outlineGesture=gesture;gesture=null;invalidate();
+    if(!canceled){
+      const outline=lassoOutline(outlineGesture,toPaper(localPoint(event)));
+      if(outlineGesture.fill)fillLassoOutline(outlineGesture.fill,outline);else selectLasso(outline);
+    }
     return;
   }
   if(gesture.type==='vector'){
@@ -1686,8 +1732,11 @@ function finishPointer(event,canceled=false) {
         }
       }else if(preview.type==='frame-cut')frameGuide(endpoint,gesture.start);
       else preview.points[1]=snapAt(endpoint,(preview.type==='line'||preview.type==='shape'&&preview.shape==='line')?gesture.start:undefined);
-      if((preview.type==='frame'||preview.type==='frame-cut')&&
-        Math.hypot(endpoint.x-gesture.start.x,endpoint.y-gesture.start.y)*position().scale<6){
+      const isFrame=preview.type==='frame'||preview.type==='frame-cut';
+      const isShape=['line','rect','ellipse','shape'].includes(preview.type);
+      const [start,end]=preview.points;
+      const collapsedShape=isShape&&Math.hypot(end.x-start.x,end.y-start.y)*position().scale<2;
+      if(collapsedShape||isFrame&&Math.hypot(endpoint.x-gesture.start.x,endpoint.y-gesture.start.y)*position().scale<6){
         gesture=null;preview=null;invalidate();return;
       }
       history();layer.ops=editLayerOps(layer,[preview]);changed();studioSound.play('sketch');
@@ -1956,6 +2005,7 @@ function updateBrush(){
   $('currentBrush').textContent=profile.name;
   $('wheelBrushName').textContent=profile.name;
   $('trayToggle').setAttribute('aria-label','Brush tray · '+profile.name);
+  $('trayStabilizer').textContent=tool==='lasso-fill'?'Lasso Fill Stabilizer':'Stabilizer';
   $('brushDot').style.background=tool==='eraser'?'#909090':color;
   $('focusColor').style.background=$('brushDot').style.background;
   $('focusBrush').textContent=profile.name;
@@ -1964,7 +2014,7 @@ function updateBrush(){
   for(const b of all('[data-color]'))selection(b,b.dataset.color===color);
   for(const b of all('[data-tool]'))selection(b,b.dataset.tool===tool);
   for(const b of all('[data-shortcut-tool]'))selection(b,b.dataset.shortcutTool===tool);
-  selection($('mobileTools'),['drop','select','lasso','wand','special','smudge','blur','vector','frame','shape'].includes(tool));
+  selection($('mobileTools'),['drop','select','lasso','lasso-fill','wand','special','smudge','blur','vector','frame','shape'].includes(tool));
   for(const b of all('[data-brush]'))selection(b,b.dataset.brush===real);
   for(const input of all(':is(.palette,.tray-colors) input[type=color]'))input.value=color;
   cv.style.cursor=tool==='pan'?'grab':'crosshair';
@@ -2023,6 +2073,7 @@ function chooseTool(next){
   if(next==='drop')showToast('Touch the artwork and lift to pick a color.');
   if(next==='fill')showToast('Tap an area to fill it with the current color.');
   if(next==='lasso')showToast('Draw around artwork to copy, move, resize, rotate, or fill.');
+  if(next==='lasso-fill')showToast('Draw an outline, then lift to fill it with the current color.');
   if(next==='wand')showToast('Tap a connected color on the active layer to select it.');
   if(next==='shape')showToast('Drag on the canvas to draw a '+shapeNames[activeShape].toLowerCase()+'.');
   if(next==='vector')showToast('Tap to add nodes. Tap a saved node to edit its path.');
@@ -2044,12 +2095,25 @@ function toggleWheel(open=$('wheel').hidden){
     }
   }
 }
+function revealInlineControl(control){
+  if(!control?.getClientRects().length)return;
+  const row=control.parentElement;
+  if(row.scrollWidth<=row.clientWidth)return;
+  const rect=control.getBoundingClientRect();
+  const left=row.getBoundingClientRect().left+row.clientLeft,right=left+row.clientWidth;
+  if(rect.left<left)row.scrollLeft-=Math.ceil(left-rect.left);
+  else if(rect.right>right)row.scrollLeft+=Math.ceil(rect.right-right);
+}
 function toggleTray(open=$('brushTray').hidden){
   if(open){toggleWheel(false);closeColorPicker();setPanel(false);}
   setPopupVisibility('brushTray',open);
   $('trayToggle').setAttribute('aria-expanded',String(open));
   if(open){
-    $('trayBrushes').scrollLeft=0;updateSizeControls();revealWorkspaceExtra($('brushTray'));
+    const brushes=$('trayBrushes');
+    brushes.scrollLeft=0;
+    revealInlineControl(brushes.querySelector('.selected'));
+    revealInlineControl($('trayColors').querySelector('.selected'));
+    updateSizeControls();revealWorkspaceExtra($('brushTray'));
   }else toggleTraySettings(false);
   positionSelectionControls();
 }
@@ -2359,7 +2423,7 @@ function gallery(){
   };
   const actions=[button('Create custom brush',()=>editCustomBrush(),'plus')];
   if(Object.hasOwn(customBrushes,brush))actions.push(button('Edit current custom brush',()=>editCustomBrush(brush),'sliders'));
-  dialog('Brush gallery',[search,list,...actions]);
+  dialog('Brush gallery',[search,...actions,list,button('Import brush QR (Still in testing)',showBrushQrImport,'image')]);
 }
 async function importImage(file){
   if(!file)return;
@@ -2812,13 +2876,20 @@ function positionColorPaletteMoveHandle(){
   }
   handle.hidden=false;
   handle.inert=false;
-  const maxLeft=Math.max(0,workspace.clientWidth-handle.offsetWidth);
-  const maxTop=Math.max(0,workspace.clientHeight-handle.offsetHeight);
-  handle.style.left=clamp(panel.offsetLeft+(panel.offsetWidth-handle.offsetWidth)/2,0,maxLeft)+'px';
-  handle.style.top=clamp(panel.offsetTop+panel.offsetHeight+6,0,maxTop)+'px';
+  const {left,top,right,bottom}=workspaceOverlayBounds(cv.getBoundingClientRect());
+  handle.style.left=clamp(panel.offsetLeft+(panel.offsetWidth-handle.offsetWidth)/2,left,right-handle.offsetWidth)+'px';
+  handle.style.top=clamp(panel.offsetTop+panel.offsetHeight+6,top,bottom-handle.offsetHeight)+'px';
+}
+function floatingPaletteBounds(){
+  const panel=$('colorPickerPanel');
+  const {left,top,right,bottom}=workspaceOverlayBounds(cv.getBoundingClientRect());
+  const w=Math.max(0,right-left),h=Math.max(0,bottom-top-42);
+  panel.style.setProperty('--palette-width',w+'px');
+  panel.style.setProperty('--palette-height',h+'px');
+  return {left,top,travelX:Math.max(0,w-panel.offsetWidth),travelY:Math.max(0,h-panel.offsetHeight)};
 }
 function positionColorPaletteWindow(){
-  const panel=$('colorPickerPanel'),handle=$('colorPaletteMoveHandle'),workspace=$('workspace');
+  const panel=$('colorPickerPanel'),workspace=$('workspace');
   if(panel.hidden)return;
   const docked=compactColorLayout.matches;
   const side=docked&&sideColorLayout.matches;
@@ -2836,27 +2907,18 @@ function positionColorPaletteWindow(){
   }
   if(!workspace.clientWidth||!workspace.clientHeight)return;
   if(moved&&!$('referenceWindow').hidden)showReference(false);
-  positionColorPaletteMoveHandle();
-  const maxX=Math.max(0,workspace.clientWidth-panel.offsetWidth-18);
-  const maxY=Math.max(0,workspace.clientHeight-panel.offsetHeight-handle.offsetHeight-24);
+  const {left,top,travelX,travelY}=floatingPaletteBounds();
   const position=savedColorPalettePosition();
-  if(position){
-    panel.style.left=(9+clamp(position.x,0,1)*maxX)+'px';
-    panel.style.top=(9+clamp(position.y,0,1)*maxY)+'px';
-  }else{
-    panel.style.left='12px';
-    panel.style.top=Math.max(9,workspace.clientHeight-panel.offsetHeight-72)+'px';
-  }
+  panel.style.left=(left+(position?position.x*travelX:Math.min(4,travelX)))+'px';
+  panel.style.top=(top+(position?position.y*travelY:travelY))+'px';
   panel.style.right='auto';panel.style.bottom='auto';
   positionColorPaletteMoveHandle();
 }
 function rememberColorPalettePosition(){
-  const panel=$('colorPickerPanel'),handle=$('colorPaletteMoveHandle'),workspace=$('workspace');
-  const maxX=Math.max(0,workspace.clientWidth-panel.offsetWidth-18);
-  const maxY=Math.max(0,workspace.clientHeight-panel.offsetHeight-handle.offsetHeight-24);
+  const panel=$('colorPickerPanel'),{left,top,travelX,travelY}=floatingPaletteBounds();
   const position={
-    x:maxX?clamp((panel.offsetLeft-9)/maxX,0,1):1,
-    y:maxY?clamp((panel.offsetTop-9)/maxY,0,1):0
+    x:travelX?clamp((panel.offsetLeft-left)/travelX,0,1):1,
+    y:travelY?clamp((panel.offsetTop-top)/travelY,0,1):0
   };
   const data=JSON.stringify(position);
   if(activePref(colorPalettePositionPreference,data)!==data){
@@ -2867,6 +2929,12 @@ function rememberColorPalettePosition(){
 }
 function enableColorPaletteWindowDrag(){
   const panel=$('colorPickerPanel'),handle=$('colorPaletteMoveHandle'),workspace=$('workspace');
+  const move=(x,y)=>{
+    const {left,top,travelX,travelY}=floatingPaletteBounds();
+    panel.style.left=clamp(x,left,left+travelX)+'px';
+    panel.style.top=clamp(y,top,top+travelY)+'px';
+    positionColorPaletteMoveHandle();
+  };
   let drag=null;
   handle.onpointerdown=event=>{
     if(event.button!==0||drag)return;
@@ -2878,12 +2946,7 @@ function enableColorPaletteWindowDrag(){
     const dx=event.clientX-drag.x,dy=event.clientY-drag.y;
     if(!drag.moved&&Math.hypot(dx,dy)<5)return;
     drag.moved=true;
-    const maxX=Math.max(9,workspace.clientWidth-panel.offsetWidth-9);
-    const maxY=Math.max(9,workspace.clientHeight-panel.offsetHeight-handle.offsetHeight-24);
-    panel.style.left=clamp(drag.left+dx,9,maxX)+'px';
-    panel.style.top=clamp(drag.top+dy,9,maxY)+'px';
-    panel.style.right='auto';panel.style.bottom='auto';
-    positionColorPaletteMoveHandle();
+    move(drag.left+dx,drag.top+dy);
   };
   const finish=event=>{
     if(!drag||drag.id!==event.pointerId)return;
@@ -2896,15 +2959,13 @@ function enableColorPaletteWindowDrag(){
     const delta=deltas[event.key];
     if(!delta)return;
     event.preventDefault();
-    const maxX=Math.max(9,workspace.clientWidth-panel.offsetWidth-9);
-    const maxY=Math.max(9,workspace.clientHeight-panel.offsetHeight-handle.offsetHeight-24);
-    panel.style.left=clamp(panel.offsetLeft+delta[0]*10,9,maxX)+'px';
-    panel.style.top=clamp(panel.offsetTop+delta[1]*10,9,maxY)+'px';
-    panel.style.right='auto';panel.style.bottom='auto';
-    rememberColorPalettePosition();positionColorPaletteMoveHandle();
+    move(panel.offsetLeft+delta[0]*10,panel.offsetTop+delta[1]*10);
+    rememberColorPalettePosition();
   };
   if(typeof ResizeObserver==='function'){
-    const observer=new ResizeObserver(positionColorPaletteMoveHandle);
+    const observer=new ResizeObserver(()=>{
+      if(!panel.hidden&&!panel.classList.contains('docked-picker'))move(panel.offsetLeft,panel.offsetTop);
+    });
     observer.observe(panel);observer.observe(workspace);
   }else window.addEventListener('resize',positionColorPaletteMoveHandle);
   positionColorPaletteMoveHandle();
@@ -3026,6 +3087,7 @@ function enableFocusDrag(handle,onTap){
   };
 }
 const drawingShortcuts=[['Fill bucket','fill','fill'],['Eyedropper','drop','drop'],['Select & transform','select','expand'],['Lasso','lasso','lasso'],
+    ['Lasso Fill','lasso-fill','lasso-fill'],
     ['Brush','brush','pencil'],['Eraser','eraser','eraser'],['Line','line','line'],
     ['Rectangle','rect','square'],['Ellipse','ellipse','circle'],['Text','text','type'],['Pan canvas','pan','hand'],
     ['Magic wand','wand','wand'],['Smudge','smudge','smudge'],['Blur','blur','blur'],['Special pen','special','sparkle'],
@@ -3043,7 +3105,7 @@ function showFocusTools(){
   const quickBrushes=landscapeHeader.matches&&!document.body.classList.contains('focus')&&!$('brushToggle').getClientRects().length;
   const groups=[
     ['Draw',[...(quickBrushes?['quickBrushes']:[]),'brush','eraser','special','smudge','blur','fill','drop','text']],
-    ['Select and construct',['select','wand','lasso','vector','frame','line','rect','ellipse','shapes']],
+    ['Select and construct',['select','wand','lasso','lasso-fill','vector','frame','line','rect','ellipse','shapes']],
     ['Workspace',['pan','filters','guides','reference','canvas','fit','books']]
   ];
   const commands=new Map([
@@ -3078,6 +3140,7 @@ function showExport(item=project){
   ]);
 }
 function dismissStudioControl(){
+  if(gesture?.type==='lasso'&&gesture.fill){clearRegion();return true;}
   let trigger;
   if(!$('colorPickerPanel').hidden){closeColorPicker();trigger=$('trayColorPicker');}
   else if(!$('focusDock').hidden){toggleFocusDock(false);trigger=$('focusDot');}
@@ -3169,6 +3232,7 @@ function refreshShortcutLayouts(){
     const item=options.get(id);
     const control=button('',()=>{
       item.run();if(item.tool)toggleTray(false);
+      else revealInlineControl(control);
     },null,'tray-brush');
     const illustration=item.brush?window.renderStudioInstrument(configBrush(item.brush).base??item.brush):glyph(item.icon);
     control.title=item.label;control.setAttribute('aria-label',item.label);
@@ -3202,8 +3266,8 @@ for(const [i,[key,profile]] of wheelBrushes.entries()){
   const b=iconButton(profile.name,profile.icon,()=>chooseBrush(key));
   setMotionOrder(b,i);
   const angle=i/wheelBrushes.length*2*Math.PI-Math.PI/2;
-  b.style.setProperty('--x',(50+34.5*Math.cos(angle))+'%');
-  b.style.setProperty('--y',(50+34.5*Math.sin(angle))+'%');
+  b.style.setProperty('--x',Math.cos(angle));
+  b.style.setProperty('--y',Math.sin(angle));
   b.dataset.brush=key;$('wheel').append(b);
 }
 const colorNames=['Graphite black','Terracotta','Olive','Slate blue','Sepia','Ivory','Pastel rose','Periwinkle','Mint'];
@@ -3213,6 +3277,7 @@ function addSwatches(target,afterPick){
 function addSwatch(target,hex,label,afterPick){
   const b=button('',()=>{
     if(color!==hex){history();applyColor(hex);}
+    if(target.id==='trayColors')revealInlineControl(b);
     afterPick?.();
   },null,'');
   const swatch=document.createElement('i');swatch.style.setProperty('--swatch',hex);
@@ -3256,19 +3321,22 @@ enableReferenceGestures();
 for(const control of all('[data-region-flip]'))bindSelectionTap(control,()=>flipRegion(control.dataset.regionFlip));
 for(const control of all('[data-lasso-flip]'))bindSelectionTap(control,()=>flipLasso(control.dataset.lassoFlip));
 addSwatches($('trayColors'));addCustomColor($('trayColors'));
-all('[data-tool]').forEach(b=>b.addEventListener('click',()=>chooseTool(b.dataset.tool)));
+all('[data-tool]').forEach(b=>b.addEventListener('click',()=>{
+  chooseTool(b.dataset.tool);
+  revealInlineControl(b);
+}));
 $('traySize').oninput=event=>setBrushSize(Number(event.target.value));
 $('traySize').onchange=saveBrushSizes;
 for(const [id,step] of [['traySizeDown',-1],['traySizeUp',1]]){
   bindSelectionTap($(id),()=>{setBrushSize(inkSize+step);saveBrushSizes();});
 }
-$('trayStabilizer').onclick=showStrokeStabilizer;
+$('trayStabilizer').onclick=()=>tool==='lasso-fill'?showLassoFillStabilizer():showStrokeStabilizer();
 $('opacity').oninput=()=>{opacity=Number($('opacity').value)/100;$('opacityValue').value=Math.round(opacity*100)+'%';updateSizeControls();};
 $('brushToggle').onclick=()=>toggleWheel();
-$('trayToggle').onclick=()=>toggleTray();
+bindSelectionTap($('trayToggle'),()=>toggleTray());
 $('closeTray').onclick=()=>{toggleTray(false);$('trayToggle').focus();};
 $('trayGallery').onclick=gallery;
-$('traySettingsToggle').onclick=()=>toggleTraySettings();
+bindSelectionTap($('traySettingsToggle'),()=>toggleTraySettings());
 $('theme').onclick=toggleTheme;
 $('focus').onclick=toggleFocus;
 enableFocusDrag($('focusDot'),()=>toggleFocusDock());

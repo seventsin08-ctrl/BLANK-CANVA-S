@@ -51,6 +51,8 @@ Both APKs target Android 8.0 or newer. Open the APK on Android. If prompted, all
 
 [Support Black Gate on Ko-fi](https://ko-fi.com/blackgatesupport)
 
+In the app, **Show Ko-fi reminders** in Settings controls the two daily Sketchbooks reminders.
+
 ## What's new
 
 **1.15.49 stable** opens the eyedropper magnifier after a two-second hold. [Release notes](https://github.com/seventsin08-ctrl/BLANK-CANVA-S/releases/tag/v1.15.49)
@@ -249,6 +251,12 @@ Use **Settings → Brush tray & focus dock** to add and reorder favorites. Tray 
 
 Tap the current brush name to open the **Brush Tray**. Use the size slider or the **−** and **+** buttons to change size by 1 px. Adjust **Opacity** in the same tray. Open **Stabilizer** to set smoothing strength, pick **Real Time** or **After**, and set overrides for the current brush. **Speed taper** responds to movement while drawing. **Force Fade** sets separate taper lengths for the start and end.
 
+In **Brush Gallery → Create custom brush**, name your brush, adjust its roughness, and optionally draw a pixel tip. Preview the stroke before saving it to your gallery.
+
+**Import brush QR (Still in testing)** scans a QR image or screenshot offline. Pick a preset, preview its stroke, and tap **Save brush**. Supported ibisPaint IPBZ codes carry over the brush name, size, and opacity. BlankCanvas supplies the texture and pressure response through the selected brush engine.
+
+BlankCanvas also accepts QR codes that contain a JSON preset such as `{"format":"BlankCanvas Brush","version":1,"brush":{"name":"Soft Ink","base":"ink","size":12,"opacity":0.8}}`. The `base` field uses a built-in brush ID. `rough` and a 256-character binary `tip` are optional.
+
 ## Canvases and export
 
 **More drawing tools** contains Magic Wand for connected color selection, layer filters, Smudge, Blur, Special Pen effects, editable Vector paths, Frame Divider, and styled Text.
@@ -262,6 +270,10 @@ Export PNG with paper, transparent PNG, or JPEG to share a finished image. Choos
 Open **Settings → Backup & restore → Download studio backup** before uninstalling if you want to keep your studio. Save the file to Downloads or another folder you can access after reinstalling. Restore it through Settings or the first welcome screen. Restore keeps existing canvases and applies the settings and progress in the backup. The studio backup limit is 48 MB. Larger libraries can export canvases individually from Sketchbooks.
 
 Select the **Fill Bucket**, then tap the artwork to fill the connected region with the selected color. A gap in an outline lets the fill spread to the next boundary. Choose **More drawing tools → Lasso**, draw an outline, and tap **Copy**, **Delete**, **Move**, **Resize**, **Rotate**, or **Fill**. Copy, Delete, Move, Resize, and Rotate follow connected marks on the active layer. Copy puts them on a new layer. To move them, drag and tap **Place**. Drag a corner to resize proportionally, or use **Size** for a percentage. Rotate with a drag around the center, the angle slider, or the 90° buttons, then tap **Place**. The same rotation controls are available with **Magic Wand** and **Select & transform**. Fill colors just the inside of your outline, including empty paper.
+
+Choose **More drawing tools → Lasso Fill** to fill as you draw. Trace a freehand shape to preview its fill, then lift to close and fill it with the current color on the active layer.
+
+With Lasso Fill active, open **Brush Tray → Brush settings → Lasso Fill Stabilizer** to adjust how much the outline is smoothed during the gesture. Strength starts at **0%** and is saved separately from brush stabilization.
 
 <img src="docs/readme/development.svg" alt="05 — Behind the build" width="100%" />
 
@@ -277,13 +289,17 @@ Select the **Fill Bucket**, then tap the artwork to fill the connected region wi
 
 ## Credits
 
-Special thanks to Rain (雨) for testing BlankCanvas. Her **five suggestions** helped guide the 1.8.0 update on color palettes, brushes, fill, selection and transform, and performance. Her credit appears on the first welcome screen. [@rain_quill on TikTok](https://www.tiktok.com/@rain_quill)
+Special thanks to Rain (雨) for testing BlankCanvas. Many of its features started with her ideas. Her **five suggestions** helped guide the 1.8.0 update on color palettes, brushes, fill, selection and transform, and performance. Her credit appears on the first welcome screen and in **About & Legal**. [@rain_quill on TikTok](https://www.tiktok.com/@rain_quill)
+
+Brush QR scanning uses jsQR under Apache 2.0. The ibisPaint preset importer uses the published IPBZ layout from the WhatTheBrush project. [jsQR](https://github.com/cozmo/jsQR) · [IPBZ format notes](https://github.com/pawfetticious/WhatTheBrush/blob/ed52b4ca72be5b77b24cccfc16f7a45970df6453/FORMAT.md)
 
 **Drawing tool inspiration.** Some of BlankCanvas’s features take inspiration from other creative apps, especially ibisPaint, including bucket fills, lasso selections, and drawing time-lapses. I highly recommend trying ibisPaint X for yourself. BlankCanvas is an independent project and is not affiliated with ibisPaint. [Official ibisPaint site](https://ibispaint.com/) · [Download ibisPaint X for Android](https://play.google.com/store/apps/details?id=jp.ne.ibis.ibispaintx.app)
 
 ## Sound effects
 
 BlankCanvas uses offline sound effects adapted from the [beUI Sound Kit](https://beui.dev/sounds) by Saurabh Chauhan. Preview, mute, or adjust the effects in **Settings**. See the bundled [MIT license](app/assets/vendor/beui-sounds-LICENSE.txt).
+
+The Ko-fi logo is from [Simple Icons](https://github.com/simple-icons/simple-icons/blob/16.4.0/icons/kofi.svg).
 
 ## Build from source
 
