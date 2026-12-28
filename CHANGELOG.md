@@ -1,5 +1,11 @@
 # BlankCanvas releases
 
+## 1.15.60
+
+- Extended the sliding, accent-tinted glass highlight to dashboard navigation and styled the dashboard controls to match.
+- Added default and per-page dashboard wallpapers with adjustable visibility and image position. Studio backups include wallpaper settings.
+- Updated the welcome banner and support window to explain that optional tips help fund updates and BlankCanvas stays free.
+
 ## 1.15.59
 
 - Fixed the Ko-fi logo on Android and added a dedicated support banner to the welcome screens.

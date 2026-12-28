@@ -4,8 +4,8 @@
   const portal = $('appPortal');
   const mark = () => '<img src="'+$('projects').querySelector('img').getAttribute('src')+'" alt="">';
   const supportLogo=$('supportLogo').innerHTML.trim();
-  const supportMessage='Your tips help fund the next BlankCanvas update. Reaching our Ko-fi goal will help cover Google Play registration and testing before release.';
-  const supportNote='Tips are optional. You can keep drawing for free.';
+  const supportMessage='Your donation helps Black Gate bring you more BlankCanvas updates and make drawing better with every release.';
+  const supportNote='BlankCanvas stays free for everyone. Donating is optional.';
   const supportUrl='https://ko-fi.com/blackgatesupport';
   const supportReminderGap=60*60*1000;
   const nav = [
@@ -273,8 +273,10 @@
     return '<header class="portal-heading"><span class="portal-kicker">'+tag+'</span><h1 tabindex="-1">'+title+'</h1><p>'+lead+'</p></header>';
   }
   function chrome(content){
-    return '<div class="portal-layout"><aside class="portal-rail">'+brand()+
-      '<nav aria-label="App navigation">'+nav.map(([key,label,icon])=>
+    const currentIndex=nav.findIndex(([key])=>key===lastSection);
+    return '<div class="portal-layout"><div class="portal-wallpaper" aria-hidden="true" hidden><img alt=""></div>'+
+      '<aside class="portal-rail">'+brand()+
+      '<nav aria-label="App navigation" style="--active-tab:'+currentIndex+'">'+nav.map(([key,label,icon])=>
         '<button type="button" data-route="'+key+'"'+(key===lastSection?' aria-current="page"':'')+'>'+glyph(icon)+'<span>'+label+'</span></button>'
       ).join('')+'</nav><button class="rail-plan" data-plan>'+glyph('cube')+'<span>Studio Plus</span></button></aside>'+
       '<div class="portal-content"><div class="portal-page">'+content+'</div></div></div>';
@@ -745,6 +747,91 @@
       profile=next;navigate('profile');showToast('Profile saved on this device.');
     };
   }
+  function dashboardWallpaperFor(wallpapers,scope){
+    return Object.hasOwn(wallpapers,scope)?wallpapers[scope]:wallpapers.all;
+  }
+  function paintDashboardWallpaper(layer,wallpaper){
+    const img=layer.querySelector('img');
+    if(wallpaper){
+      if(img.getAttribute('src')!==wallpaper.image)img.src=wallpaper.image;
+      img.style.objectPosition=wallpaper.position;
+      layer.style.setProperty('--wallpaper-visibility',String(wallpaper.visibility/100));
+    }else img.removeAttribute('src');
+    layer.hidden=!wallpaper;
+  }
+  function applyDashboardWallpaper(){
+    const layout=portal.querySelector('.portal-layout');
+    if(!layout)return;
+    const wallpaper=dashboardWallpaperFor(readDashboardWallpapers(),lastSection);
+    layout.classList.toggle('has-wallpaper',Boolean(wallpaper));
+    paintDashboardWallpaper(layout.querySelector('.portal-wallpaper'),wallpaper);
+  }
+  function setupWallpaperSettings(){
+    const editor=$('dashboardWallpaperEditor'),scope=$('wallpaperScope'),file=$('wallpaperFile');
+    const framing=$('wallpaperFraming'),visibility=$('wallpaperVisibility');
+    const preview=$('wallpaperPreview'),status=$('wallpaperStatus');
+    const imageButton=$('chooseWallpaper'),reset=$('resetWallpaper'),hide=$('hideWallpaper');
+    function update(){
+      const key=scope.value,prefs=readDashboardWallpapers();
+      const own=Object.hasOwn(prefs,key)?prefs[key]:undefined;
+      const visible=dashboardWallpaperFor(prefs,key);
+      paintDashboardWallpaper(preview,visible);
+      status.textContent=own===null?'Wallpaper hidden for this page.':own?'Custom wallpaper':
+        visible?'Using the default wallpaper.':'No wallpaper selected.';
+      $('wallpaperAdjustments').hidden=!own;
+      framing.value=own?.position??'center';
+      visibility.value=own?.visibility??55;
+      $('wallpaperVisibilityValue').value=visibility.value+'%';
+      imageButton.textContent=own?'Replace image':'Choose image';
+      reset.textContent=key==='all'?'Remove wallpaper':'Use default wallpaper';
+      reset.hidden=own===undefined;
+      hide.hidden=key==='all'||own===null;
+      applyDashboardWallpaper();
+    }
+    function save(entry){
+      if(!saveDashboardWallpaper(scope.value,entry)){
+        showToast('Could not save the wallpaper on this device.');
+      }
+      update();
+    }
+    scope.onchange=update;
+    imageButton.onclick=()=>file.click();
+    file.onchange=async()=>{
+      const selected=file.files[0];
+      file.value='';
+      if(!selected)return;
+      scope.disabled=imageButton.disabled=reset.disabled=hide.disabled=framing.disabled=visibility.disabled=true;
+      status.textContent='Preparing image…';
+      try{
+        const image=await encodeDashboardWallpaper(selected);
+        if(editor.isConnected){
+          const existing=dashboardWallpaperFor(readDashboardWallpapers(),scope.value);
+          save({image,visibility:existing?.visibility??55,position:existing?.position??'center'});
+        }
+      }catch(error){
+        if(editor.isConnected)showToast(error.message||'Could not open the image.');
+      }finally{
+        if(editor.isConnected){
+          scope.disabled=imageButton.disabled=reset.disabled=hide.disabled=framing.disabled=visibility.disabled=false;
+          update();
+        }
+      }
+    };
+    reset.onclick=()=>save(undefined);
+    hide.onclick=()=>save(null);
+    const editedWallpaper=()=>({...readDashboardWallpapers()[scope.value],visibility:Number(visibility.value),position:framing.value});
+    framing.onchange=visibility.onchange=()=>save(editedWallpaper());
+    visibility.oninput=()=>{
+      $('wallpaperVisibilityValue').value=visibility.value+'%';
+      const wallpaper=editedWallpaper();
+      paintDashboardWallpaper(preview,wallpaper);
+      const prefs=readDashboardWallpapers();
+      if(scope.value==='settings'||scope.value==='all'&&!Object.hasOwn(prefs,'settings')){
+        paintDashboardWallpaper(portal.querySelector('.portal-wallpaper'),wallpaper);
+      }
+    };
+    update();
+  }
   function settings(){
     const accentChoices=[
       ['neutral','Neutral','#171717'],['blue','Blue','#1d4ed8'],['violet','Violet','#6d28d9'],
@@ -761,7 +848,7 @@
     const floatingPaletteEnabled=activePref('floatingColorPaletteEnabled')!=='no';
     portal.innerHTML=chrome(heading('SETTINGS','Set up your workspace.','Choose how the app looks and review the controls.')+
       '<section class="appearance-card" aria-labelledby="appearanceHeading"><div class="appearance-heading">'+
-      '<div><h2 id="appearanceHeading">Appearance</h2><p>Choose a theme, accent color, and light-mode glass effect.</p></div></div>'+
+      '<div><h2 id="appearanceHeading">Appearance</h2><p>Choose a theme, accent color, glass strength, and wallpaper.</p></div></div>'+
       '<label class="setting-row"><span>Interface theme</span><select id="appearanceMode" aria-label="Interface theme">'+
       '<option value="system">System</option><option value="light">Light</option><option value="dark">OLED dark</option></select></label>'+
       '<fieldset class="appearance-palette"><legend>Accent color</legend><div class="appearance-swatches" id="appearanceAccents" role="radiogroup" aria-label="Accent color">'+
@@ -774,7 +861,24 @@
       '<label class="setting-row"><span>Color palette shape selector</span><input type="checkbox" id="colorPaletteSelectorEnabled"></label>'+
       '<label class="setting-row" id="colorPaletteShapeRow"><span>Color palette shape</span><select id="colorPaletteShape" aria-label="Color palette shape">'+
       '<option value="circle">Circle</option><option value="triangle">Triangle</option><option value="box">Box</option></select></label>'+
-      '<label class="setting-row"><span>Floating color palette</span><input type="checkbox" id="floatingColorPaletteEnabled"></label></section>'+
+      '<label class="setting-row"><span>Floating color palette</span><input type="checkbox" id="floatingColorPaletteEnabled"></label>'+
+      '<details class="wallpaper-editor" id="dashboardWallpaperEditor"><summary>Dashboard wallpaper</summary>'+
+      '<p>Choose a default image or customize each page.</p>'+
+      '<label for="wallpaperScope">Apply to</label><select id="wallpaperScope">'+
+      '<option value="all">All pages (default)</option>'+
+      nav.map(([key,label])=>'<option value="'+key+'">'+label+'</option>').join('')+'</select>'+
+      '<div class="wallpaper-preview" id="wallpaperPreview" aria-hidden="true" hidden><img alt=""></div>'+
+      '<p id="wallpaperStatus" role="status"></p>'+
+      '<input type="file" accept="image/*" id="wallpaperFile" hidden>'+
+      '<div class="wallpaper-actions"><button type="button" class="portal-button" id="chooseWallpaper">Choose image</button>'+
+      '<button type="button" class="portal-button" id="resetWallpaper" hidden>Use default wallpaper</button>'+
+      '<button type="button" class="portal-button subtle" id="hideWallpaper" hidden>Hide wallpaper on this page</button></div>'+
+      '<div class="wallpaper-adjustments" id="wallpaperAdjustments" hidden>'+
+      '<label for="wallpaperFraming">Image position</label><select id="wallpaperFraming">'+
+      '<option value="center">Center</option><option value="top">Top</option><option value="bottom">Bottom</option>'+
+      '<option value="left">Left</option><option value="right">Right</option></select>'+
+      '<label for="wallpaperVisibility">Visibility <output id="wallpaperVisibilityValue" for="wallpaperVisibility"></output></label>'+
+      '<input type="range" id="wallpaperVisibility" min="0" max="100"></div></details></section>'+
       '<div class="settings-list"><button class="setting-row" id="settingsBackup"><span>Backup &amp; restore</span>'+glyph('forward')+'</button>'+
       '<button class="setting-row" id="settingsShortcuts"><span>Brush tray &amp; focus dock</span>'+glyph('forward')+'</button>'+
       '<button class="setting-row" id="settingsFiles"><span>File locations</span>'+glyph('forward')+'</button>'+
@@ -793,7 +897,8 @@
       supportEntry()+
       '<label class="setting-row"><span>Show Ko-fi reminders</span><input id="supportReminders" type="checkbox"></label>'+
       '<button class="setting-row" id="settingsLegal"><span>About &amp; legal</span>'+glyph('forward')+'</button>'+
-      '<div class="setting-row"><span>Version</span><small>1.15.59</small></div></div>');
+      '<div class="setting-row"><span>Version</span><small>1.15.60</small></div></div>');
+    setupWallpaperSettings();
     $('settingsBackup').onclick=()=>{backupFrom='settings';navigate('backup');};
     $('settingsShortcuts').onclick=()=>navigate('shortcutSettings');
     $('settingsFiles').onclick=showFileLocations;
@@ -998,6 +1103,7 @@
           Object.assign(stats,read('usageStats',stats));
           profile=read('localProfile',profile);
           applyAppearance(true);
+          applyDashboardWallpaper();
           setHandedness(activePref('dockHand')??'right');
           setFingerDrawing(activePref('fingerDrawing')!=='no');
           studioSound.setEnabled(activePref('soundEnabled')!=='false');
@@ -1077,7 +1183,7 @@
   ];
   function legal(){
     portal.innerHTML=chrome('<div class="detail-back"></div>'+
-      heading('BLACKGATE OFFICIAL APPS','About &amp; legal','BlankCanvas 1.15.59 · Updated December 2026')+
+      heading('BLACKGATE OFFICIAL APPS','About &amp; legal','BlankCanvas 1.15.60 · Updated December 2026')+
       '<div class="legal-content"><section><h2>Special thanks to Rain (雨)</h2>'+
       '<p>'+artistThanks+'</p>'+
       artistSuggestions+'<p>'+artistProfile+'</p></section>'+
@@ -1099,6 +1205,7 @@
     libraryObserver?.disconnect();
     libraryObserver=null;
     renderToken++;
+    const previousTab=portal.querySelector('[data-route][aria-current]')?.dataset.route;
     const renderers={welcome,home,learn,lesson,stats:progress,profile:profilePage,account,settings,shortcutSettings,backup,legal,plan};
     renderers[screen]();
     portal.setAttribute('data-screen',screen);
@@ -1108,6 +1215,12 @@
     };
     for(const item of portal.querySelectorAll('[data-plan]'))item.onclick=showPlan;
     for(const item of portal.querySelectorAll('[data-support]'))item.onclick=showSupportWindow;
+    const rail=portal.querySelector('.portal-rail nav');
+    if(rail&&previousTab&&previousTab!==lastSection){
+      rail.style.setProperty('--previous-tab',nav.findIndex(([key])=>key===previousTab));
+      rail.classList.add('portal-nav-moving');
+    }
+    applyDashboardWallpaper();
     fillPavilion();
     if(moveFocus)portal.querySelector('h1')?.focus({preventScroll:true});
     document.title='BlankCanvas';

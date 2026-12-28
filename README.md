@@ -53,6 +53,8 @@ Both APKs target Android 8.0 or newer. Open the APK on Android. If prompted, all
 
 BlankCanvas has a dedicated Ko-fi welcome screen and a dismissible support window. With **Show Ko-fi reminders** enabled in Settings, the window can appear once before noon and once after noon on Sketchbooks.
 
+Use **Settings → Appearance → Dashboard wallpaper** to set one image across the dashboard or customize Home, Learn, Progress, Profile, and Settings individually. Adjust visibility and framing for each wallpaper. Studio backups include the images and settings.
+
 ## What's new
 
 **1.15.49 stable** opens the eyedropper magnifier after a two-second hold. [Release notes](https://github.com/seventsin08-ctrl/BLANK-CANVA-S/releases/tag/v1.15.49)

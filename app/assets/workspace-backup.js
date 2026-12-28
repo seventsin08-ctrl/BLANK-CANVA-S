@@ -9,7 +9,7 @@ const workspacePreferenceValues={
 };
 const workspacePreferenceKeys=[...Object.keys(workspacePreferenceValues),
   'soundVolume','usageStats','localProfile','customBrushes','swatchPalettes','brushSizes','strokeStabilizer','lassoFillStabilizer',
-  'trayFavorites','focusShortcuts','focusPosition','referenceWindowPosition','colorPalettePosition','canvasOrder'];
+  'trayFavorites','focusShortcuts','focusPosition','referenceWindowPosition','colorPalettePosition','canvasOrder','dashboardWallpapers'];
 const validBackupId=value=>typeof value==='string'&&/^[a-z0-9:-]{1,140}$/i.test(value);
 const validCount=value=>Number.isSafeInteger(value)&&value>=0&&value<Number.MAX_SAFE_INTEGER;
 const validHex=value=>typeof value==='string'&&/^#[a-f0-9]{6}$/i.test(value);
@@ -53,7 +53,8 @@ function validateWorkspacePreferences(source){
         focusPosition:()=>value===null||plainRecord(value)&&[value.x,value.y].every(n=>Number.isFinite(n)&&n>=0&&n<=1),
         referenceWindowPosition:()=>value===null||plainRecord(value)&&[value.x,value.y].every(n=>Number.isFinite(n)&&n>=0&&n<=1),
         colorPalettePosition:()=>value===null||plainRecord(value)&&[value.x,value.y].every(n=>Number.isFinite(n)&&n>=0&&n<=1),
-        canvasOrder:()=>Array.isArray(value)&&value.length<=10000&&new Set(value).size===value.length&&value.every(validBackupId)
+        canvasOrder:()=>Array.isArray(value)&&value.length<=10000&&new Set(value).size===value.length&&value.every(validBackupId),
+        dashboardWallpapers:()=>validDashboardWallpapers(value)
       };
       if(!checks[key]())throw Error('Invalid preference');
     }
